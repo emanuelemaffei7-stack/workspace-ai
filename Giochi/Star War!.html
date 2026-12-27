@@ -211,8 +211,10 @@ function makeShip(name, startX, startY, startAngle, color, keys) {
 }
 
 // MODIFICA: colori e tasti
-var redShip = makeShip('KYRUS', 50, 68, 0, 2, { left: 1, right: 4, thrust: 23, reverse: 19, fire: 48 })
-var blueShip = makeShip('MAVY', 190, 68, Math.PI, 10, { left: 60, right: 61, thrust: 58, reverse: 59, fire: 13 })
+var redShip = makeShip('RESISTENZA', 50, 68, 0, 2, { left: 1, right: 4, thrust: 23, reverse: 19, fire: 48 })
+var blueShip = makeShip('IMPERO', 190, 68, Math.PI, 10, { left: 60, right: 61, thrust: 58, reverse: 59, fire: 13 })
+var SECRET_CODE = '247994'      // MODIFICA: il codice da digitare durante la partita a due giocatori
+var typedDigits = ''            // le ultime cifre che hai premuto (il gioco le confronta con il codice)
 var bullets = []                // tutti i colpi in volo
 var particles = []              // tutti i pezzetti delle esplosioni
 var winner = null               // la nave che ha vinto, quando c'è
@@ -677,9 +679,58 @@ function drawScene() {
 // IL MENU E IL GAME LOOP
 // ============================================================
 
+// LA MUSICA DI SOTTOFONDO
+// Una melodia è una lista di note: a ogni "passo" il gioco suona la nota successiva e, arrivato in fondo, ricomincia.
+// '' = silenzio. Le note si scrivono così: 'E-4' = mi dell'ottava 4, 'F#-4' = fa diesis.
+var MUSIC_ON = true             // MODIFICA: false = niente musica
+var MUSIC_STEP_FRAMES = 12      // MODIFICA: fotogrammi per ogni nota (più piccolo = più veloce)
+var MELODY = [
+  'E-4', '', 'E-4', '', 'B-4', '', '', '',
+  'A-4', 'G-4', 'F#-4', '', 'E-5', '', '', '',
+  'E-4', '', 'E-4', '', 'B-4', '', '', '',
+  'D-5', 'C-5', 'B-4', 'A-4', 'G-4', '', '', '',
+]
+var BASS = [
+  'E-2', '', 'E-2', '', 'E-2', '', 'E-2', '',
+  'A-2', '', 'A-2', '', 'A-2', '', 'A-2', '',
+  'E-2', '', 'E-2', '', 'E-2', '', 'E-2', '',
+  'B-2', '', 'B-2', '', 'B-2', '', 'B-2', '',
+]
+var musicStep = 0               // a che nota siamo arrivati
+var musicTimer = 0              // conto alla rovescia fino alla prossima nota
+
+function updateMusic() {
+  if (!MUSIC_ON) return
+  musicTimer--
+  if (musicTimer > 0) return                                 // non è ancora ora della prossima nota
+  musicTimer = MUSIC_STEP_FRAMES
+  var note = MELODY[musicStep % MELODY.length]
+  var bass = BASS[musicStep % BASS.length]
+  if (note) sfx(3, note, 10, 0, 5)                           // melodia: suono "quadro", volume basso
+  if (bass) sfx(2, bass, 22, 1, 7)                           // basso: suono più morbido
+  musicStep++
+}
+
+// Controlla se hai digitato il codice segreto (solo in pausa, nella partita a due giocatori)
+function checkSecretCode() {
+  if (blueShip.isAI) return                                  // contro il computer il codice non funziona
+  for (var digit = 0; digit <= 9; digit++) {                 // il tasto della cifra 0 ha codice 27, la 1 ha 28... la 9 ha 36
+    if (keyp(27 + digit)) {
+      typedDigits = (typedDigits + digit).slice(-SECRET_CODE.length)   // aggiungo la cifra e tengo solo le ultime
+      if (typedDigits === SECRET_CODE) {
+        redShip.name = 'KYRUS'
+        blueShip.name = 'MAVY'
+        sfx(2, 'C-5', 20)
+      }
+    }
+  }
+}
+
 function startGame(againstComputer) {
   blueShip.isAI = againstComputer
-  blueShip.name = againstComputer ? 'CLAUDE' : 'MAVY'
+  redShip.name = 'RESISTENZA'; blueShip.name = 'IMPERO'     // i nomi tornano quelli normali a ogni nuova partita
+  typedDigits = ''
+  musicStep = 0; musicTimer = 0                              // la musica riparte dall'inizio
   redShip.score = 0; blueShip.score = 0
   redShip.deadTimer = 0; blueShip.deadTimer = 0
   resetShip(redShip); resetShip(blueShip)
@@ -824,13 +875,14 @@ function TIC() {
     updateParticles()
     drawScene()
     drawVeil()                                                     // lo stesso velo scuro del menu pausa
-    printCentered((winner.isAI ? 'VINCE ' : 'VINCE ') + winner.name + '!', 56, winner.color)
+    printCentered((winner.name === 'RESISTENZA' ? 'VINCE LA ' : winner.name === 'IMPERO' ? 'VINCE L\'' : 'VINCE ') + winner.name + '!', 56, winner.color)
     printCentered('Premi INVIO per tornare al menu', 70, 13)
     if (keyp(50)) goToMenu()
     return
   }
   if (gameState === 'pause') {
     drawPause()
+    checkSecretCode()                                                                        // il codice si digita solo qui, in pausa
     if (keyp(16)) gameState = 'play'                                                         // P: riprendi
     pauseChoice = menuMove(pauseChoice, PAUSE_OPTIONS.length)                                // frecce su e giù
     if (keyp(50)) {                                                                          // INVIO: conferma la voce scelta
@@ -854,6 +906,7 @@ function TIC() {
   }
   updateBullets()
   updateParticles()
+  updateMusic()
   drawScene()
 }
 </script>
