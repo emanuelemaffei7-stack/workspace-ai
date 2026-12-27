@@ -38,7 +38,7 @@
      7. Il labirinto                  LABIRINTO: la mappa, # muri, . puntini, o pillole
      8. Vite e punti                  VITE, PUNTI_PUNTINO, PUNTI_PILLOLA, PUNTI_FANTASMA, DURATA_PAURA
      9. Le regole dei fantasmi        CLYDE_DISTANZA, PINKY_ANTICIPO, INKY_ANTICIPO, ONDATE
-    10. I suoni                       SUONI_ATTIVI, VOLUME, ONDA e le note SUONO_...
+    10. I suoni                       SUONI_ATTIVI, VOLUME, ONDA e le note SUONO_... (anche pizza, livello, game over, pausa, menu)
 
   BONUS (con Claude Code)   Il bug di Pinky del 1980, un quinto fantasma con una regola tua,
           Blinky che accelera quando restano pochi puntini, la frutta. Tutto in LEGGIMI.txt.
@@ -50,7 +50,7 @@
 <title>PAC-MAN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tiny5+Duo:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lobster+Two:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
 <!--
   FONT DA GOOGLE FONTS (facoltativo, serve internet)
@@ -59,8 +59,24 @@
 -->
 
 <style>
-  html, body { margin: 0; height: 100%; background: #0A0F0A; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; outline: none; cursor: pointer; }
+  html, body { margin: 0; height: 100%; background: #04122B; overflow: hidden; }
+  /* SFONDO DI NAPOLI: la foto sta in questa cartella (sfondo-napoli-pixel.png: la tua foto rimpicciolita a 320 pixel, e image-rendering: pixelated la ingrandisce a blocchi). Si vede solo ai lati: il labirinto ha il suo fondo blu.
+     Mezza foto a sinistra (la parte sinistra) e mezza a destra (la parte destra), senza deformarla: ogni metà la ritaglia e basta.
+     Il motore del gioco colora il body a ogni fotogramma, per questo il body resta trasparente e le due metà stanno su html. */
+  html { background: #04122B; }
+  body { background: transparent !important; }
+  html::before, html::after { content: ""; position: fixed; top: 0; bottom: 0; width: 50%; z-index: -1; background: url("sfondo-napoli-pixel.png") no-repeat; background-size: cover; image-rendering: pixelated; }
+  html::before { left: 0; background-position: left center; }
+  html::after { right: 0; background-position: right center; }
+  /* LA CORNICE BAROCCA: un'immagine di 42 x 42 pixel (oro con le perle, un medaglione con un gioiello azzurro negli angoli) ingrandita senza sfumature.
+     --h è l'altezza dello schermo del gioco (224 x 288, con un po' d'aria attorno), --px è la grandezza di un pixel del gioco.
+     La cornice è spessa 14 pixel del gioco: gli angoli sono i 14 pixel in alto a sinistra ecc. dell'immagine, i lati si ripetono.
+     PER TORNARE ALLA CORNICE AZZURRA di prima: spessore 8 invece di 14 (due volte), nello --h i numeri 316 e 252 tornano 304 e 240, e l'immagine è questa:
+       data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAANklEQVR4nGNgYGBgYBHS/o8LM8AUCC24jhODFcIUYQNYFSGbgFcRyAkEFRE0iaCb8PqOmHACAJYNs8E76ot9AAAAAElFTkSuQmCC   (con: border-image: url(...) 4 / calc(8 * var(--px)) stretch) */
+  :root { --h: min(calc((100vh - 56px) * 288 / 316), calc((100vw - 56px) * 288 / 252)); --px: calc(var(--h) / 288); }
+  canvas { display: block; height: var(--h); aspect-ratio: 224 / 288; margin: 28px auto; image-rendering: pixelated; outline: none; cursor: pointer;
+           border: calc(14 * var(--px)) solid transparent; border-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAqCAYAAADFw8lbAAABYElEQVR42u2ZvQ3CMBCFXVJTsAALMAeDpGAkKipmoGMM0tCyAA0dKCe9yDmdHZ9jg04Y6VE4Pr8v/rfj9rvV24Lc8Hc/b0n+g1haKaX6TUD5w/fzQuIFIH2pUv0moH4iAo6HDckvoFTNav0moAgaA/qO5BeAYKTlSusXBB0C1qcbCcHSW0qC4Vw+rZ8LBV0fLxUsAaIP9h3lQ+2lQsJT8nOxwG+DxvyKNT2aHJAx0Oymz+ncXEMePrpTQVWDSTtdxIBjgLl+6gl/6dTEX0Q14SPj3JImNW+ueK1LfsFRP9evAMpHqVapPkVAXeavgTbQUqD+SoO0GqD+ZI/NjA6Urdu1QMnb2yeoQEMbjNKgIxDz04EKG4xaoCOs19WSm146PtRq+pBPEqi0NtcaTCGfNo820L8A/ek2z8TG2cRRxMzhztRx2cQFhJkrHTOXZGauHU1d5Jq4GjfzscHM5xsL+gCN1/zk1O23MQAAAABJRU5ErkJggg==") 14 / calc(14 * var(--px)) round;
+           box-shadow: 0 0 40px 18px rgba(4, 18, 43, 0.7); }
 </style>
 </head>
 <body>
@@ -88,7 +104,7 @@
 // ║                                                                  ║
 // ╚══════════════════════════════════════════════════════════════════╝
 
-var TITOLO = 'パックマン'          // MODIFICA 1   il titolo (menu e scheda del browser)
+var TITOLO = 'Pac-Man Napoli Edition'          // MODIFICA 1   il titolo (menu e scheda del browser)
 //   Anche in ASCII art: generala su https://patorjk.com/software/taag/ e incollala così:
 //   var TITOLO = String.raw`
 //    ____   _    ____      __  __    _    _   _
@@ -98,7 +114,7 @@ var TITOLO = 'パックマン'          // MODIFICA 1   il titolo (menu e scheda
 //   |_| /_/   \_\____|    |_|  |_/_/   \_\_| \_|
 //   `
 
-var FONT = 'Tiny5 Duo'          // MODIFICA 2   il font dei testi. Senza internet funzionano:
+var FONT = 'Lobster Two'          // MODIFICA 2   il font dei testi. Senza internet funzionano:
                                 //              'monospace' 'Courier New' 'Arial' 'Georgia'
                                 //              'Impact' 'Comic Sans MS' 'Trebuchet MS' 'Verdana'
 
@@ -106,25 +122,35 @@ var FONT = 'Tiny5 Duo'          // MODIFICA 2   il font dei testi. Senza interne
 //   2            un numero da 0 a 15: un colore della tavolozza (GREEN qui sotto)
 //   '#ff4400'    un colore esadecimale, tra apici
 //   'gold'       un nome inglese, tra apici: 'red' 'gold' 'hotpink' 'cyan' 'orange' 'white' ...
-var COLORE_PACMAN = 'purple'    // MODIFICA 3   Pac-Man
-var COLORE_BLINKY = 'green'   // MODIFICA 4   i fantasmi: Blinky rosso,
-var COLORE_PINKY = 'blue'    // MODIFICA 4   Pinky rosa,
-var COLORE_INKY = 'brown'     // MODIFICA 4   Inky azzurro,
-var COLORE_CLYDE = 'gold'    // MODIFICA 4   Clyde arancione
-var COLORE_PAURA = 'red'    // MODIFICA 4   i fantasmi spaventati (dopo la pillola grande)
-var COLORE_MURI = 'yellow'     // MODIFICA 5   i muri del labirinto
-var COLORE_SFONDO = 'black'           // MODIFICA 5   lo sfondo
-var COLORE_PUNTINI = 'pink'  // MODIFICA 5   i puntini e le pillole
-var COLORE_TESTO = 'purple'           //              le scritte
+var COLORE_PACMAN = '#FFD83A'    // MODIFICA 3   Pac-Man
+var COLORE_BLINKY = '#12A0D7'   // MODIFICA 4   i fantasmi: Blinky rosso,
+var COLORE_PINKY = '#F5C518'    // MODIFICA 4   Pinky rosa,
+var COLORE_INKY = '#5B6CFF'     // MODIFICA 4   Inky azzurro,
+var COLORE_CLYDE = '#8FD3F4'    // MODIFICA 4   Clyde arancione
+var COLORE_PAURA = '#3B4BD1'    // MODIFICA 4   i fantasmi spaventati (dopo la pillola grande)
+var COLORE_MURI = '#1E6FD9'     // MODIFICA 5   i muri del labirinto
+var COLORE_SFONDO = '#04122B'           // MODIFICA 5   lo sfondo
+var COLORE_PUNTINI = '#BFE6F8'  // MODIFICA 5   i puntini e le pillole
+var COLORE_TESTO = '#FFFFFF'           //              le scritte
 var GREEN = false                //              tavolozza: true = verde del corso, false = colorata (TIC-80)
 
 // Le velocità si misurano in caselle al secondo (una casella = un puntino)
 var VELOCITA_PACMAN = 10       // MODIFICA 6   Pac-Man
 var VELOCITA_FANTASMI = 9.5       // MODIFICA 6   i fantasmi quando inseguono
-var VELOCITA_PAURA = 6          // MODIFICA 6   i fantasmi quando sono blu
+var ELROY_PUNTINI = 30          // BONUS   sotto questo numero di puntini rimasti Blinky accelera
+var ELROY_EXTRA = 2             // BONUS   di quanto accelera
+var FRUTTA_QUANDO = 100         // BONUS   il frutto compare quando restano questi puntini
+var FRUTTA_DURATA = 9           // BONUS   per quanti secondi resta
+var FRUTTA_PUNTI = 300          // BONUS   quanto vale
+var MUSICA_ATTIVA = true          // BONUS   true = la tarantella di sottofondo durante la partita
+var VOLUME_MUSICA = 0.35         // BONUS   da 0 (muta) a 1 (forte): meglio tenerla bassa, sopra ci sono i suoni del gioco
+var MUSICA_VELOCITA = 8          // BONUS   fotogrammi per ogni nota: meno = più veloce (60 fotogrammi = 1 secondo)
+var VELOCITA_PAURA = 6         // MODIFICA 6   i fantasmi quando sono blu
 var VELOCITA_OCCHI = 17         //              gli occhi che tornano a casa
 
 // MODIFICA 7   IL LABIRINTO: disegnatelo voi. 28 colonne per 31 righe, come nel 1980.
+//   Questo è un quartiere di Napoli: strade lunghe e dritte come Spaccanapoli (le righe 5, 8, 20, 26 e 29),
+//   isolati di grandezze diverse e una piazza aperta in alto al centro, come Piazza del Plebiscito.
 //   #  muro      .  puntino      o  pillola grande      spazio  vuoto
 //   Lasciate dove sono la casa dei fantasmi (il rettangolo in mezzo, con la porta --)
 //   e i due spazi vuoti in basso al centro: lì parte Pac-Man.
@@ -133,12 +159,12 @@ var VELOCITA_OCCHI = 17         //              gli occhi che tornano a casa
 var LABIRINTO = [
   '############################',
   '#..........................#',
-  '#.##.######.####.######.##.#',
-  '#o##.######.####.######.##o#',
-  '#.##.######.####.######.##.#',
+  '#.###.#####....#####.##.##.#',
+  '#o###.#####....#####.##.##o#',
+  '#.###.#####....#####.##.##.#',
   '#..........................#',
-  '#.##.##.####.##.####.##.##.#',
-  '#.##.##.####.##.####.##.##.#',
+  '#.###.####.######.####.###.#',
+  '#.###.####.######.####.###.#',
   '#............##............#',
   '######.##### ## #####.######',
   '     #.##### ## #####.#     ',
@@ -152,14 +178,14 @@ var LABIRINTO = [
   '     #.## ######## ##.#     ',
   '######.## ######## ##.######',
   '#..........................#',
-  '#.##.######.####.######.##.#',
-  '#o##.######.####.######.##o#',
+  '#.#####.##.######.##.#####.#',
+  '#o#####.##.######.##.#####o#',
   '#............  ............#',
-  '#.##.##.####.##.####.##.##.#',
-  '#.##.##.####.##.####.##.##.#',
+  '#.###.#####.####.###.#####.#',
+  '#.###.#####.####.###.#####.#',
   '#..........................#',
-  '#.##.######.####.######.##.#',
-  '#.##.######.####.######.##.#',
+  '#.######.#####.####.######.#',
+  '#.######.#####.####.######.#',
   '#..........................#',
   '############################',
 ]
@@ -178,18 +204,24 @@ var PINKY_ANTICIPO = 4          // MODIFICA 9   quante caselle davanti a Pac-Man
 var INKY_ANTICIPO = 2           // MODIFICA 9   la casella davanti a Pac-Man da cui parte il calcolo di Inky
 var ONDATE = [5, 25, 5, 25, 3, 30, 3]   // MODIFICA 9   le ondate, in secondi: sparpagliati, inseguono, sparpagliati,
                                         //              inseguono... Finita la lista, inseguono per sempre
-var USCITA_FANTASMI = [0, 0, 4, 8]      //              dopo quanti secondi esce di casa ognuno: Blinky, Pinky, Inky, Clyde
+var USCITA_FANTASMI = [0, 0, 4, 8, 12]
 var MOSTRA_BERSAGLI = false      //              true = all'inizio si vedono i bersagli (si cambia anche con il tasto T)
 
 // I SUONI: le note si scrivono come 'C-5' (do), 'D-5' (re), 'E-5' (mi) ... il numero è l'ottava
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
 var VOLUME = 0.7                // MODIFICA 10  da 0 (muto) a 1 (massimo)
 var ONDA = 'square'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
-var SUONO_START = ['C-5', 'E-5', 'G-5', 'C-6', 'G-5', 'C-6', 'E-6', 'G-6']   // MODIFICA 10  la melodia di inizio partita
-var SUONO_PUNTINO = ['A-4', 'E-6', 'A-5']                   // MODIFICA 10  il "waka waka": le note si alternano, una per puntino
-var SUONO_PILLOLA = ['C-4', 'C-7']                   // MODIFICA 10  la pillola grande: da una nota all'altra
-var SUONO_FANTASMA = ['C-7', 'C-4']                  // MODIFICA 10  un fantasma mangiato
-var SUONO_MORTE = ['B-5', 'A-5', 'G-5', 'F-5', 'D#-5', 'C#-5', 'B-4', 'A-4']   // MODIFICA 10  Pac-Man preso
+var SUONO_START = ['A-4', 'C-5', 'E-5', 'A-5', 'C-6', 'B-5', 'A-5', 'E-6']   // MODIFICA 10  inizio partita: un arpeggio di mandolino che sale
+var SUONO_PUNTINO = ['E-5', 'A-5', 'C-6', 'A-5']       // MODIFICA 10  il "waka waka" diventa un arpeggio di La minore: una nota per puntino
+var SUONO_PILLOLA = ['A-3', 'A-6']                   // MODIFICA 10  la pillola grande: sale di tre ottave
+var SUONO_FANTASMA = ['G-6', 'C-5']                  // MODIFICA 10  un fantasma mangiato: scende veloce
+var SUONO_MORTE = ['A-5', 'G#-5', 'G-5', 'F#-5', 'F-5', 'E-5', 'D#-5', 'D-5', 'C#-5', 'C-5']   // MODIFICA 10  Pac-Man preso: scivola in giù di semitono in semitono
+var SUONO_PIZZA = ['C-6', 'E-6', 'G-6', 'C-7']           // MODIFICA 10  la pizza mangiata: un din-din allegro (maggiore)
+var SUONO_LIVELLO = ['C-5', 'E-5', 'G-5', 'C-6', 'E-6', 'G-6', 'C-7']   // MODIFICA 10  livello finito: una fanfara che sale
+var SUONO_GAMEOVER = ['A-4', 'F-4', 'D-4', 'A-3']        // MODIFICA 10  game over: quattro note lente che scendono
+var SUONO_PAUSA = ['E-6', 'A-5']                         // MODIFICA 10  pausa: da una nota all'altra
+var SUONO_MENU = 'E-6'                                    // MODIFICA 10  muoversi nel menu
+var SUONO_CONFERMA = ['A-5', 'E-6']                       // MODIFICA 10  confermare nel menu
 
 // I tasti, con i codici di TIC-80: frecce 58 59 60 61, W 23, A 1, S 19, D 4, invio 50, spazio 48, T 20
 var TASTI_SU = [58, 23]
@@ -245,10 +277,16 @@ function clydeTarget(ghost) {
 
 // PINKY, la rosa: fa l'imboscata. Punta PINKY_ANTICIPO caselle DAVANTI a Pac-Man, per tagliargli la strada.
 function pinkyTarget(ghost) {
+  if (!pacman.dir) return pacTile()
   // La casella PINKY_ANTICIPO passi davanti a Pac-Man, nella direzione in cui guarda.
   // Esempio: Pac-Man in { x: 10, y: 5 } che va a destra (dir.x = 1, dir.y = 0) dà { x: 14, y: 5 }.
   var p = pacTile()
-  return { x: p.x + pacman.dir.x * PINKY_ANTICIPO, y: p.y + pacman.dir.y * PINKY_ANTICIPO }
+  var x = p.x + pacman.dir.x * PINKY_ANTICIPO
+  var y = p.y + pacman.dir.y * PINKY_ANTICIPO
+  // TODO(human): il bug del 1980. SE Pac-Man guarda in su (pacman.dir.y vale -1),
+  // sposta anche x di PINKY_ANTICIPO caselle a sinistra. Una riga dentro un if.
+  if (pacman.dir.y === -1) x = x - PINKY_ANTICIPO
+  return { x: x, y: y }
 }
 
 // INKY, l'azzurro: il più strano. Usa Blinky: prende il vettore da Blinky a una casella davanti a Pac-Man
@@ -261,6 +299,10 @@ function inkyTarget(ghost) {
   var dx = ahead.x - b.x                                       // 2. la freccia V che va da Blinky a quella casella
   var dy = ahead.y - b.y
   return { x: ahead.x + dx, y: ahead.y + dy }                  // 3. la stessa freccia, ripetuta: V x2
+}
+
+function ciroTarget(ghost) {
+  return { x: 13, y: 15 }
 }
 
 // LA MACCHINA A STATI dei fantasmi. Lo stato è nella variabile mode:
@@ -321,6 +363,9 @@ var gameState = 'menu'          // la macchina a stati del gioco: 'menu', 'ready
 var stateTimer = 0
 var mode = 'chase', wave = 0, modeTimer = 0
 var frightTimer = 0, ghostsEaten = 0
+var fruitTimer = 0              // secondi che restano al frutto (0 = non c'è)
+var fruitDone = false           // true = il frutto di questo livello è già comparso
+var FRUTTA_X = 13, FRUTTA_Y = 17   // la casella del frutto, sotto la casa dei fantasmi
 var roundTime = 0               // i secondi passati da quando è cominciata questa vita
 var freezeTimer = 0, popup = null
 var showTargets = MOSTRA_BERSAGLI
@@ -368,6 +413,7 @@ function newGame() {
 }
 
 function startLevel() {
+  fruitDone = false
   grid = []
   dotsLeft = 0
   for (var r = 0; r < ROWS; r++) {
@@ -384,6 +430,7 @@ function makeGhosts() {
     { name: 'PINKY', nick: "fa l'imboscata", color: COLORE_PINKY, corner: { x: 2, y: -3 }, rule: pinkyTarget, x: DOOR_X, y: INSIDE_Y, state: 'house', dir: DOWN },
     { name: 'INKY', nick: 'usa Blinky', color: COLORE_INKY, corner: { x: 27, y: 32 }, rule: inkyTarget, x: DOOR_X - 16, y: INSIDE_Y, state: 'house', dir: UP },
     { name: 'CLYDE', nick: 'insegue e scappa', color: COLORE_CLYDE, corner: { x: 0, y: 32 }, rule: clydeTarget, x: DOOR_X + 16, y: INSIDE_Y, state: 'house', dir: UP },
+    { name: 'CIRO', nick: 'punta il centro', color: '#B7C4D6', corner: { x: 13, y: 15 }, rule: ciroTarget, x: DOOR_X, y: INSIDE_Y, state: 'house', dir: UP },
   ]
   for (var i = 0; i < ghosts.length; i++) {
     ghosts[i].move = 0
@@ -398,6 +445,9 @@ function startRound() {           // una vita nuova: tutti al loro posto
   makeGhosts()
   startModes()
   frightTimer = 0
+  fruitTimer = 0
+  musicStep = 0
+  musicTimer = 0
   roundTime = 0
   freezeTimer = 0
   popup = null
@@ -431,6 +481,24 @@ function stepPacman() {           // un pixel alla volta
   eatDot(tileOf(p))
 }
 
+// IL FRUTTO: compare quando restano pochi puntini, e si mangia passandoci sopra.
+function checkFruit(t) {         // t è la casella di Pac-Man: viene chiamata a ogni suo passo
+  // TODO(human) 1: SE i puntini rimasti (dotsLeft) sono <= FRUTTA_QUANDO E il frutto non è ancora
+  // comparso (!fruitDone): fruitTimer = FRUTTA_DURATA e fruitDone = true.
+  if (dotsLeft <= FRUTTA_QUANDO && !fruitDone) {
+    fruitTimer = FRUTTA_DURATA
+    fruitDone = true
+  }
+
+  // TODO(human) 2: SE il frutto c'è (fruitTimer > 0) E Pac-Man è sulla sua casella
+  // (t.x === FRUTTA_X E t.y === FRUTTA_Y): score = score + FRUTTA_PUNTI e fruitTimer = 0.
+  if (fruitTimer > 0 && t.x === FRUTTA_X && t.y === FRUTTA_Y) {
+    score = score + FRUTTA_PUNTI
+    melody(SUONO_PIZZA, ONDA, 4)                   // il suono della pizza
+    fruitTimer = 0
+  }
+}
+
 function eatDot(t) {
   var c = grid[t.y][t.x]
   if (c === '.') {
@@ -444,6 +512,7 @@ function eatDot(t) {
     dotsLeft--
     startFright()
   }
+  checkFruit(t)
 }
 
 // ------------------------------------------------------------
@@ -515,7 +584,13 @@ function ghostSpeed(g) {
   var t = tileOf(g)
   if (t.y === 14 && (t.x <= 5 || t.x >= 22)) return VELOCITA_FANTASMI / 2   // nel tunnel rallentano
   if (g.scared) return VELOCITA_PAURA
-  return VELOCITA_FANTASMI + (level - 1) * 0.4                 // ogni livello un po' più veloci
+  var velocita = VELOCITA_FANTASMI + (level - 1) * 0.4         // ogni livello un po' più veloci
+  // TODO(human): Cruise Elroy. SE questo fantasma è Blinky (g === blinky()) E i puntini rimasti
+  // (dotsLeft) sono meno o uguali a ELROY_PUNTINI, aggiungi ELROY_EXTRA a velocita. Un if con &&.
+  if (g === blinky() && dotsLeft <= ELROY_PUNTINI) {
+    velocita = velocita + ELROY_EXTRA
+  }
+  return velocita
 }
 
 function stepGhost(g) {           // un pixel alla volta, secondo lo stato del fantasma
@@ -580,15 +655,48 @@ function checkCollisions() {
   }
 }
 
+// ------------------------------------------------------------
+// LA MUSICA: una tarantella in La minore, in 6/8 (sei note veloci per battuta, due colpi di basso).
+// Un loop: finite le battute si riparte dall'inizio. Ogni nota è una stringa come 'A-4' (La, ottava 4).
+// ------------------------------------------------------------
+var TARANTELLA = [
+  'A-4', 'C-5', 'E-5', 'A-5', 'E-5', 'C-5',      // 1. La minore
+  'G#-4', 'B-4', 'E-5', 'G#-5', 'E-5', 'B-4',    // 2. Mi
+  'A-4', 'C-5', 'E-5', 'A-5', 'G-5', 'F-5',      // 3. La minore, sale e scende
+  'E-5', 'D-5', 'C-5', 'B-4', 'C-5', 'B-4',      // 4. Mi
+  'D-5', 'F-5', 'A-5', 'D-6', 'A-5', 'F-5',      // 5. Re minore
+  'C-5', 'E-5', 'G-5', 'C-6', 'G-5', 'E-5',      // 6. Do
+  'B-4', 'D-5', 'F-5', 'E-5', 'D-5', 'B-4',      // 7. verso Mi
+  'A-5', 'E-5', 'C-5', 'A-4', 'A-4', 'A-4',      // 8. si chiude su La
+]
+var BASSO = [                                     // due note di basso per battuta: sul primo e sul quarto colpo
+  'A-2', 'E-3',   'E-2', 'B-2',   'A-2', 'E-3',   'E-2', 'B-2',
+  'D-3', 'A-3',   'C-3', 'G-3',   'E-2', 'B-2',   'A-2', 'E-3',
+]
+var musicStep = 0               // quale nota della tarantella tocca
+var musicTimer = 0              // fotogrammi che mancano alla prossima nota
+
+function updateMusic() {          // 60 volte al secondo, durante la partita
+  if (!MUSICA_ATTIVA) return
+  musicTimer = musicTimer - 1
+  if (musicTimer > 0) return
+  musicTimer = MUSICA_VELOCITA
+  tone('triangle', TARANTELLA[musicStep], null, MUSICA_VELOCITA - 1, VOLUME_MUSICA)       // la melodia
+  if (musicStep % 3 === 0) tone('triangle', BASSO[musicStep / 3], null, MUSICA_VELOCITA * 2, VOLUME_MUSICA)   // il basso, due volte per battuta
+  musicStep = (musicStep + 1) % TARANTELLA.length
+}
+
 function updatePlay() {
+  updateMusic()
   roundTime = roundTime + 1 / 60
   if (freezeTimer > 0) { freezeTimer = freezeTimer - 1 / 60; if (freezeTimer <= 0) popup = null; return }
   readKeys()
   updateMode()
+  if (fruitTimer > 0) fruitTimer = fruitTimer - 1 / 60      // il frutto sparisce col tempo
   moveThing(pacman, VELOCITA_PACMAN, stepPacman)
   for (var i = 0; i < ghosts.length; i++) moveThing(ghosts[i], ghostSpeed(ghosts[i]), stepGhost)
   checkCollisions()
-  if (gameState === 'play' && dotsLeft === 0) { gameState = 'clear'; stateTimer = 2 }
+  if (gameState === 'play' && dotsLeft === 0) { gameState = 'clear'; stateTimer = 2; melody(SUONO_LIVELLO, ONDA, 5) }
 }
 
 // ------------------------------------------------------------
@@ -613,6 +721,31 @@ var GHOST_SKIRT = [
   ['##.###..###.##', '#...##..##...#'],
   ['####.####.####', '.##...##...##.'],
 ]
+
+// LA PIZZA MARGHERITA (il frutto speciale): 11 x 11 pixel, una lettera per ogni pixel.
+//   c = cornicione   r = pomodoro   w = mozzarella   g = basilico   . = niente
+var PIZZA = [
+  '...ccccc...',
+  '..ccrrrcc..',
+  '.crrwwrrrc.',
+  'crrwwwrrgrc',
+  'crrrwrrrrrc',
+  'crwrrrrwwrc',
+  'crwwrrrwwrc',
+  'crrrrgrrrrc',
+  '.crrrrrwrc.',
+  '..ccrrrcc..',
+  '...ccccc...',
+]
+var COLORI_PIZZA = { c: '#D9A441', r: '#D63A2D', w: '#FFF4D2', g: '#2E9B3A' }
+
+function drawPizza(cx, cy) {         // (cx, cy) è il centro della pizza
+  for (var r = 0; r < PIZZA.length; r++) {
+    for (var c = 0; c < PIZZA[r].length; c++) {
+      if (PIZZA[r][c] !== '.') pix(cx - 5 + c, cy - 5 + r, COLORI_PIZZA[PIZZA[r][c]])
+    }
+  }
+}
 
 function drawWalls(color) {       // i muri: una riga dove il muro incontra il corridoio
   for (var r = 0; r < ROWS; r++) {
@@ -646,7 +779,7 @@ function drawDots() {
   }
 }
 
-function drawPacmanAt(cx, cy, mouth, facing, color) {   // un cerchio a cui manca la bocca
+function drawPacmanAt(cx, cy, mouth, facing, color) {   // una fetta di ananas a cui manca la bocca
   var r = 6
   for (var dy = -r; dy <= r; dy++) {
     for (var dx = -r; dx <= r; dx++) {
@@ -655,7 +788,12 @@ function drawPacmanAt(cx, cy, mouth, facing, color) {   // un cerchio a cui manc
       while (a > Math.PI) a -= Math.PI * 2
       while (a < -Math.PI) a += Math.PI * 2
       if (Math.abs(a) < mouth && (dx !== 0 || dy !== 0)) continue
-      pix(cx + dx, cy + dy, color)
+      // la fetta di ananas: buccia scura sul bordo, polpa (color), fibre a raggiera e un cuore chiaro al centro
+      var dist = Math.sqrt(dx * dx + dy * dy), c = color
+      if (dist > 5.2) c = '#B86E10'
+      else if (dist < 1.6) c = '#FFF3B0'
+      else if (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) c = '#E5A912'
+      pix(cx + dx, cy + dy, c)
     }
   }
 }
@@ -726,16 +864,16 @@ function drawTargets() {          // il bersaglio di ogni fantasma: un quadratin
 }
 
 function modeLabel() {
-  if (frightTimer > 0) return 'PAURA ' + Math.ceil(frightTimer)
-  if (mode === 'scatter') return 'SPARPAGLIATI'
-  return 'INSEGUONO'
+  if (frightTimer > 0) return 'Paura ' + Math.ceil(frightTimer)
+  if (mode === 'scatter') return 'Sparpagliati'
+  return 'Inseguono'
 }
 
 function drawHud() {
-  print('PUNTI ' + score, 4, 4, COLORE_TESTO)
-  var best = 'RECORD ' + Math.max(bestScore, score)
+  print('Punti: ' + score, 4, 4, COLORE_TESTO)
+  var best = 'Record: ' + Math.max(bestScore, score)
   print(best, 220 - textWidth(best), 4, COLORE_TESTO)
-  printCentered('LIVELLO ' + level, 14, 13)
+  printCentered('Livello ' + level, 14, 13)
   for (var i = 0; i < Math.min(lives, 4); i++) drawPacmanAt(10 + i * 16, 278, 0.6, Math.PI, COLORE_PACMAN)
   if (lives > 4) print('x' + lives, 72, 276, COLORE_PACMAN)
   var label = modeLabel()
@@ -748,6 +886,7 @@ function drawGame() {
   var flash = gameState === 'clear' && Math.floor(stateTimer * 4) % 2 === 0
   drawWalls(flash ? 'white' : COLORE_MURI)
   drawDots()
+  if (fruitTimer > 0) drawPizza(FRUTTA_X * TILE + 4, (FRUTTA_Y + TOP) * TILE + 4)   // il frutto speciale è una pizza
   if (showTargets && gameState === 'play') drawTargets()
   if (gameState !== 'dying' || stateTimer > 1.2) { if (gameState !== 'clear') drawGhosts() }
   if (!popup) drawPacman()
@@ -759,31 +898,94 @@ function printCentered(text, y, color, scale) {
   print(text, (224 - textWidth(text, scale)) / 2, y, color, scale)
 }
 
+// IL MENU PRINCIPALE: due voci, si sceglie con le frecce su/giù e si conferma con Invio (o Spazio).
+var MENU_VOCI = ['Gioca', 'Regole e comandi']
+var menuSel = 0                 // quale voce è scelta: 0 = Gioca, 1 = Regole e comandi
+var FANTASMI_MENU = [['Gennaro', 'Ti insegue col motorino', COLORE_BLINKY], ['Pasquale', "Ti fa il trappolone", COLORE_PINKY], ['Aniello', 'Manipola e usa Gennaro', COLORE_INKY], ['Enzo', 'Insegue e scappa con la refurtiva', COLORE_CLYDE], ['Ciro', 'Si fa un giro', 'cyan']]   // nome, carattere, colore
+
+// IL MENU DELLA PAUSA: tre voci, stesso modo di scegliere del menu principale.
+var PAUSA_VOCI = ['Riprendi', 'Ricomincia', 'Menu principale']
+var pausaSel = 0                // quale voce è scelta (0 = Riprendi)
+
+// IL RIQUADRO: un semplice rettangolo con una riga azzurra attorno.
+function drawRiquadro(x, y, w, h) {
+  rectb(x, y, w, h, '#12A0D7')
+}
+
 function drawMenu() {
   cls(COLORE_SFONDO)
   if (isArt()) printArt(TITOLO, 50, COLORE_PACMAN)
-  else printCentered(TITOLO, 34, COLORE_PACMAN, 4)
-  printCentered('i quattro fantasmi del 1980', 76, COLORE_TESTO)
-  var names = [['BLINKY', 'insegue', COLORE_BLINKY], ['PINKY', "fa l'imboscata", COLORE_PINKY], ['INKY', 'usa Blinky', COLORE_INKY], ['CLYDE', 'insegue e scappa', COLORE_CLYDE]]
-  for (var i = 0; i < names.length; i++) {
-    var y = 104 + i * 26
-    drawGhostAt(44, y + 3, names[i][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
-    print(names[i][0], 62, y - 3, names[i][2])
-    print(names[i][1], 112, y - 3, 13)
+  else {
+    // il titolo va su due righe: la prima parola sopra (Pac-Man), il resto sotto (Napoli Edition)
+    var spazio = TITOLO.indexOf(' ')
+    var righe = spazio > 0 ? [TITOLO.slice(0, spazio), TITOLO.slice(spazio + 1)] : [TITOLO]
+    var grandezza = 4                         // si rimpicciolisce finché la riga più lunga entra nello schermo (224 pixel)
+    for (var q = 0; q < righe.length; q++) while (grandezza > 1 && textWidth(righe[q], grandezza) > 212) grandezza--
+    for (var q = 0; q < righe.length; q++) printCentered(righe[q], 22 + q * (7 * grandezza + 6), COLORE_PACMAN, grandezza)
   }
-  var x = (time() / 12) % 300 - 40          // Pac-Man che attraversa lo schermo
-  drawPacmanAt(x, 220, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
-  for (var k = 0; k < 4; k++) drawGhostAt(x - 22 - k * 16, 220, names[k][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
-  if (time() % 1000 < 650) printCentered('premi INVIO per giocare', 246, COLORE_TESTO)
+  drawRiquadro(24, 104, 176, 78)
+  for (var v = 0; v < MENU_VOCI.length; v++) {
+    var y = 120 + v * 30, scelta = v === menuSel
+    var testo = MENU_VOCI[v], w = textWidth(testo, 2)
+    var x = (224 - w) / 2
+    if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)   // la fetta di ananas indica la voce scelta
+    print(testo, x, y, scelta ? COLORE_PACMAN : 13, 2)
+  }
+  var px = (time() / 12) % 300 - 40          // Pac-Man che attraversa lo schermo
+  drawPacmanAt(px, 206, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
+  for (var k = 0; k < 4; k++) drawGhostAt(px - 22 - k * 16, 206, FANTASMI_MENU[k][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
+  if (time() % 1000 < 650) printCentered('su/giù scegli, Invio conferma', 242, COLORE_TESTO)
   printCentered('frecce o W A S D   T bersagli', 262, 13)
+}
+
+// REGOLE E COMANDI: una pagina con i comandi, le regole e i cinque fantasmi, dentro i riquadri. Invio (o freccia sinistra) torna al menu.
+function drawHelp() {
+  cls(COLORE_SFONDO)
+  drawRiquadro(28, 6, 168, 26)
+  printCentered('Regole e comandi', 11, COLORE_PACMAN, 2)
+  drawRiquadro(8, 38, 208, 220)
+  var righe = [
+    ['Frecce o W A S D', 'muovi la fetta di ananas'],
+    ['P', 'pausa'],
+    ['T', 'mostra dove vanno i fantasmi'],
+  ]
+  for (var r = 0; r < righe.length; r++) {
+    print(righe[r][0], 18, 48 + r * 12, COLORE_PACMAN)
+    print(righe[r][1], 100, 48 + r * 12, COLORE_TESTO)
+  }
+  printCentered('Mangia tutti i puntini per vincere il livello.', 92, 13)
+  printCentered('La pillola grande rende i fantasmi blu:', 104, 13)
+  printCentered('per qualche secondo li mangi tu.', 115, 13)
+  printCentered('La pizza dà punti in più.', 126, 13)
+  printCentered('I fantasmi', 144, COLORE_TESTO)
+  for (var f = 0; f < FANTASMI_MENU.length; f++) {
+    var fy = 162 + f * 18
+    drawGhostAt(28, fy + 4, FANTASMI_MENU[f][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
+    print(FANTASMI_MENU[f][0], 46, fy - 2, FANTASMI_MENU[f][2])
+    print(FANTASMI_MENU[f][1], 106, fy - 2, 13)
+  }
+  if (time() % 1000 < 650) print('premi Invio per tornare', 224 - textWidth('premi Invio per tornare') - 8, 268, COLORE_TESTO)   // in basso a destra
+}
+
+// Disegna il menu della pausa sopra il gioco fermo.
+function drawPausa() {
+  rect(24, 96, 176, 112, COLORE_SFONDO)       // sfondo pieno, così il labirinto non disturba
+  drawRiquadro(24, 96, 176, 112)
+  printCentered('Pausa', 104, COLORE_PACMAN, 2)
+  for (var v = 0; v < PAUSA_VOCI.length; v++) {
+    var y = 134 + v * 22, scelta = v === pausaSel
+    var x = (224 - textWidth(PAUSA_VOCI[v], 2)) / 2
+    if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
+    print(PAUSA_VOCI[v], x, y, scelta ? COLORE_PACMAN : 13, 2)
+  }
 }
 
 function drawGameOver() {
   rect(40, 120, 144, 60, COLORE_SFONDO)
   rectb(40, 120, 144, 60, COLORE_MURI)
-  printCentered('GAME OVER', 128, '#ff0000', 2)
+  printCentered('Game Over', 128, COLORE_PACMAN, 2)
   printCentered('punti ' + score + '   record ' + bestScore, 152, COLORE_TESTO)
-  printCentered('INVIO per rigiocare', 166, 13)
+  printCentered('Premi Invio per rigiocare', 166, 13)
 }
 
 // ------------------------------------------------------------
@@ -792,15 +994,34 @@ function drawGameOver() {
 
 function TIC() {
   if (keyp(TASTO_BERSAGLI)) showTargets = !showTargets
-  if (keyp(TASTO_PAUSA) && gameState === 'play') inPausa = !inPausa
-  if (inPausa) {                  
+  if (keyp(TASTO_PAUSA) && gameState === 'play') { inPausa = !inPausa; pausaSel = 0; tone(ONDA, SUONO_PAUSA[0], SUONO_PAUSA[1], 6, 0.4) }
+  if (inPausa) {
     drawGame()
-    printCentered('PAUSA', (17 + TOP) * TILE - 6, COLORE_PACMAN, 2)
+    drawPausa()
+    if (anyKey(TASTI_SU, true)) { pausaSel = (pausaSel + PAUSA_VOCI.length - 1) % PAUSA_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (anyKey(TASTI_GIU, true)) { pausaSel = (pausaSel + 1) % PAUSA_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (anyKey(TASTI_START, true)) {
+      melody(SUONO_CONFERMA, ONDA, 4)
+      inPausa = false                                 // in ogni caso si esce dalla pausa
+      if (pausaSel === 1) newGame()                   // Ricomincia: partita nuova
+      if (pausaSel === 2) gameState = 'menu'          // Menu principale
+    }
     return
   }
   if (gameState === 'menu') {
     drawMenu()
-    if (anyKey(TASTI_START, true)) newGame()
+    if (anyKey(TASTI_SU, true)) { menuSel = (menuSel + MENU_VOCI.length - 1) % MENU_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (anyKey(TASTI_GIU, true)) { menuSel = (menuSel + 1) % MENU_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (anyKey(TASTI_START, true)) {
+      melody(SUONO_CONFERMA, ONDA, 4)
+      if (menuSel === 0) newGame()
+      else gameState = 'help'
+    }
+    return
+  }
+  if (gameState === 'help') {
+    drawHelp()
+    if (anyKey(TASTI_START, true) || anyKey(TASTI_SINISTRA, true)) gameState = 'menu'
     return
   }
   if (gameState === 'gameover') {
@@ -811,7 +1032,7 @@ function TIC() {
   }
   if (gameState === 'ready') {    // "PRONTI!" per due secondi
     drawGame()
-    printCentered('PRONTI!', (17 + TOP) * TILE - 2, COLORE_PACMAN)
+    printCentered('Pronti!', (17 + TOP) * TILE - 2, COLORE_PACMAN)
     stateTimer = stateTimer - 1 / 60
     if (stateTimer <= 0) gameState = 'play'
     return
@@ -822,7 +1043,7 @@ function TIC() {
     if (stateTimer <= 0) {
       lives--
       if (lives > 0) startRound()
-      else { gameState = 'gameover'; bestScore = Math.max(bestScore, score) }
+      else { gameState = 'gameover'; bestScore = Math.max(bestScore, score); melody(SUONO_GAMEOVER, ONDA, 12) }
     }
     return
   }
