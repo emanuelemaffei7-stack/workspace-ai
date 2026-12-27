@@ -29,8 +29,6 @@
   Un colore si scrive in tre modi: un numero da 0 a 15 (la posizione nella lista PAL, nel MOTORE),
   un codice esadecimale tra apici come '#ff4400', oppure un nome inglese tra apici come 'gold' o 'hotpink'.
   const GREEN = true usa i colori verdi del corso, false i colori classici.
-
-  La soluzione e' in esercizio-spacewar-completo.html: guardatela solo dopo averci provato.
 -->
 <html lang="it">
 <head>
@@ -72,7 +70,7 @@ const dot = (x, y) => g.fillRect(Math.round(x) * S, Math.round(y) * S, S, S)
 function cls(c = 0) { g.fillStyle = col(c); g.fillRect(0, 0, cv.width, cv.height) }
 function pix(x, y, c) { g.fillStyle = col(c); dot(x, y) }
 const T0 = performance.now()
-function time() { return performance.now() - T0 }   // milliseconds since the start, like TIC-80
+function time() { return performance.now() - T0 }
 function circ(x, y, r, c) {
   g.fillStyle = col(c); r = Math.round(r)
   for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy + r * 0.8)); g.fillRect((Math.round(x) - w) * S, (Math.round(y) + dy) * S, (w * 2 + 1) * S, S) }
@@ -88,9 +86,8 @@ function tri(x1, y1, x2, y2, x3, y3, c) {
 }
 function print(text, x = 0, y = 0, c = 15, fixed = false, scale = 1, small = false) {
   text = String(text)
-  if (GREEN && text === 'SPACEWAR!' && scale > 1) {   // the title as the figlet "slant" logo, one monospace character per 3x6 cell
+  if (GREEN && text === 'SPACEWAR!' && scale > 1) {
     const ART = ["   _____ ____  ___   _____________       _____    ____  __", "  / ___// __ \\/   | / ____/ ____/ |     / /   |  / __ \\/ /", "  \\__ \\/ /_/ / /| |/ /   / __/  | | /| / / /| | / /_/ / / ", " ___/ / ____/ ___ / /___/ /___  | |/ |/ / ___ |/ _, _/_/  ", "/____/_/   /_/  |_\\____/_____/  |__/|__/_/  |_/_/ |_(_)   ", "                                                          "], cw = 3.2, chh = 6
-    // measure only the inked columns, so the centred logo is centred for real (the art has blank margins)
     const lead = Math.min(...ART.filter((l) => l.trim()).map((l) => l.search(/\S/))), end = Math.max(...ART.map((l) => l.trimEnd().length))
     const w = Math.ceil((end - lead) * cw)
     if (y < 0 || y > H) return w
@@ -98,14 +95,14 @@ function print(text, x = 0, y = 0, c = 15, fixed = false, scale = 1, small = fal
     ART.forEach((line, r) => [...line].forEach((ch, i) => { if (ch !== ' ') g.fillText(ch, (x + (i - lead) * cw) * S, (y - 6 + r * chh) * S) }))
     return w
   }
-  if (GREEN && fixed && small) {   // the ASCII art title: one character per 4x6 cell, like TIC-80's small fixed font
+  if (GREEN && fixed && small) {
     const w = text.length * 4
     if (y < 0 || y > H) return w
     g.fillStyle = col(c); g.textBaseline = 'top'; g.font = `700 ${6 * S}px "Audiowide", monospace`
     for (let i = 0; i < text.length; i++) if (text[i] !== ' ') g.fillText(text[i], (x + i * 4) * S, y * S)
     return w
   }
-  if (GREEN) {   // the deck fonts: VT323 for the big title, JetBrains Mono for the rest
+  if (GREEN) {
     g.font = scale > 1 ? `${11 * scale * S}px Audiowide, monospace` : `600 ${(small ? 5 : 6) * S}px "Audiowide", monospace`
     const w = Math.ceil(g.measureText(text).width / S)
     if (y < 0 || y > H) return w
@@ -113,14 +110,13 @@ function print(text, x = 0, y = 0, c = 15, fixed = false, scale = 1, small = fal
     return w
   }
   const cw = (small ? 4 : 6) * scale, w = text.length * cw
-  if (y < 0 || y > H) return w   // TIC carts measure text by printing it off screen
+  if (y < 0 || y > H) return w
   g.fillStyle = col(c); g.textBaseline = 'top'
   g.font = `bold ${(small ? 5 : 7) * scale * S}px "Audiowide", monospace`
   for (let i = 0; i < text.length; i++) g.fillText(text[i], (x + i * cw) * S, y * S)
   return w
 }
 
-// TIC-80 key codes: A..Z = 1..26, 0..9 = 27..36, space 48, return 50, up 58, down 59, left 60, right 61
 const CODE = {}
 for (let i = 0; i < 26; i++) CODE['Key' + String.fromCharCode(65 + i)] = i + 1
 for (let i = 0; i < 10; i++) { CODE['Digit' + i] = 27 + i; CODE['Numpad' + i] = 27 + i }
@@ -133,7 +129,6 @@ addEventListener('keyup', (e) => { const k = CODE[e.code]; if (k != null) held.d
 addEventListener('blur', () => held.clear())
 cv.addEventListener('pointerdown', () => { cv.focus(); audio() })
 
-// sfx(id, note, frames, channel, volume): short Web Audio blips standing in for the cart's sound effects
 let ac = null
 function audio() { if (!ac) { try { ac = new AudioContext() } catch (e) {} } }
 const NOTES = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 }
@@ -179,14 +174,18 @@ var REVERSE_THRUST = 0.25       // MODIFICA: la retromarcia, forte come il motor
 var MAX_SPEED = 2               // MODIFICA: la velocità massima di una nave
 var FRICTION = 0.985            // MODIFICA: a ogni fotogramma la velocità resta il 98,5%: la nave rallenta da sola
 var TURN_SPEED = 0.10           // MODIFICA: quanto gira la nave a ogni fotogramma (in radianti)
-var BULLET_SPEED = 100            // MODIFICA: velocità dei colpi
+var BULLET_SPEED = 4            // MODIFICA: velocità dei colpi
 var BULLET_LIFE = 120            // per quanti fotogrammi vive un colpo (60 fotogrammi = 1 secondo)
 var RELOAD_TIME = 10            // MODIFICA: fotogrammi di attesa tra due colpi
-var HIT_DISTANCE = 10            // un colpo colpisce se passa a meno di 7 pixel dalla nave
+var HIT_DISTANCE = 8             // un colpo colpisce se passa a meno di 8 pixel dal centro della nave (la sua grandezza)
+var CRASH_DISTANCE = 12          // due navi si scontrano se i loro centri sono a meno di 12 pixel
 var POINTS_TO_WIN = 10           // MODIFICA: punti per vincere la partita
-var AI_AIM = 0.10               // MODIFICA: precisione dell'AI (più piccolo = mira meglio, ma spara meno)
-var AI_RELOAD_TIME = 25         // MODIFICA: fotogrammi di attesa tra due colpi dell'AI
-var STAR = { x: SCREEN_WIDTH / 2, y: SCREEN_HEIGHT / 2, radius: 3 }   // la stella al centro
+var AI_AIM = 0.20               // MODIFICA: precisione dell'AI (più piccolo = mira meglio, ma spara meno)
+var AI_RELOAD_TIME = 45         // MODIFICA: fotogrammi di attesa tra due colpi dell'AI
+var AI_WOBBLE = 0.35            // MODIFICA: quanto ondeggia la mira dell'AI, in radianti (0 = mira perfetta)
+var AI_RANGE = 110              // MODIFICA: l'AI spara solo se il nemico è più vicino di questi pixel
+var STAR = { x: SCREEN_WIDTH / 2, y: SCREEN_HEIGHT / 2, radius: 9 }   // la Morte Nera al centro (il raggio vale anche per le collisioni)
+var GRAVITY = 0.008              // MODIFICA: quanto tira la Morte Nera a 50 pixel di distanza (più vicino tira di più)
 
 // I codici dei tasti: A=1, B=2 ... Z=26, 1=28, 2=29, spazio=48, invio=50,
 // freccia su=58, freccia giù=59, freccia sinistra=60, freccia destra=61
@@ -212,12 +211,18 @@ function makeShip(name, startX, startY, startAngle, color, keys) {
 }
 
 // MODIFICA: colori e tasti
-var redShip = makeShip('KYRUS', 50, 68, 0, 2, { left: 60, right: 61, thrust: 58, reverse: 59, fire: 48 })     // A D W S Q
-var blueShip = makeShip('ZEN', 190, 68, Math.PI, 10, { left: 1, right: 4, thrust: 23, reverse: 19, fire: 5 })  // frecce e spazio
-var bullets = [10]                // tutti i colpi in volo
-var particles = [20]              // tutti i pezzetti delle esplosioni
+var redShip = makeShip('KYRUS', 50, 68, 0, 2, { left: 1, right: 4, thrust: 23, reverse: 19, fire: 48 })
+var blueShip = makeShip('MAVY', 190, 68, Math.PI, 10, { left: 60, right: 61, thrust: 58, reverse: 59, fire: 13 })
+var bullets = []                // tutti i colpi in volo
+var particles = []              // tutti i pezzetti delle esplosioni
 var winner = null               // la nave che ha vinto, quando c'è
-var gameState = 'menu'          // la macchina a stati: 'menu', poi 'play' durante la partita, poi 'win'
+var gameState = 'menu'          // la macchina a stati: 'menu', poi 'play' durante la partita, 'pause' se la fermi, poi 'win'
+var PAUSE_OPTIONS = ['RIPRENDI', 'RICOMINCIA', 'MENU PRINCIPALE']   // le voci del menu pausa
+var pauseChoice = 0             // quale voce è selezionata (0 = la prima)
+var MAIN_OPTIONS = ['GIOCA', 'COME SI GIOCA']          // le voci del menu principale
+var PLAY_OPTIONS = ['1 VS 1', '1 VS CPU', 'INDIETRO']  // le voci del sottomenu GIOCA
+var menuScreen = 'main'         // quale schermata del menu: 'main' (principale), 'play' (sottomenu GIOCA), 'howto' (come si gioca)
+var menuChoice = 0              // quale voce è selezionata nel menu
 
 function enemyOf(ship) {
   return ship === redShip ? blueShip : redShip
@@ -234,6 +239,15 @@ function distance(a, b) {
   return Math.sqrt(dx * dx + dy * dy)
 }
 
+// Come distance(), ma lo schermo "si avvolge": chi esce a destra rientra a sinistra.
+// Un colpo a x = 2 e una nave a x = 238 sono vicinissimi passando dal bordo, e questa funzione lo sa.
+function wrappedDistance(a, b) {
+  var dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y)
+  if (dx > SCREEN_WIDTH / 2) dx = SCREEN_WIDTH - dx       // se la strada più corta passa dal bordo, prendo quella
+  if (dy > SCREEN_HEIGHT / 2) dy = SCREEN_HEIGHT - dy
+  return Math.sqrt(dx * dx + dy * dy)
+}
+
 // Quanto deve girare chi guarda verso currentAngle per guardare verso targetAngle:
 // un numero tra -PI e PI, negativo = girare a sinistra, positivo = girare a destra
 function angleToTurn(targetAngle, currentAngle) {
@@ -244,39 +258,90 @@ function angleToTurn(targetAngle, currentAngle) {
 // Idea: calcola la direzione verso STAR con Math.atan2 e aggiungi a speedX e speedY
 // una piccola spinta in quella direzione (come fa il motore con THRUST).
 function gravity(ship) {
+  var dx = STAR.x - ship.x, dy = STAR.y - ship.y
+  var angle = Math.atan2(dy, dx)
+  // Più la nave è vicina alla Morte Nera, più la forza è grande (a 50 pixel vale GRAVITY, a 25 pixel il doppio).
+  // Il Math.max evita che diventi enorme quando la nave è quasi sopra la stella.
+  var strength = GRAVITY * 50 / Math.max(distance(ship, STAR), 10)
+  ship.speedX += Math.cos(angle) * strength
+  ship.speedY += Math.sin(angle) * strength
 }
 
 // Un'esplosione: 24 pezzetti che partono dal punto x, y in direzioni a caso
 function explode(x, y, color) {
-  var direction = Math.random
-  var speed = Math.random
-  particles.push({ x: x, y: y, speedX: Math.cos, speedY: Math.sin, lifeLeft: 30, color: color})
+  for (var i = 0; i < 20; i++) {
+    var direction = Math.random() * Math.PI * 2
+    var speed = Math.random() * 5
+    particles.push({ x: x, y: y, speedX: Math.cos(direction) * speed, speedY: Math.sin(direction) * speed, lifeLeft: 30, color: color})
+  
+  }
+  sfx(1, 'A-1', 40, 2)
   // TODO 3: fai esplodere la nave.
   // Crea 20 particelle in direzioni casuali e aggiungile a particles:
   //   particles.push({ x: x, y: y, speedX: ..., speedY: ..., lifeLeft: 30, color: color })
   // Usa Math.random() e Math.cos / Math.sin per la direzione. Poi il suono: sfx(1, 'C-3', 40, 2)
 }
-sfx(1, 'A-1', 40, 2)
 
 
-// Una nave è stata colpita: esplode, resta fuori gioco un secondo, chi ha sparato prende un punto
+
 function onHit(ship, shooter) {
   explode(ship.x, ship.y, ship.color)
   ship.deadTimer = 60
-  if (shooter) shooter.score++
-  if (shooter.score >= POINTS_TO_WIN) (winner = shooter, gameState = 'win')
-  // TODO 2: una nave è stata colpita.
-  // 1. chiama explode(ship.x, ship.y, ship.color)
-  // 2. metti la nave fuori gioco per un secondo: ship.deadTimer = 60
-  // 3. se c'è chi ha sparato (shooter), dagli un punto: shooter.score++
-  // 4. se arriva a POINTS_TO_WIN punti, ha vinto: winner = shooter e gameState = 'win'
+  if (shooter) {
+    shooter.score++
+    if (shooter.score >= POINTS_TO_WIN) {
+      winner = shooter
+      gameState = 'win'
+    }
+  }
 }
 
 // Spara: un colpo parte dalla punta della nave, nella direzione in cui guarda.
 // Math.cos(angolo) dice quanto andare in orizzontale, Math.sin(angolo) quanto in verticale.
+// L'X-wing ha un cannone laser sulla punta di ogni ala: spara due colpi, uno per ala.
+// I colpi sono inclinati appena un po' verso il centro, come i veri X-wing: si incontrano lontano davanti alla nave.
+function fireXWing(ship) {
+  for (var s = -1; s <= 1; s += 2) {                    // s = -1 ala sinistra, s = 1 ala destra
+    var angle = ship.angle - s * 0.05                   // un filo verso il centro
+    bullets.push({
+      x: shipX(ship, 5, s * 8),                         // il cannone: 5 pixel avanti e 8 di lato
+      y: shipY(ship, 5, s * 8),
+      speedX: ship.speedX + Math.cos(angle) * BULLET_SPEED,
+      speedY: ship.speedY + Math.sin(angle) * BULLET_SPEED,
+      lifeLeft: BULLET_LIFE,
+      owner: ship
+    })
+  }
+  soundXWingBlaster()
+}
+
+// I suoni dei blaster. sfx(tipo, nota, durata in fotogrammi, canale, volume):
+// il tipo 0 è un tono che scende da acuto a grave (il "pew" dei laser), il tipo 1 è rumore.
+// Si mettono insieme più suoni sullo stesso istante per farlo più ricco.
+function soundXWingBlaster() {
+  sfx(0, 'D-7', 14, 0)              // il "pew" principale: parte molto acuto e cade veloce
+  sfx(0, 'D#7', 12, 1, 9)           // un secondo tono appena stonato: dà quel suono "elettrico"
+  sfx(1, 'C-5', 2, 2, 6)            // un breve scoppiettio all'inizio, come la scarica del laser
+}
+
+function soundTieBlaster() {
+  sfx(0, 'G-7', 10, 0, 12)          // il TIE è più acuto e più corto, uno stridio
+  sfx(0, 'G-6', 22, 1, 9)           // sotto, un tono più basso e più lungo che scende piano
+  sfx(1, 'C-6', 3, 2, 5)            // lo scoppiettio
+}
+
 function fire(ship) {
-  bullets.push({ x: ship.x, y: ship.y, speedX: ship.speedX + Math.cos(ship.angle), speedY: ship.speedY + Math.sin (ship.angle), lifeLeft: BULLET_LIFE, owner: ship })
-  sfx(0, 'A-8', 8, 0)
+  if (ship === redShip) { fireXWing(ship); return }     // l'X-wing spara dalle ali
+  bullets.push({
+    x: ship.x + Math.cos(ship.angle) * 8,
+    y: ship.y + Math.sin(ship.angle) * 8,
+    speedX: ship.speedX + Math.cos(ship.angle) * BULLET_SPEED,
+    speedY: ship.speedY + Math.sin(ship.angle) * BULLET_SPEED,
+    lifeLeft: BULLET_LIFE,
+    owner: ship,
+    twin: true                                           // il TIE spara due raggi vicini in un solo colpo
+  })
+  soundTieBlaster()
   // TODO 1: spara.
   // Crea un colpo davanti alla nave e aggiungilo a bullets:
   //   bullets.push({ x: ..., y: ..., speedX: ..., speedY: ..., lifeLeft: BULLET_LIFE, owner: ship })
@@ -309,7 +374,8 @@ function aiControls(ship) {
   var speed = Math.sqrt(ship.speedX * ship.speedX + ship.speedY * ship.speedY)
   var futurePosition = { x: ship.x + ship.speedX * 40, y: ship.y + ship.speedY * 40 }   // dove sara' fra 40 fotogrammi
 
-  var wantedAngle = angleToEnemy                                                   // regola 1: guarda il nemico
+  var aimError = Math.sin(time() / 400) * AI_WOBBLE                                // l'AI non è perfetta: la mira ondeggia piano piano
+  var wantedAngle = angleToEnemy + aimError                                        // regola 1: guarda il nemico (più o meno)
   var starInTheWay = distance(ship, STAR) < enemyDistance && Math.abs(angleToTurn(angleToStar, angleToEnemy)) < 0.6
   if (starInTheWay) wantedAngle = angleToEnemy + 1                                 // regola 2: se la stella è in mezzo, aggirala
   var tooCloseToEnemy = enemyDistance < 45
@@ -325,7 +391,7 @@ function aiControls(ship) {
     turnLeft: turnNeeded < -0.05,
     turnRight: turnNeeded > 0.05,
     thrust: facingTheRightWay && (tooFast || ((nearStar || tooCloseToEnemy) && speed < 1.2) || (speed < 0.9 && enemyDistance > 50)),
-    fire: !enemy.deadTimer && !starInTheWay && Math.abs(angleToTurn(angleToEnemy, ship.angle)) < AI_AIM && ship.reloadTimer <= 0,   // regola 6: spara se mira bene
+    fire: !enemy.deadTimer && !starInTheWay && enemyDistance < AI_RANGE && Math.abs(angleToTurn(angleToEnemy, ship.angle)) < AI_AIM && ship.reloadTimer <= 0,   // regola 6: spara se mira abbastanza bene e il nemico non è troppo lontano
   }
 }
 
@@ -374,9 +440,13 @@ function updateBullets() {
   // si scorre la lista al contrario, perchè mentre la si scorre si tolgono i colpi finiti
   for (var i = bullets.length - 1; i >= 0; i--) {
     var bullet = bullets[i]
-    bullet.x = (bullet.x + bullet.speedX + SCREEN_WIDTH) % SCREEN_WIDTH
-    bullet.y = (bullet.y + bullet.speedY + SCREEN_HEIGHT) % SCREEN_HEIGHT
+    bullet.x += bullet.speedX                                             // il colpo non rientra dall'altro lato, come fanno le navi
+    bullet.y += bullet.speedY
     bullet.lifeLeft--
+    if (bullet.x < 0 || bullet.x > SCREEN_WIDTH || bullet.y < 0 || bullet.y > SCREEN_HEIGHT) {   // è uscito dallo schermo: sparisce
+      bullets.splice(i, 1)
+      continue                                                            // passo subito al colpo successivo
+    }
     var target = enemyOf(bullet.owner)
     if (!target.deadTimer && distance(bullet, target) < HIT_DISTANCE) {   // colpito!
       onHit(target, bullet.owner)
@@ -402,34 +472,205 @@ function updateParticles() {
 // DISEGNARE: lo schermo si ridisegna da zero a ogni fotogramma
 // ============================================================
 
-// La nave è un triangolo: una punta davanti e due angoli dietro, ruotati con seno e coseno
-function drawShip(ship) {
-  if (ship.deadTimer) return
-  var cos = Math.cos(ship.angle), sin = Math.sin(ship.angle)
-  var noseX = ship.x + cos * 6, noseY = ship.y + sin * 6
-  var leftX = ship.x - cos * 4 - sin * 4, leftY = ship.y - sin * 4 + cos * 4
-  var rightX = ship.x - cos * 4 + sin * 4, rightY = ship.y - sin * 4 - cos * 4
-  tri(noseX, noseY, leftX, leftY, rightX, rightY, ship.color)
-  if (ship.isThrusting && time() % 100 < 50) pix(ship.x - cos * 6, ship.y - sin * 6, 4)   // la fiamma del motore, lampeggia
+// Le navi sono disegnate con due misure: u (avanti è positivo, indietro negativo) e v (destra/sinistra).
+// Queste tre funzioni le trasformano in un punto dello schermo, ruotato come la nave (seno e coseno).
+function shipX(ship, u, v) { return ship.x + u * Math.cos(ship.angle) - v * Math.sin(ship.angle) }
+function shipY(ship, u, v) { return ship.y + u * Math.sin(ship.angle) + v * Math.cos(ship.angle) }
+function shipPix(ship, u, v, color) { pix(shipX(ship, u, v), shipY(ship, u, v), color) }
+function shipTri(ship, u1, v1, u2, v2, u3, v3, color) {
+  tri(shipX(ship, u1, v1), shipY(ship, u1, v1), shipX(ship, u2, v2), shipY(ship, u2, v2), shipX(ship, u3, v3), shipY(ship, u3, v3), color)
 }
 
-// Scrive un testo al centro dello schermo. print() restituisce la larghezza del testo:
-// lo scrivo prima fuori dallo schermo per misurarlo, poi al posto giusto
+// L'X-wing visto dall'alto: corpo lungo e sottile, quattro ali aperte (due per lato, qui si vedono sovrapposte), motori dietro
+function drawXWing(ship) {
+  var flame = ship.isThrusting && time() % 100 < 50           // i motori lampeggiano quando si accelera
+  for (var s = -1; s <= 1; s += 2) {                           // s = -1 lato sinistro, s = 1 lato destro
+    // le ali di sotto: più scure e un po' più indietro, così si vede che le ali sono quattro
+    shipTri(ship, -2, s * 1.5, -7.5, s * 1.5, -8.5, s * 7, '#9aa0ab')
+    shipTri(ship, -2, s * 1.5, -8.5, s * 7, -4.5, s * 7, '#9aa0ab')
+    // le ali di sopra: quasi dritte, larghe, appena inclinate all'indietro
+    shipTri(ship, -1, s * 1.5, -6.5, s * 1.5, -7.5, s * 8, '#cfd3da')
+    shipTri(ship, -1, s * 1.5, -7.5, s * 8, -3.5, s * 8, '#cfd3da')
+    shipPix(ship, -4, s * 5, '#d03a2a'); shipPix(ship, -5, s * 6, '#d03a2a'); shipPix(ship, -6, s * 7, '#d03a2a')   // la striscia rossa sull'ala
+    // il cannone laser: una canna sottile sulla punta dell'ala, che sporge in avanti
+    shipTri(ship, 5, s * 8, -3, s * 8.6, -3, s * 7.4, '#7b818c')
+    // il motore: un cilindro scuro vicino al corpo, con la luce dietro
+    shipTri(ship, -1.5, s * 2.3, -7.5, s * 2.3, -7.5, s * 4, '#6b717c')
+    shipTri(ship, -1.5, s * 2.3, -7.5, s * 4, -1.5, s * 4, '#6b717c')
+    shipPix(ship, -8, s * 3.2, flame ? '#ffa020' : '#1d2026')
+    if (flame) shipPix(ship, -9, s * 3.2, '#ffe070')
+  }
+  shipTri(ship, 10, 0, 3, -1.3, 3, 1.3, '#eceef2')             // il muso, lungo e appuntito
+  shipTri(ship, 3, -1.3, 3, 1.3, -6.5, 1.8, '#eceef2')         // il corpo
+  shipTri(ship, 3, -1.3, -6.5, 1.8, -6.5, -1.8, '#eceef2')
+  shipTri(ship, 2, 0, -1.5, -1, -1.5, 1, '#2a3548')            // la cabina di pilotaggio
+  shipPix(ship, 6, 0, '#d03a2a')                               // una strisciolina rossa sul muso
+}
+
+// Il caccia TIE visto dall'alto: una sfera al centro e due grandi pannelli solari ai lati, uniti da un'asta
+function drawTieFighter(ship) {
+  var flame = ship.isThrusting && time() % 100 < 50
+  for (var s = -1; s <= 1; s += 2) {
+    shipTri(ship, 6, s * 4.5, -6, s * 4.5, -6, s * 6.5, '#44526e')    // il pannello: una barra lunga
+    shipTri(ship, 6, s * 4.5, -6, s * 6.5, 6, s * 6.5, '#44526e')
+    shipTri(ship, 6, s * 4.5, 6, s * 6.5, 8, s * 5.5, '#44526e')      // le due punte
+    shipTri(ship, -6, s * 4.5, -6, s * 6.5, -8, s * 5.5, '#44526e')
+  }
+  shipTri(ship, 0.5, -4.5, 0.5, 4.5, -0.5, 4.5, '#6a7488')     // l'asta che unisce i pannelli
+  shipTri(ship, 0.5, -4.5, -0.5, 4.5, -0.5, -4.5, '#6a7488')
+  circ(ship.x, ship.y, 3, '#8d97a8')                           // la sfera centrale
+  circ(shipX(ship, 1.5, 0), shipY(ship, 1.5, 0), 1, '#141a24') // il finestrino davanti
+  if (flame) shipPix(ship, -4, 0, '#9fd8ff')                   // il motore ionico dietro
+}
+
+// Chi è chi: la nave rossa è l'X-wing, la blu è il caccia TIE
+function drawShip(ship) {
+  if (ship.deadTimer) return
+  if (ship === redShip) drawXWing(ship)
+  else drawTieFighter(ship)
+}
+
+// ---- Il testo con la larghezza vera delle lettere ----
+// print() del motore mette ogni lettera in una casella larga sempre uguale (4 o 6 pixel): una "I" stretta
+// lascia quindi un buco enorme. Queste funzioni misurano invece la larghezza vera di ogni lettera
+// (g.measureText) e mettono la lettera dopo subito dopo, con solo un piccolo spazio fisso in mezzo.
+var LETTER_SPACING = 0.8          // MODIFICA: lo spazio extra tra una lettera e l'altra, in pixel
+
+function textFont(small) { return 'bold ' + (small ? 5 : 7) * S + 'px "Audiowide", monospace' }   // lo stesso font di print()
+
+// Quanto è largo un testo, in pixel dello schermo di gioco
+function textWidth(text, small) {
+  g.font = textFont(small)
+  var width = 0
+  for (var i = 0; i < text.length; i++) width += g.measureText(text[i]).width / S + LETTER_SPACING
+  return width - LETTER_SPACING                    // dopo l'ultima lettera non serve spazio
+}
+
+// Scrive un testo con x, y in alto a sinistra
+function drawText(text, x, y, color, small) {
+  g.font = textFont(small)
+  g.fillStyle = col(color)
+  g.textBaseline = 'top'
+  var letterX = x
+  for (var i = 0; i < text.length; i++) {
+    g.fillText(text[i], letterX * S, y * S)
+    letterX += g.measureText(text[i]).width / S + LETTER_SPACING     // la prossima lettera parte dove finisce questa
+  }
+}
+
+// Scrive un testo al centro dello schermo
 function printCentered(text, y, color, small) {
-  var width = print(text, 0, -20, color, false, 1, small)
-  print(text, (SCREEN_WIDTH - width) / 2, y, color, false, 1, small)
+  drawText(text, (SCREEN_WIDTH - textWidth(text, small)) / 2, y, color, small)
+}
+
+// La Morte Nera: una sfera grigia con ombra, il solco all'equatore e la parabola del superlaser
+function drawDeathStar() {
+  var r = STAR.radius
+  circ(STAR.x, STAR.y, r, 'dimgray')                       // il corpo, grigio scuro
+  circ(STAR.x - 1, STAR.y - 1, r - 1, 'gray')              // la parte illuminata, spostata in alto a sinistra
+  for (var dx = -r + 1; dx <= r - 1; dx++) pix(STAR.x + dx, STAR.y, '#333333')   // il solco all'equatore
+  circ(STAR.x + 3, STAR.y - 3, 3, '#333333')               // la parabola del superlaser, in alto a destra
+  circ(STAR.x + 3, STAR.y - 3, 1, '#111111')               // il centro della parabola, quasi nero (una croce di 5 pixel)
+}
+
+// Una striscia orizzontale dentro un pianeta: dy è la distanza dal centro (su = negativo)
+function planetStripe(px, py, r, dy, color) {
+  var w = Math.floor(Math.sqrt(r * r - dy * dy))        // mezza larghezza del pianeta a quell'altezza (Pitagora)
+  for (var dx = -w; dx <= w; dx++) pix(px + dx, py + dy, color)
+}
+
+// I pianeti dello sfondo: sono solo disegni, nessun colpo e nessuna nave li tocca
+function drawPlanets() {
+  // Per ogni pianeta cambi x e y (dove sta) e r (quanto è grande: più piccolo = più lontano).
+  // I dettagli si adattano: sc(n) scala una misura pensata per un pianeta di raggio 8.
+  var x, y, r
+  function sc(n) { return Math.round(n * r / 8) }
+
+  // HOTH: pianeta di ghiaccio, bianco e azzurro (piccolo, lontano)
+  x = 16; y = 74; r = 5
+  circ(x, y, r, '#bcd8e8')
+  circ(x - 1, y - 1, r - 1, '#eef8fc')
+  pix(x + sc(3), y + sc(3), '#8fb8d0'); pix(x + sc(-4), y + sc(1), '#8fb8d0'); pix(x + sc(1), y + sc(-4), '#8fb8d0'); pix(x + sc(-3), y + sc(5), '#8fb8d0')
+
+  // NABOO: oceano blu, continenti verdi, nuvole bianche (piccolo)
+  x = 183; y = 121; r = 6
+  circ(x, y, r, '#2b62a8')
+  circ(x - 1, y - 1, r - 1, '#3a7bc8')
+  circ(x + sc(-2), y + sc(1), Math.max(1, sc(2)), '#4a9a52'); circ(x + sc(3), y + sc(-2), 1, '#4a9a52')
+  planetStripe(x, y, r, sc(-4), '#dfeaf5'); planetStripe(x, y, r, sc(4), '#dfeaf5')
+
+  // TATOOINE: deserto color sabbia con le sue fasce (medio)
+  x = 231; y = 51; r = 8
+  circ(x, y, r, '#b97a30')
+  circ(x - 1, y - 1, r - 1, '#d9a04a')
+  planetStripe(x, y, r, sc(-4), '#a8682a'); planetStripe(x, y, r, 0, '#a8682a'); planetStripe(x, y, r, sc(5), '#a8682a')
+
+  // MUSTAFAR: roccia scura con un alone rosso e lunghi fiumi di lava (grande, vicino)
+  x = 44; y = 28; r = 9
+  circb(x, y, r + 1, '#7a2a10')                                  // l'alone rosso intorno
+  circ(x, y, r, '#3a1a14')                                       // la roccia scura
+  circ(x - 1, y - 1, r - 2, '#4d2519')                           // il lato illuminato, un po' più chiaro
+  var lava = [[-6, -2], [-5, -2], [-4, -1], [-3, -1], [-2, 0], [-1, 0], [0, 1], [1, 1], [2, 2], [3, 2], [4, 3],   // il fiume principale
+              [0, 2], [-1, 3], [-1, 4],                                                                          // un ramo verso il basso
+              [2, -4], [3, -3], [3, -2], [4, -1]]                                                                // un secondo fiume in alto a destra
+  for (var i = 0; i < lava.length; i++) pix(x + sc(lava[i][0]), y + sc(lava[i][1]), i % 2 ? '#ffa020' : '#ff5a14')
+  pix(x + sc(0), y + sc(1), '#ffe070')                           // il punto più caldo, dove il fiume si divide
+}
+
+// Alcune stelle più grandi e leggermente colorate, per dare profondità: x, y, raggio, colore
+var BIG_STARS = [
+  [70, 30, 1, '#fff6c4'],      // gialla
+  [96, 102, 2, '#ffd3a0'],     // arancione
+  [160, 60, 1, '#c4daff'],     // blu
+  [205, 100, 1, '#ffd0e8'],    // rosa
+]
+
+// I colori chiari delle stelle: giallo, bianco, arancione, rosso, blu, viola, rosa
+var STAR_COLORS = ['#fff6c4', '#ffffff', '#ffd3a0', '#ffb4a8', '#c4daff', '#e2ccff', '#ffd0e8']
+
+// Il colore della stella numero i: la formula li mescola, così i colori non seguono un ordine
+function starColor(i) {
+  return STAR_COLORS[(i * 5 + (i % 3)) % STAR_COLORS.length]
+}
+
+function drawBigStars() {
+  for (var i = 0; i < BIG_STARS.length; i++) {
+    var star = BIG_STARS[i]
+    circ(star[0], star[1], star[2], star[3])
+  }
+}
+
+// Un colpo è un rettangolino lungo, girato nella direzione in cui vola: rosso per l'X-wing, verde per il TIE
+function drawBullet(bullet) {
+  var speed = Math.sqrt(bullet.speedX * bullet.speedX + bullet.speedY * bullet.speedY)
+  if (speed === 0) return
+  var dirX = bullet.speedX / speed, dirY = bullet.speedY / speed    // la direzione del colpo (lunga 1)
+  var sideX = -dirY, sideY = dirX                                   // la direzione di lato, a 90 gradi
+  var halfLength = 3, halfWidth = 0.4                               // ogni raggio è lungo 6 e largo circa 0,8
+  var offsets = bullet.twin ? [-1.6, 1.6] : [0]                     // il colpo del TIE ha due raggi vicini, quello dell'X-wing uno solo
+  var color = bullet.owner === redShip ? '#ff3b3b' : '#3bff5a'
+  for (var n = 0; n < offsets.length; n++) {                        // un raggio per ogni posizione, spostata di lato
+    var centerX = bullet.x + sideX * offsets[n], centerY = bullet.y + sideY * offsets[n]
+    var headX = centerX + dirX * halfLength, headY = centerY + dirY * halfLength    // la punta davanti
+    var tailX = centerX - dirX * halfLength, tailY = centerY - dirY * halfLength    // la coda dietro
+    tri(headX + sideX * halfWidth, headY + sideY * halfWidth, headX - sideX * halfWidth, headY - sideY * halfWidth, tailX - sideX * halfWidth, tailY - sideY * halfWidth, color)
+    tri(headX + sideX * halfWidth, headY + sideY * halfWidth, tailX - sideX * halfWidth, tailY - sideY * halfWidth, tailX + sideX * halfWidth, tailY + sideY * halfWidth, color)
+  }
 }
 
 function drawScene() {
-  cls(0)                                                                             // pulisce lo schermo (colore 0, nero)
-  for (var i = 0; i < 40; i++) pix((i * 97) % SCREEN_WIDTH, (i * 61) % SCREEN_HEIGHT, 13)   // le stelle sullo sfondo
-  circ(STAR.x, STAR.y, STAR.radius + (time() % 400 < 200 ? 1 : 0), 4)                // la stella al centro, pulsa
+  cls('black')                                                                      // pulisce lo schermo: sfondo nero
+  for (var i = 0; i < 40; i++) pix((i * 97) % SCREEN_WIDTH, (i * 61) % SCREEN_HEIGHT, starColor(i))   // le stelle sullo sfondo, di colori diversi
+  drawPlanets()                                                                      // i pianeti dello sfondo
+  drawBigStars()                                                                     // alcune stelle più grandi
+  drawDeathStar()                                                                    // la Morte Nera al centro
   drawShip(redShip)
   drawShip(blueShip)
-  for (var j = 0; j < bullets.length; j++) pix(bullets[j].x, bullets[j].y, 12)
+  for (var j = 0; j < bullets.length; j++) drawBullet(bullets[j])
   for (var k = 0; k < particles.length; k++) pix(particles[k].x, particles[k].y, particles[k].color)
-  print(redShip.name + ' ' + redShip.score, 4, 4, redShip.color)
-  print(blueShip.name + ' ' + blueShip.score, SCREEN_WIDTH - 40, 4, blueShip.color)
+  var redText = redShip.name + ' ' + redShip.score, blueText = blueShip.name + ' ' + blueShip.score
+  drawText(redText, 4, 4, redShip.color)                                                   // a sinistra, a 4 pixel dal bordo
+  drawText(blueText, SCREEN_WIDTH - 4 - textWidth(blueText), 4, blueShip.color)            // a destra: parte tanto più a sinistra quanto è lungo il testo
 }
 
 // ============================================================
@@ -438,7 +679,7 @@ function drawScene() {
 
 function startGame(againstComputer) {
   blueShip.isAI = againstComputer
-  blueShip.name = againstComputer ? 'CPU' : 'ZEN'
+  blueShip.name = againstComputer ? 'CLAUDE' : 'MAVY'
   redShip.score = 0; blueShip.score = 0
   redShip.deadTimer = 0; blueShip.deadTimer = 0
   resetShip(redShip); resetShip(blueShip)
@@ -448,24 +689,127 @@ function startGame(againstComputer) {
 
 // Il titolo SPACEWAR! scritto con i caratteri (ASCII art, il font "slant" di figlet)
 var TITLE_ART = String.raw`                                                                                          
-.▄▄ ·  ▄▄▄· ▄▄▄·  ▄▄· ▄▄▄ .▄▄▌ ▐ ▄▌ ▄▄▄· ▄▄▄  ▄▄ 
-▐█ ▀. ▐█ ▄█▐█ ▀█ ▐█ ▌▪▀▄.▀·██· █▌▐█▐█ ▀█ ▀▄ █·██▌
-▄▀▀▀█▄ ██▀·▄█▀▀█ ██ ▄▄▐▀▀▪▄██▪▐█▐▐▌▄█▀▀█ ▐▀▀▄ ▐█·
-▐█▄▪▐█▐█▪·•▐█ ▪▐▌▐███▌▐█▄▄▌▐█▌██▐█▌▐█ ▪▐▌▐█•█▌.▀ 
- ▀▀▀▀ .▀    ▀  ▀ ·▀▀▀  ▀▀▀  ▀▀▀▀ ▀▪ ▀  ▀ .▀  ▀ ▀ 
-        ▄▄▄  ▄▄▄ .▄▄▌         ▄▄▄· ·▄▄▄▄         
-        ▀▄ █·▀▄.▀·██•  ▪     ▐█ ▀█ ██▪ ██        
-        ▐▀▀▄ ▐▀▀▪▄██▪   ▄█▀▄ ▄█▀▀█ ▐█· ▐█▌       
-        ▐█•█▌▐█▄▄▌▐█▌▐▌▐█▌.▐▌▐█ ▪▐▌██. ██        
-        .▀  ▀ ▀▀▀ .▀▀▀  ▀█▄▀▪ ▀  ▀ ▀▀▀▀▀•                                        
+   ______________    ____ 
+  / ___/_  __/   |  / __ \
+  \__ \ / / / /| | / /_/ /
+ ___/ // / / ___ |/ _, _/ 
+/____//_/_/_/_ |_/_/_|_|__
+| |     / /   |  / __ \/ /
+| | /| / / /| | / /_/ / / 
+| |/ |/ / ___ |/ _, _/_/  
+|__/|__/_/  |_/_/ |_(_)   
+                                                                 
 `.split('\n').filter(function (line) { return line.trim() !== '' })   // ogni riga diventa un elemento della lista
 
 function drawMenu() {
-  cls(0)
-  for (var i = 0; i < 40; i++) pix((i * 97) % SCREEN_WIDTH, (i * 61) % SCREEN_HEIGHT, 13)
-  var titleWidth = print(TITLE_ART[10], 0, -40, 12, true, 1, true)             // il titolo: font piccolo a passo fisso
-  for (var row = 0; row < TITLE_ART.length; row++) print(TITLE_ART[row], (SCREEN_WIDTH - titleWidth) / 10, 15 + row * 6, 12, true, 1, true)
-  if (time() % 1000 < 600) printCentered('I. 1vs1     II.  1vsCPU', 82, 4, true)
+  cls('black')
+  for (var i = 0; i < 40; i++) pix((i * 97) % SCREEN_WIDTH, (i * 61) % SCREEN_HEIGHT, starColor(i))
+  drawPlanets()                                                                      // i pianeti dello sfondo
+  drawBigStars()                                                                     // alcune stelle più grandi
+  if (menuScreen === 'howto') {                                                      // la schermata "come si gioca" non ha il logo
+    drawVeil()
+    drawHowTo()
+    return
+  }
+  // Per centrare il titolo misuro dove inizia e dove finisce la parte scritta (ogni carattere è largo 4 pixel)
+  var firstColumn = 999, lastColumn = 0
+  for (var r = 0; r < TITLE_ART.length; r++) {
+    firstColumn = Math.min(firstColumn, TITLE_ART[r].search(/\S/))       // la prima colonna con qualcosa scritto
+    lastColumn = Math.max(lastColumn, TITLE_ART[r].trimEnd().length)     // l'ultima colonna con qualcosa scritto
+  }
+  var titleX = (SCREEN_WIDTH - (lastColumn - firstColumn) * 4) / 2 - firstColumn * 4             // il titolo: font piccolo a passo fisso
+  for (var row = 0; row < TITLE_ART.length; row++) print(TITLE_ART[row], titleX, 15 + row * 6, '#ffe81f', true, 1, true)
+  drawOptions(menuScreen === 'main' ? MAIN_OPTIONS : PLAY_OPTIONS, menuChoice, 76)   // le voci: quelle del menu principale o del sottomenu
+  printCentered('su/giu + INVIO', 123, '#8d97a8', true)
+}
+
+// Scrive una lista di voci una sotto l'altra. La voce scelta è verde (come la spada laser di Luke) e ha le frecce ai lati.
+function drawOptions(options, choice, firstY) {
+  for (var i = 0; i < options.length; i++) {
+    var selected = i === choice
+    var text = selected ? '> ' + options[i] + ' <' : options[i]
+    printCentered(text, firstY + i * 13, selected ? '#3dff5a' : '#c8ccd4')
+  }
+}
+
+// Sposta la voce scelta con le frecce su e giù. Dall'ultima si torna alla prima e viceversa.
+function menuMove(choice, count) {
+  if (keyp(58)) return (choice + count - 1) % count        // freccia su
+  if (keyp(59)) return (choice + 1) % count                // freccia giù
+  return choice
+}
+
+// Il nome di un tasto, partendo dal suo codice (la tabella è alla riga 188 di questo file)
+function keyName(code) {
+  if (code >= 1 && code <= 26) return String.fromCharCode(64 + code)   // A = 1, B = 2 ... Z = 26
+  if (code >= 27 && code <= 36) return String(code - 27)               // 0 = 27, 1 = 28 ... 9 = 36
+  var names = { 48: 'SPAZIO', 50: 'INVIO', 58: 'SU', 59: 'GIU', 60: '<', 61: '>' }
+  return names[code] || '?'
+}
+
+// I comandi di una nave scritti a parole, presi direttamente dai suoi tasti (se li cambi in alto, cambia anche qui)
+function keysText(keys) {
+  return keyName(keys.left) + '/' + keyName(keys.right) + ' gira    ' + keyName(keys.thrust) + ' motore    ' + keyName(keys.reverse) + ' freno    ' + keyName(keys.fire) + ' spara'
+}
+
+// La schermata "come si gioca"
+function drawHowTo() {
+  // Le righe hanno distanze regolari e ognuna è centrata sulla sua larghezza vera.
+  // Le frasi lunghe vanno spezzate in due righe: più larghe di 240 pixel uscirebbero dallo schermo.
+  printCentered('COME SI GIOCA', 10, '#ffe81f')
+  printCentered("Colpisci l'avversario per fare un punto.", 28, '#c8ccd4', true)
+  printCentered('Il primo che arriva a ' + POINTS_TO_WIN + ' punti vince.', 38, '#c8ccd4', true)
+  printCentered('Attenzione alla Morte Nera:', 48, '#c8ccd4', true)
+  printCentered('ti risucchia con il raggio traente!', 58, '#c8ccd4', true)
+  printCentered('X-WING', 76, redShip.color)
+  printCentered(keysText(redShip.keys), 87, '#c8ccd4', true)
+  printCentered('CACCIA TIE', 102, blueShip.color)
+  printCentered(keysText(blueShip.keys), 113, '#c8ccd4', true)
+  // In basso: la pausa a sinistra, "indietro" a destra
+  drawText('P = pausa durante la partita', 4, 126, '#8d97a8', true)
+  var backText = 'INVIO = indietro'
+  drawText(backText, SCREEN_WIDTH - 4 - textWidth(backText, true), 126, '#3dff5a', true)       // a destra: parte tanto più a sinistra quanto è lungo il testo
+}
+
+// Torna al menu principale (dalla pausa o dalla schermata della vittoria)
+function goToMenu() {
+  gameState = 'menu'
+  menuScreen = 'main'
+  menuChoice = 0
+}
+
+// Cosa succede nel menu: le frecce scelgono la voce, INVIO la conferma
+function updateMenu() {
+  if (menuScreen === 'howto') {
+    if (keyp(50)) menuScreen = 'main'                       // INVIO: indietro (resta scelta "COME SI GIOCA")
+    return
+  }
+  var options = menuScreen === 'main' ? MAIN_OPTIONS : PLAY_OPTIONS
+  menuChoice = menuMove(menuChoice, options.length)
+  if (!keyp(50)) return                                     // se non hai premuto INVIO, non c'è altro da fare
+  if (menuScreen === 'main') {
+    if (menuChoice === 0) { menuScreen = 'play'; menuChoice = 0 }   // GIOCA: si apre il sottomenu
+    else menuScreen = 'howto'                                        // COME SI GIOCA
+  } else {
+    if (menuChoice === 0) startGame(false)                  // 1 VS 1
+    else if (menuChoice === 1) startGame(true)              // 1 VS CPU
+    else { menuScreen = 'main'; menuChoice = 0 }            // INDIETRO
+  }
+}
+
+// Un velo nero semitrasparente sopra la partita (un solo grande triangolo che copre tutto lo schermo).
+// Serve per la pausa e per la schermata della vittoria.
+function drawVeil() {
+  tri(-10, -10, 600, -10, -10, 400, 'rgba(0, 0, 0, 0.65)')
+}
+
+// Il menu pausa: la partita resta ferma e visibile, coperta da un velo scuro, con le voci da scegliere
+function drawPause() {
+  drawScene()
+  drawVeil()
+  printCentered('PAUSA', 30, '#ffe81f')
+  drawOptions(PAUSE_OPTIONS, pauseChoice, 52)
+  printCentered('su/giu + INVIO      P = riprendi', 116, '#8d97a8', true)
 }
 
 // TIC() è il GAME LOOP: TIC-80 la chiama 60 volte al secondo.
@@ -473,21 +817,38 @@ function drawMenu() {
 function TIC() {
   if (gameState === 'menu') {
     drawMenu()
-    if (keyp(28)) startGame(false)   // tasto 1: due giocatori
-    if (keyp(29)) startGame(true)    // tasto 2: contro il computer
+    updateMenu()
     return
   }
   if (gameState === 'win') {
     updateParticles()
     drawScene()
+    drawVeil()                                                     // lo stesso velo scuro del menu pausa
     printCentered((winner.isAI ? 'VINCE ' : 'VINCE ') + winner.name + '!', 56, winner.color)
-    printCentered('premi INVIO per tornare al menu', 70, 13)
-    if (keyp(50)) gameState = 'menu'
+    printCentered('Premi INVIO per tornare al menu', 70, 13)
+    if (keyp(50)) goToMenu()
+    return
+  }
+  if (gameState === 'pause') {
+    drawPause()
+    if (keyp(16)) gameState = 'play'                                                         // P: riprendi
+    pauseChoice = menuMove(pauseChoice, PAUSE_OPTIONS.length)                                // frecce su e giù
+    if (keyp(50)) {                                                                          // INVIO: conferma la voce scelta
+      if (pauseChoice === 0) gameState = 'play'
+      if (pauseChoice === 1) startGame(blueShip.isAI)                                        // ricomincia contro lo stesso avversario
+      if (pauseChoice === 2) goToMenu()
+      pauseChoice = 0
+    }
+    return
+  }
+  if (keyp(16)) {                                                                            // P durante la partita: pausa
+    gameState = 'pause'
+    pauseChoice = 0
     return
   }
   updateShip(redShip)
   updateShip(blueShip)
-  if (!redShip.deadTimer && !blueShip.deadTimer && distance(redShip, blueShip) < 8) {   // le navi si scontrano: esplodono tutte e due
+  if (!redShip.deadTimer && !blueShip.deadTimer && wrappedDistance(redShip, blueShip) < CRASH_DISTANCE) {   // le navi si scontrano: esplodono tutte e due
     onHit(redShip, null)
     onHit(blueShip, null)
   }
