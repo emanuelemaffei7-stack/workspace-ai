@@ -40,11 +40,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SNAKE</title>
+<title>MIDGARSORMR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&family=Share+Tech&display=swap" rel="stylesheet">
-<!--
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&display=swap" rel="stylesheet">
   FONT DA GOOGLE FONTS (facoltativo, serve internet)
   Scegliete il font su fonts.google.com, copiate il <link> che vi dà e incollatelo qui sotto,
   poi scrivete il nome in FONT, es. FONT = 'Press Start 2P'.
@@ -89,17 +88,23 @@ var TITOLO = 'MIDGARSORMR'            // MODIFICA 1   il titolo (menu e scheda d
 //   |____/|_| \_/_/   \_\_|\_\|_____|
 //   `
 
-var FONT = 'Share Tech'          // MODIFICA 2   il font dei testi. Senza internet funzionano:
+var FONT = 'Cinzel'          // MODIFICA 2   il font dei testi. Senza internet funzionano:
                                 //              'monospace' 'Courier New' 'Arial' 'Georgia'
                                 //              'Impact' 'Comic Sans MS' 'Trebuchet MS' 'Verdana'
+
+var GRANDEZZA_FONT = 0.85         // MODIFICA 2   quanto è grande il testo (1 = normale, 0.85 = un po' più piccolo, 1.2 = più grande)
 
 // I COLORI si scrivono in tre modi:
 //   2            un numero da 0 a 15: un colore della tavolozza (GREEN qui sotto)
 //   '#ff4400'    un colore esadecimale, tra apici
 //   'gold'       un nome inglese, tra apici: 'red' 'gold' 'hotpink' 'white' 'orange' ...
-var COLORE_TESTA = '#B8860B' 	           // MODIFICA 3   la testa del serpente
-var COLORE_CORPO = '#560319'            // MODIFICA 3   il corpo del serpente
-var COLORE_CIBO = '#6700B3'            // MODIFICA 4   il cibo
+var COLORE_TESTA = '#C8E04A'            // MODIFICA 3   la testa del serpente (verde-giallo, come il Midgarsormr)
+var COLORE_CORPO = '#6FAE2F'            // MODIFICA 3   il corpo (usato anche nel menu)
+var COLORI_SQUAME = ['#7DBE3A', '#5E9E2C', '#8CCB45', '#4A8A2A']   // MODIFICA 3   i toni di verde del corpo: si ripetono a turno, pezzo dopo pezzo
+var COLORE_CONTORNO = '#0B2A12'         // MODIFICA 3   il bordo scuro di ogni pezzo (fa risaltare il serpente sul verde del terreno)
+var COLORE_OCCHI = '#F2B01E'            // MODIFICA 3   gli occhi, giallo-arancio
+var COLORE_CIBO = '#6700B3'            // MODIFICA 4   (non più usato: il cibo ora sono chocobo, vedi COLORI_CHOCOBO)
+var COLORI_CHOCOBO = ['#F4D03F', '#4F8BE8', '#F2F2F2', '#F59AC8', '#E8603A', '#9B59E8']   // MODIFICA 4   i colori dei chocobo normali: ognuno ne pesca uno a caso (giallo, blu, bianco, rosa, rosso, viola)
 var COLORE_SFONDO = '#177245'           // MODIFICA 5   lo sfondo
 var GREEN = false                //              tavolozza: true = verde del corso, false = colorata (TIC-80)
 
@@ -112,19 +117,42 @@ var MURI_ATTIVI = false         // MODIFICA 9   true = i bordi uccidono, false =
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
 var VOLUME = 0.5                // MODIFICA 10  da 0 (muto) a 1 (massimo)
 var ONDA = 'triangle'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
-var SUONO_START = ['C-5', 'E-5', 'G-5', 'C-6', 'E-6', 'G-6', 'C-7']       // MODIFICA 10  la melodia di inizio partita
-var SUONO_CIBO = ['E-5', 'B-5']                               // MODIFICA 10  il cibo: sale di mezzo tono a ogni boccone
-var SUONO_GIRA = ['G-3']                               // MODIFICA 10  il tic quando il serpente gira
-var SUONO_GAMEOVER = ['G-4', 'E-4', 'C-4', 'G-3']    // MODIFICA 10  la melodia del game over (scende)
-var SUONO_RECORD = ['C-5', 'C-5', 'C-5', 'C-5', '---', '---', 'G#4', '---', 'A#4', '---', 'C-5', '---', '---', 'A#4', 'C-5', '---', '---', '---']      // MODIFICA 10  la melodia del nuovo record
+var SUONO_START = ['G-5', 'D-5', 'E-5', 'D-5', 'A-6', 'G-6', 'G-6']   // MODIFICA 10  la melodia di inizio partita (note a caso, scala pentatonica)
+var SUONO_CIBO = ['C-5']   // MODIFICA 10  il cibo: la nota di partenza, poi sale di mezzo tono a ogni boccone
+var SUONO_GIRA = ['E-3']   // MODIFICA 10  il tic quando il serpente gira
+var SUONO_GAMEOVER = ['A-4', 'G-4', 'A-4', 'E-3', 'C-3']   // MODIFICA 10  la melodia del game over (scende)
+var SUONO_RECORD = ['A-6', 'E-5', 'D-6', 'D-6', 'A-6', 'G-5', 'C-5', 'G-6', 'C-6']   // MODIFICA 10  la melodia del nuovo record
+var SUONO_ORO = ['D-6', 'D-6', 'A-7', 'E-7']   // MODIFICA 10  il cibo d'oro
+var MUSICA_ATTIVA = true         // MUSICA  true = musica di sottofondo accesa, false = spenta
+var VOLUME_MUSICA = 0.5             // MUSICA  da 0 a 1 (rispetto agli effetti sonori)
+var MUSICA_PASSO = 330              // MUSICA  quanti millisecondi dura un passo: più è alto, più è lenta (prova 250 o 420)
+var SUONO_ACQUA = ['A-2']   // MODIFICA 10  il tuffo: un tonfo grave più un fruscio
 
 // Per i BONUS e per chi vuole provare
 var ACCELERA = 0.2                // BONUS  caselle al secondo in più dopo ogni cibo (0 = sempre uguale)
-var NUMERO_CIBI = 1            // BONUS  quanti cibi ci sono sullo schermo insieme
+var NUMERO_CIBI = 3           // BONUS  quanti cibi ci sono sullo schermo insieme
 var PUNTI_CIBO = 100             //        quanti punti vale un cibo
 var DIMENSIONE_CELLA = 8        //        quanti pixel è grande una casella (prova 4, 6, 10, 12)
 var COLORE_BORDO = 'white'            //        il bordo del campo
 var COLORE_TESTO = 'white'           //        le scritte
+var COLORE_FINESTRA_ALTO = '#1C58FF'    // MENU   le finestre stile Final Fantasy VII: il blu in alto-sinistra (saturo, elettrico)
+var COLORE_FINESTRA_BASSO = '#000320'   // MENU   il blu in basso-destra (molto scuro, ma sempre blu)
+var LIVELLI_FINESTRA = 0                // MENU   toni di blu dello sfondo: 0 = sfumatura liscia; 4 o 6 = a gradini con il retino
+var COLORE_FINESTRA_BORDO = '#F2F4F8'   // MENU   il bordo esterno, bianco
+var COLORE_FINESTRA_FILO = '#8C95AE'    // MENU   il filo grigio dentro il bordo
+var COLORE_ORO = '#17171F'            // BONUS  il colore del chocobo speciale (nero, quello che vale di più)
+var GRANDEZZA_ORO = 1.5              // BONUS  quanto è grande il chocobo nero rispetto agli altri (1 = uguale, 2 = doppio)
+var PUNTI_ORO = 500                  // BONUS  quanti punti vale il cibo d'oro
+var DURATA_ORO = 5                   // BONUS  dopo quanti secondi sparisce
+var ORO_OGNI = 5                     // BONUS  compare ogni tot cibi mangiati
+var COLORE_FANGO = '#5B5330'         // PALUDE il fango
+var COLORE_ACQUA = '#2B9A8A'         // PALUDE l'acqua (in profondità diventa più scura da sola)
+var COLORE_CANNE = '#9CCB5A'         // PALUDE le canne sulla riva
+var LIVELLO_ACQUA = 0.43             // PALUDE più è alto, più acqua c'è (prova 0.35 o 0.5)
+var LIVELLO_FANGO = 0.58             // PALUDE più è basso, più fango c'è (prova 0.65 o 0.5)
+var COLORE_ERBA = '#6FC24A'          // PALUDE l'erba sulla terra
+var QUANTITA_ERBA = 350              // PALUDE quanti ciuffi d'erba (0 = nessuno, prova 150 o 600)
+var COPERTURA_ACQUA = 0.6            // PALUDE quanto il serpente sparisce sott'acqua (0 = per niente, 1 = del tutto)
 
 // I tasti, con i codici di TIC-80: frecce 58 59 60 61, W 23, A 1, S 19, D 4, invio 50, spazio 48
 var TASTI_SU = [58, 23]
@@ -132,6 +160,7 @@ var TASTI_GIU = [59, 19]
 var TASTI_SINISTRA = [60, 1]
 var TASTI_DESTRA = [61, 4]
 var TASTI_START = [50, 48]
+var TASTI_PAUSA = [16]              // P (A = 1, B = 2 ... P = 16)
 
 
 // ╔══════════════════════════════════════════════════════════════════╗
@@ -161,13 +190,20 @@ var snake = []
 var direction = { x: 1, y: 0 }       // dove va adesso: x = 1 destra, x = -1 sinistra, y = 1 giù, y = -1 su
 var nextDirection = { x: 1, y: 0 }   // dove andrà alla prossima mossa (l'ultimo tasto premuto)
 var foods = []                       // i cibi sullo schermo
+var gold = null                      // il cibo d'oro: null = non c'è, altrimenti { x, y, scade } (scade = quando sparisce, in millisecondi)
 var growLeft = 0                     // quanti pezzi deve ancora aggiungere
 var speed = VELOCITA                 // la velocità di questa partita (cresce con ACCELERA)
 var moveTimer = 0                   // conta il tempo fino alla prossima mossa
 var score = 0
+var recordSuonato = false            // il suono del record è già partito in questa partita?
 var eaten = 0                        // quanti cibi ha mangiato in questa partita
 var bestScore = 300                    // il record della sessione (si azzera chiudendo la pagina)
-var gameState = 'menu'               // la macchina a stati: 'menu', 'play', 'gameover'
+var gameState = 'menu'               // la macchina a stati: 'menu', 'istruzioni', 'play', 'pause', 'gameover'
+var VOCI_MENU = ['GIOCA', 'COME SI GIOCA']   // le scelte del menu principale
+var sceltaMenu = 0                   // quale voce è evidenziata (0 = la prima)
+var VOCI_PAUSA = ['RIPRENDI', 'RICOMINCIA', 'MENU PRINCIPALE']   // le scelte del menu pausa
+var sceltaPausa = 0                  // quale voce è evidenziata (0 = la prima)
+var inizioPausa = 0                  // a che ora (time()) è iniziata la pausa: serve a non far scadere l'oro mentre si è fermi
 
 function isArt() { return TITOLO.indexOf('\n') >= 0 }          // true se il titolo è ASCII art
 document.title = isArt() ? 'SNAKE' : TITOLO
@@ -189,6 +225,7 @@ function onSnake(x, y) {
 
 // Mette un cibo in una casella libera scelta a caso
 function placeFood(food) {
+  food.colore = COLORI_CHOCOBO[Math.floor(Math.random() * COLORI_CHOCOBO.length)]   // un colore a caso per questo chocobo
   for (var tries = 0; tries < 500; tries++) {
     food.x = Math.floor(Math.random() * COLONNE)
     food.y = Math.floor(Math.random() * RIGHE)
@@ -209,6 +246,10 @@ function startGame() {
   moveTimer = 0
   score = 0
   eaten = 0
+  gold = null                                          // a inizio partita l'oro non c'è
+  headInWater = false
+  recordSuonato = false
+  makeSwamp()                                          // e ogni partita ha una palude nuova
   foods = []
   for (var f = 0; f < Math.max(1, NUMERO_CIBI); f++) {
     var food = { x: 0, y: 0 }
@@ -223,28 +264,45 @@ function gameOver() {
   gameState = 'gameover'
   tone('noise', 'C-3', null, 12, 0.6)                 // il colpo
   melody(SUONO_GAMEOVER, ONDA, 9, 4)                  // la melodia che scende
-  if (score > bestScore) {
-    if (bestScore > 0 || score > 0) melody(SUONO_RECORD, ONDA, 6, 4 + SUONO_GAMEOVER.length * 9 + 6)   // nuovo record!
-    bestScore = score
-  }
+  if (score > bestScore) bestScore = score          // il record si aggiorna (il suono è già partito, appena l'hai battuto)
 }
 
 // ------------------------------------------------------------
 // LE REGOLE
 // ------------------------------------------------------------
 
+// Appena il punteggio supera il record: suona la melodia, una volta sola per partita
+function checkRecord() {
+  if (!recordSuonato && score > bestScore) {
+    recordSuonato = true
+    melody(SUONO_RECORD, ONDA, 6, 8)                // un attimo di ritardo, così non copre il suono del cibo
+  }
+}
+
 // Il serpente mangia? Si guarda se la testa è sopra uno dei cibi.
 function eat() {
   var head = snake[0]
   for (var i = 0; i < foods.length; i++) {
+    if (gold !== null && head.x === gold.x && head.y === gold.y) {
+      growLeft = growLeft + CRESCITA * 2
+      score = score + PUNTI_ORO
+      checkRecord()
+      gold = null
+      melody(SUONO_ORO, ONDA, 3)
+    }
     var food = foods[i]
     if (head.x === food.x && head.y === food.y) {
       growLeft = growLeft + CRESCITA      // si allungherà di CRESCITA pezzi
       score = score + PUNTI_CIBO          // i punti salgono
+      checkRecord()                       // e se hai battuto il record, suona subito
       speed = speed + ACCELERA            // BONUS: un po' più veloce
       eaten++
-      placeFood(food)                     // il cibo si sposta in un'altra casella
-      var note = noteNumber(SUONO_CIBO) + Math.min(eaten - 1, 24)      // più mangi, più la nota sale
+      if (eaten % ORO_OGNI === 0 && gold === null) {
+        gold = { x: 0, y: 0, scade: time() + DURATA_ORO * 1000}
+        placeFood(gold)
+      }
+      placeFood(food)
+      var note = noteNumber(SUONO_CIBO[0]) + Math.min(eaten - 1, 24)      // più mangi, più la nota sale
       tone(ONDA, note, note + 12, 5)
       tone(ONDA, note + 7, note + 19, 5, 0.7, 4)
     }
@@ -253,6 +311,7 @@ function eat() {
 
 // La testa nuova finisce sopra il corpo? (il serpente si morde)
 function hitsItself(x, y) {
+  if (onSnake(x, y)) return true
   // BONUS (TODO): restituisci true se la casella x, y è occupata dal serpente.
   // C'è già una funzione che lo fa: guarda onSnake() qui sopra.
   // Poi la partita finisce da sola: ci pensa moveSnake().
@@ -282,6 +341,13 @@ function moveSnake() {
 
   if (hitsItself(newX, newY)) { gameOver(); return }
 
+  var inAcqua = isWater(newX, newY)
+  if (inAcqua && !headInWater) {                        // la testa è appena entrata in acqua: tuffo!
+    tone('noise', 'C-3', null, 5, 0.5)
+    tone(ONDA, SUONO_ACQUA[0], 'A-1', 8, 0.8)
+  }
+  headInWater = inAcqua
+
   snake.unshift({ x: newX, y: newY })        // un pezzo nuovo davanti...
   if (growLeft > 0) growLeft--               // ...e se deve crescere la coda resta dov'è
   else snake.pop()                           // ...altrimenti l'ultimo pezzo sparisce
@@ -304,42 +370,447 @@ function drawCell(x, y, color, inset) {
     DIMENSIONE_CELLA - inset * 2, DIMENSIONE_CELLA - inset * 2, color)
 }
 
+// ------------------------------------------------------------
+// LA PALUDE
+// Il terreno si disegna UNA volta sola, pixel per pixel, in una "tela" nascosta.
+// Poi a ogni fotogramma basta incollarla sullo schermo (se lo ricalcolassimo
+// 60 volte al secondo sarebbe lento e le macchie tremolerebbero).
+// Le macchie vengono dal "rumore": numeri a caso che cambiano dolcemente da un punto
+// all'altro. Così acqua, fango e terra sfumano uno nell'altro, come in natura.
+// ------------------------------------------------------------
+var swampCv = null                   // la tela nascosta con il terreno già disegnato
+var wetMap = null                    // per ogni pixel del campo quanto è acqua (0..1): serve per il tuffo
+var wetW = 0                         // larghezza della mappa
+var headInWater = false              // la testa è già in acqua? (il tuffo suona solo quando entra)
+var waterCv = null                   // un velo trasparente che contiene solo l'acqua: serve per il serpente sott'acqua
+var glints = []                    // i riflessi che brillano sull'acqua: { x, y, ph }
+
+function hash2(ix, iy, seed) {       // un numero "a caso" tra 0 e 1, sempre lo stesso per lo stesso punto
+  var h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+function vnoise(x, y, seed) {        // rumore morbido: mescola i 4 numeri a caso attorno al punto
+  var ix = Math.floor(x), iy = Math.floor(y)
+  var fx = x - ix, fy = y - iy
+  fx = fx * fx * (3 - 2 * fx)
+  fy = fy * fy * (3 - 2 * fy)
+  var alto = hash2(ix, iy, seed) + (hash2(ix + 1, iy, seed) - hash2(ix, iy, seed)) * fx
+  var basso = hash2(ix, iy + 1, seed) + (hash2(ix + 1, iy + 1, seed) - hash2(ix, iy + 1, seed)) * fx
+  return alto + (basso - alto) * fy
+}
+
+function fbm(x, y, seed) {           // 4 rumori sovrapposti: dalle macchie grandi alla grana fine
+  var somma = 0, peso = 0.5, totale = 0
+  for (var o = 0; o < 4; o++) {      // ogni giro: macchie grandi la metà, e contano la metà
+    somma += vnoise(x, y, seed + o) * peso
+    totale += peso
+    x *= 2; y *= 2; peso *= 0.5
+  }
+  return somma / totale
+}
+
+function smooth(a, b, x) {           // passa da 0 a 1 in modo dolce tra a e b
+  var t = Math.max(0, Math.min(1, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+function mixRgb(a, b, t) {           // mescola due colori [r, g, b]: t = 0 è a, t = 1 è b
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
+
+function rgbOf(c) {                  // trasforma un colore (nome, #hex o numero) in [r, g, b]
+  var t = document.createElement('canvas')
+  t.width = 1; t.height = 1
+  var x = t.getContext('2d')
+  x.fillStyle = col(c)
+  x.fillRect(0, 0, 1, 1)
+  var d = x.getImageData(0, 0, 1, 1).data
+  return [d[0], d[1], d[2]]
+}
+
+function cssOf(rgb) { return 'rgb(' + Math.round(rgb[0]) + ',' + Math.round(rgb[1]) + ',' + Math.round(rgb[2]) + ')' }
+
+function makeSwamp() {
+  var w = COLONNE * DIMENSIONE_CELLA, h = RIGHE * DIMENSIONE_CELLA
+  swampCv = document.createElement('canvas')
+  swampCv.width = w
+  swampCv.height = h
+  var ctx = swampCv.getContext('2d')
+  var img = ctx.createImageData(w, h)
+  waterCv = document.createElement('canvas')
+  waterCv.width = w
+  waterCv.height = h
+  var wctx = waterCv.getContext('2d')
+  var velo = wctx.createImageData(w, h)                     // il velo: ogni pixel è colore dell'acqua, ma trasparente dove non c'è acqua
+
+  var terra = rgbOf(COLORE_SFONDO), fango = rgbOf(COLORE_FANGO), acqua = rgbOf(COLORE_ACQUA), canne = rgbOf(COLORE_CANNE)
+  var muschio = mixRgb(terra, [190, 220, 110], 0.25)       // terra con muschio, più chiara
+  var ombra = mixRgb(terra, [0, 0, 0], 0.25)               // terra scura
+  var profonda = mixRgb(acqua, [0, 25, 35], 0.45)          // acqua profonda
+  var fangoScuro = mixRgb(fango, [0, 0, 0], 0.35)
+  var seed = Math.floor(Math.random() * 1000)               // ogni partita una palude diversa
+  var fangoPieno = []                                       // per ogni pixel: 1 = fango, 0 = no (l'erba non cresce sul fango)
+  var acquaPiena = []                                     // per ogni pixel: 1 = acqua, 0 = no (serve per canne e ninfee)
+  glints = []
+
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      var forma = fbm(x / 26, y / 26, seed)                 // le macchie grandi: basso = acqua, alto = fango
+      var wA = smooth(LIVELLO_ACQUA + 0.03, LIVELLO_ACQUA - 0.03, forma)   // quanto è acqua (sfuma sul bordo)
+      var wF = smooth(LIVELLO_FANGO - 0.03, LIVELLO_FANGO + 0.03, forma)   // quanto è fango
+
+      // la terra: chiazze di muschio e un po' di grana
+      var c = mixRgb(ombra, muschio, smooth(0.3, 0.7, fbm(x / 7, y / 7, seed + 10)))
+      c = mixRgb(c, ombra, smooth(0.6, 1, vnoise(x / 1.5, y / 1.5, seed + 20)) * 0.35)
+
+      // l'acqua: più scura dove è profonda, con striature chiare orizzontali
+      var a = mixRgb(acqua, profonda, smooth(LIVELLO_ACQUA, LIVELLO_ACQUA - 0.12, forma))
+      a = mixRgb(a, [200, 240, 230], smooth(0.62, 0.78, fbm(x / 9, y / 1.8, seed + 30)) * 0.35)
+
+      // il fango: più scuro al centro, con macchie
+      var f = mixRgb(fango, fangoScuro, smooth(LIVELLO_FANGO, LIVELLO_FANGO + 0.12, forma))
+      f = mixRgb(f, fangoScuro, smooth(0.55, 0.8, vnoise(x / 2, y / 2, seed + 40)) * 0.5)
+
+      c = mixRgb(c, a, wA)
+      c = mixRgb(c, f, wF)
+      c = mixRgb(c, [0, 0, 0], wA * (1 - wA) * 4 * 0.18)    // la riva bagnata è più scura
+
+      var i = (y * w + x) * 4
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255
+      velo.data[i] = a[0]; velo.data[i + 1] = a[1]; velo.data[i + 2] = a[2]
+      velo.data[i + 3] = Math.round(wA * COPERTURA_ACQUA * 255)   // più c'è acqua, più il velo copre
+      acquaPiena.push(wA)
+      fangoPieno.push(wF)
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  wetMap = acquaPiena
+  wetW = w
+  wctx.putImageData(velo, 0, 0)
+
+  // le ninfee: piccole foglie sull'acqua
+  for (var n = 0; n < 40; n++) {
+    var nx = Math.floor(Math.random() * (w - 4)), ny = Math.floor(Math.random() * (h - 3))
+    if (acquaPiena[ny * w + nx] > 0.97 && acquaPiena[(ny + 1) * w + nx + 3] > 0.97) {
+      ctx.fillStyle = '#4C9A3A'
+      ctx.fillRect(nx + 1, ny, 2, 1)
+      ctx.fillRect(nx, ny + 1, 4, 1)
+      ctx.fillStyle = '#2F6E2A'
+      ctx.fillRect(nx + 3, ny + 1, 1, 1)
+    }
+  }
+
+  // l'erba: piccoli ciuffi sulla terra asciutta (non su acqua né fango)
+  var erba = rgbOf(COLORE_ERBA)
+  for (var e = 0; e < QUANTITA_ERBA; e++) {
+    var ex = Math.floor(Math.random() * w), ey = Math.floor(Math.random() * h)
+    if (acquaPiena[ey * w + ex] > 0.02 || fangoPieno[ey * w + ex] > 0.1) continue
+    for (var st = 0; st < 3; st++) {                         // 3 fili per ciuffo, ognuno un po' storto
+      var sx = ex + st - 1, sa = 2 + Math.floor(Math.random() * 2), storto = Math.floor(Math.random() * 3) - 1
+      ctx.fillStyle = cssOf(mixRgb(erba, [0, 40, 0], 0.4))     // la base del filo, più scura
+      ctx.fillRect(sx, ey - 1, 1, 2)
+      ctx.fillStyle = cssOf(mixRgb(erba, [255, 255, 160], Math.random() * 0.25))   // la punta, più chiara
+      ctx.fillRect(sx + storto, ey - sa, 1, sa - 1)
+    }
+  }
+
+  // le canne: ciuffi sulla riva, dove la terra tocca l'acqua
+  for (var k = 0; k < 220; k++) {
+    var rx = Math.floor(Math.random() * w), ry = Math.floor(Math.random() * h)
+    var wet = acquaPiena[ry * w + rx]
+    if (wet < 0.03 || wet > 0.5) continue
+    for (var b = 0; b < 3; b++) {                            // 3 steli per ciuffo
+      var bx = rx + b * 2 - 2, alt = 3 + Math.floor(Math.random() * 4)
+      ctx.fillStyle = cssOf(mixRgb(canne, [0, 30, 0], 0.5))
+      ctx.fillRect(bx, ry - alt, 1, alt)
+      ctx.fillStyle = cssOf(canne)
+      ctx.fillRect(bx, ry - alt, 1, Math.ceil(alt / 2))
+      if (Math.random() < 0.3) { ctx.fillStyle = '#6B4423'; ctx.fillRect(bx, ry - alt - 2, 1, 2) }   // la pannocchia marrone
+    }
+  }
+
+  // i riflessi sull'acqua: punti che brillano a turno
+  for (var q = 0; q < 80; q++) {
+    var gx = Math.floor(Math.random() * w), gy = Math.floor(Math.random() * h)
+    if (acquaPiena[gy * w + gx] > 0.9) glints.push({ x: gx, y: gy, ph: Math.random() * 6.28 })
+  }
+}
+
+// true se il centro della casella x, y è sull'acqua
+function isWater(x, y) {
+  if (wetMap === null) return false
+  var px = x * DIMENSIONE_CELLA + Math.floor(DIMENSIONE_CELLA / 2), py = y * DIMENSIONE_CELLA + Math.floor(DIMENSIONE_CELLA / 2)
+  return wetMap[py * wetW + px] > 0.5
+}
+
+function drawSwamp() {
+  if (swampCv === null) makeSwamp()
+  g.imageSmoothingEnabled = false          // ingrandisce senza sfocare: i pixel restano quadrati
+  g.drawImage(swampCv, CAMPO_X * S, CAMPO_Y * S, swampCv.width * S, swampCv.height * S)
+  for (var i = 0; i < glints.length; i++) {
+    if (Math.sin(time() / 350 + glints[i].ph) > 0.92) pix(CAMPO_X + glints[i].x, CAMPO_Y + glints[i].y, '#E6FFF8')
+  }
+}
+
+// Sopra la casella x, y rimette il velo d'acqua: dove c'è acqua, quello che c'è sembra sommerso
+function drawUnderwater(x, y) {
+  g.imageSmoothingEnabled = false
+  var sx = x * DIMENSIONE_CELLA, sy = y * DIMENSIONE_CELLA      // la casella, in pixel dentro il campo
+  g.drawImage(waterCv, sx, sy, DIMENSIONE_CELLA, DIMENSIONE_CELLA,
+    (CAMPO_X + sx) * S, (CAMPO_Y + sy) * S, DIMENSIONE_CELLA * S, DIMENSIONE_CELLA * S)
+}
+
+// ------------------------------------------------------------
+// IL CHOCOBO: disegnato a pixel, una griglia di 8 x 8 (come una casella).
+// Ogni lettera è un pixel:  B = piume (il colore del chocobo)  L = piume più chiare (l'ala)
+//                           O = becco e zampe arancioni      E = occhio      . = niente
+// ------------------------------------------------------------
+var CHOCOBO = [
+  '...B.B..',    // il ciuffo
+  '...BBB..',    // la testa
+  '...BBEOO',    // l'occhio e il becco
+  '..BBBB..',    // il collo
+  '.BBBBBB.',    // il corpo
+  'BBLLLBB.',    // la coda, a sinistra, e l'ala
+  '.BBBBB..',
+  '..O.O...'     // le zampe
+]
+var chocoboColori = {}               // i colori già calcolati per ogni chocobo (così non si rifanno a ogni fotogramma)
+
+function drawChocobo(px, py, corpo, scala) {
+  scala = scala || 1                                      // senza scala è grande quanto la casella
+  var cc = chocoboColori[corpo]
+  if (!cc) {                                              // la prima volta: calcola le tinte di questo chocobo
+    var c = rgbOf(corpo)
+    var luce = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11      // quanto è chiaro il colore (0 nero ... 255 bianco)
+    cc = {
+      B: cssOf(c),
+      L: luce > 180 ? cssOf(mixRgb(c, [0, 0, 0], 0.18)) : cssOf(mixRgb(c, [255, 255, 255], 0.4)),   // l'ala: più scura se già chiaro, più chiara altrimenti
+      O: '#E8832A',
+      E: luce > 70 ? '#101010' : '#F2F2F2'                 // l'occhio è nero, ma bianco se le piume sono nere
+    }
+    chocoboColori[corpo] = cc
+  }
+  var u = DIMENSIONE_CELLA / 8 * scala                     // quanto è grande un pixel dello sprite (1 se la casella è 8 e la scala 1)
+  var margine = Math.floor((u * 8 - DIMENSIONE_CELLA) / 2)  // se è più grande della casella, lo centra: sborda un po' da tutti i lati
+  px -= margine
+  py -= margine
+  for (var r = 0; r < 8; r++) {
+    for (var k = 0; k < 8; k++) {
+      var ch = CHOCOBO[r].charAt(k)
+      if (ch === '.') continue
+      var x0 = Math.round(k * u), x1 = Math.round((k + 1) * u)       // dove inizia e dove finisce questo pixel dello sprite
+      var y0 = Math.round(r * u), y1 = Math.round((r + 1) * u)       // (si arrotonda il bordo, così i pixel vicini combaciano)
+      rect(px + x0, py + y0, x1 - x0, y1 - y0, cc[ch])
+    }
+  }
+}
+
+// Disegna UN pezzo del serpente in un punto dello schermo (px, py in pixel).
+// i = 0 è la testa, gli altri sono il corpo. dx, dy = la direzione verso cui guarda la testa.
+// Il corpo cambia tono di verde a turno, come le squame. Serve sia al gioco sia al menu.
+function drawPiece(px, py, i, dx, dy) {
+  var D = DIMENSIONE_CELLA
+  var fill = i === 0 ? COLORE_TESTA : COLORI_SQUAME[i % COLORI_SQUAME.length]   // % = il resto: torna a 0 dopo l'ultimo tono
+  if (D < 6) { rect(px, py, D, D, fill); return }       // con caselle piccole niente dettagli
+  rect(px, py, D, D, COLORE_CONTORNO)                    // prima il contorno scuro, grande quanto la casella
+  rect(px + 1, py + 1, D - 2, D - 2, fill)               // poi il colore, un pixel più piccolo per lato
+  if (i > 0) rect(px + 2, py + 2, 2, 1, '#D4EE7A')       // un riflesso chiaro sulla squama
+  if (i === 0) {                                         // gli occhi stanno sul lato verso cui guarda
+    var davanti = D - 3, dietro = 2
+    if (dx !== 0) {
+      var ex = dx > 0 ? davanti : dietro
+      rect(px + ex, py + 2, 1, 1, COLORE_OCCHI)
+      rect(px + ex, py + D - 3, 1, 1, COLORE_OCCHI)
+    } else {
+      var ey = dy > 0 ? davanti : dietro
+      rect(px + 2, py + ey, 1, 1, COLORE_OCCHI)
+      rect(px + D - 3, py + ey, 1, 1, COLORE_OCCHI)
+    }
+  }
+}
+
+// Il pezzo i del serpente della partita: lo mette nella sua casella del campo
+function drawSnakePiece(i) {
+  drawPiece(CAMPO_X + snake[i].x * DIMENSIONE_CELLA, CAMPO_Y + snake[i].y * DIMENSIONE_CELLA, i, direction.x, direction.y)
+}
+
 function drawField() {
   cls(COLORE_SFONDO)
+  drawSwamp()
   if (MURI_ATTIVI) rectb(CAMPO_X - 1, CAMPO_Y - 1, COLONNE * DIMENSIONE_CELLA + 2, RIGHE * DIMENSIONE_CELLA + 2, COLORE_BORDO)
   else {                                   // senza muri il bordo è tratteggiato: si può passare
     for (var x = 0; x < COLONNE * DIMENSIONE_CELLA; x += 4) { pix(CAMPO_X + x, CAMPO_Y - 1, COLORE_BORDO); pix(CAMPO_X + x, CAMPO_Y + RIGHE * DIMENSIONE_CELLA, COLORE_BORDO) }
     for (var y = 0; y < RIGHE * DIMENSIONE_CELLA; y += 4) { pix(CAMPO_X - 1, CAMPO_Y + y, COLORE_BORDO); pix(CAMPO_X + COLONNE * DIMENSIONE_CELLA, CAMPO_Y + y, COLORE_BORDO) }
   }
-  for (var f = 0; f < foods.length; f++) {
-    var r = Math.max(1, Math.floor(DIMENSIONE_CELLA / 2) - 1)
-    circ(CAMPO_X + foods[f].x * DIMENSIONE_CELLA + DIMENSIONE_CELLA / 2 - 0.5, CAMPO_Y + foods[f].y * DIMENSIONE_CELLA + DIMENSIONE_CELLA / 2 - 0.5, r, COLORE_CIBO)
+  for (var f = 0; f < foods.length; f++) {                  // i chocobo normali, ognuno del suo colore
+    drawChocobo(CAMPO_X + foods[f].x * DIMENSIONE_CELLA, CAMPO_Y + foods[f].y * DIMENSIONE_CELLA, foods[f].colore)
+    drawUnderwater(foods[f].x, foods[f].y)                  // se è in acqua, sembra sommerso
   }
-  for (var i = snake.length - 1; i >= 0; i--) {
-    drawCell(snake[i].x, snake[i].y, i === 0 ? COLORE_TESTA : COLORE_CORPO, DIMENSIONE_CELLA >= 6 ? 1 : 0)
+  if (gold !== null) {                                      // il chocobo nero, quello speciale
+    drawChocobo(CAMPO_X + gold.x * DIMENSIONE_CELLA, CAMPO_Y + gold.y * DIMENSIONE_CELLA, COLORE_ORO, GRANDEZZA_ORO)
+    drawUnderwater(gold.x, gold.y)
   }
-  if (!isArt()) print(TITOLO, 2, 1, COLORE_TESTO)
-  var text = 'PUNTI ' + score + '   RECORD ' + bestScore
-  print(text, 238 - textWidth(text), 1, COLORE_TESTO)
+  for (var i = snake.length - 1; i >= 0; i--) drawSnakePiece(i)
+  for (var u = 0; u < snake.length; u++) drawUnderwater(snake[u].x, snake[u].y)    // il velo sopra ogni pezzo del serpente
+  if (!isArt()) print(TITOLO, 2, 1, COLORE_TESTO, GRANDEZZA_FONT)
+  var text = 'PUNTI:  ' + score + '   RECORD:  ' + bestScore
+  print(text, 238 - textWidth(text, GRANDEZZA_FONT), 1, COLORE_TESTO, GRANDEZZA_FONT)
+}
+
+// Un rettangolo con gli angoli tondi. r = il raggio: quanto è larga la curva, in pixel.
+// Le prime r righe in alto e in basso sono più corte: più si va verso il bordo, più si accorciano.
+function roundRect(x, y, w, h, r, color) {
+  for (var i = 0; i < r; i++) {
+    var dy = r - i - 0.5                                          // quanto è lontana questa riga dal centro della curva
+    var inset = Math.round(r - Math.sqrt(r * r - dy * dy))        // quanto accorciarla (il cerchio: teorema di Pitagora)
+    rect(x + inset, y + i, w - inset * 2, 1, color)               // la riga in alto
+    rect(x + inset, y + h - 1 - i, w - inset * 2, 1, color)       // e quella in basso, speculare
+  }
+  rect(x, y + r, w, h - r * 2, color)                             // tutto il resto in mezzo è un rettangolo normale
+}
+
+// Un pannello: un rettangolo tondo con un bordo di un pixel
+function panel(x, y, w, h, r, bordo, riempimento) {
+  roundRect(x, y, w, h, r, bordo)
+  roundRect(x + 1, y + 1, w - 2, h - 2, r - 1, riempimento)
+}
+
+// Di quanto accorciare la riga i (0 = la più esterna) per fare un angolo tondo di raggio r
+function insetRiga(i, r) {
+  if (i < 0 || i >= r) return 0
+  var dy = r - i - 0.5
+  return Math.round(r - Math.sqrt(r * r - dy * dy))
+}
+
+// La matrice 4 x 4 del retino (dithering): i numeri da 0 a 15 sono sparsi in modo da fare un disegno regolare a scacchi
+var BAYER = [0, 8, 2, 10,  12, 4, 14, 6,  3, 11, 1, 9,  15, 7, 13, 5]
+
+var ffCache = {}                     // le finestre già disegnate (una tela per ogni misura), così non si rifanno a ogni fotogramma
+
+// Come insetRiga, ma a gradini larghi 2 pixel: le righe si accorciano a coppie, così l'angolo è "a scalini" e non una curva sottile
+function insetBlocchi(i, r) {
+  if (i < 0 || i >= r) return 0
+  var k = i - (i % 2)                                              // la riga pari della coppia: 0,0,2,2,4,4...
+  var media = (insetRiga(k, r) + insetRiga(Math.min(k + 1, r - 1), r)) / 2
+  return 2 * Math.round(media / 2)                                 // sempre un numero pari: scalini da 2 pixel
+}
+
+// true se il pixel (i, j) sta dentro un rettangolo con gli angoli a scalini, largo w, alto h, raggio r
+function dentroTondo(i, j, w, h, r) {
+  if (i < 0 || j < 0 || i >= w || j >= h) return false
+  var inset = j < r ? insetBlocchi(j, r) : (j >= h - r ? insetBlocchi(h - 1 - j, r) : 0)
+  return i >= inset && i < w - inset
+}
+
+// Lo stesso rettangolo, ma "mangiato" di k pixel su ogni lato. Serve a fare le fasce del bordo, tutte dello stesso spessore anche negli angoli.
+function dentroRimpicciolito(i, j, w, h, r, k) {
+  return dentroTondo(i - k, j - k, w, h, r) && dentroTondo(i + k, j - k, w, h, r) &&
+         dentroTondo(i - k, j + k, w, h, r) && dentroTondo(i + k, j + k, w, h, r)
+}
+
+// Disegna (una volta sola) la finestra in una tela nascosta:
+// bordo bianco spesso 2 pixel, filo grigio spesso 1, e dentro il blu in diagonale
+function ffCrea(w, h, r) {
+  var cv2 = document.createElement('canvas')
+  cv2.width = w
+  cv2.height = h
+  var ctx = cv2.getContext('2d')
+  var img = ctx.createImageData(w, h)
+  var alto = rgbOf(COLORE_FINESTRA_ALTO), basso = rgbOf(COLORE_FINESTRA_BASSO)
+  var bordo = rgbOf(COLORE_FINESTRA_BORDO), filo = rgbOf(COLORE_FINESTRA_FILO)
+  var wi = w - 6, hi = h - 6                                        // l'interno: 3 pixel di bordo e filo su ogni lato
+  for (var j = 0; j < h; j++) {
+    for (var i = 0; i < w; i++) {
+      var c = null
+      if (dentroRimpicciolito(i, j, w, h, r, 3)) {                  // dentro: il blu
+        var t = ((i - 3) / (wi - 1) + (j - 3) / (hi - 1)) / 2       // 0 in alto a sinistra ... 1 in basso a destra: la diagonale
+        if (LIVELLI_FINESTRA > 1) {                                 // se vuoi un blu a gradini con il retino (dithering)
+          var passi = (LIVELLI_FINESTRA - 1) * t
+          var sotto = Math.floor(passi)
+          var soglia = (BAYER[(j & 3) * 4 + (i & 3)] + 0.5) / 16
+          t = (sotto + (passi - sotto > soglia ? 1 : 0)) / (LIVELLI_FINESTRA - 1)
+        }
+        c = mixRgb(alto, basso, t)
+      } else if (dentroRimpicciolito(i, j, w, h, r, 2)) c = filo    // il filo grigio, 1 pixel
+      else if (dentroTondo(i, j, w, h, r)) c = bordo                // il bordo bianco, 2 pixel
+      if (c !== null) {
+        var k = (j * w + i) * 4
+        img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  return cv2
+}
+
+// La finestra dei menu di Final Fantasy VII. La prima volta la crea, poi la riusa.
+function ffWindow(x, y, w, h, r) {
+  var chiave = w + 'x' + h + 'x' + r
+  if (!ffCache[chiave]) ffCache[chiave] = ffCrea(w, h, r)
+  g.imageSmoothingEnabled = false
+  g.drawImage(ffCache[chiave], x * S, y * S, w * S, h * S)
+}
+
+// Una voce di menu: il testo, e se è quella scelta un riquadro scuro dietro (le altre sono più spente)
+function drawVoce(testo, y, scelta) {
+  if (scelta) {
+    var larg = textWidth(testo, GRANDEZZA_FONT) + 14                 // largo quanto il testo, più un po' di margine
+    roundRect(Math.floor((240 - larg) / 2), y - 3, larg, 12, 2, 'rgba(0, 2, 24, 0.6)')   // scuro e semitrasparente, angoli appena smussati
+  }
+  printCentered(testo, y, scelta ? 'white' : '#AEB9DC')
 }
 
 function printCentered(text, y, color, scale) {
-  print(text, (240 - textWidth(text, scale)) / 2, y, color, scale)
+  scale = (scale || 1) * GRANDEZZA_FONT                    // ogni testo è grande scala x GRANDEZZA_FONT
+  var x = (240 - textWidth(text, scale)) / 2
+  print(text, x + 1, y + 1, '#050A2A', scale)           // l'ombra scura, un pixel più in basso e a destra
+  print(text, x, y, color, scale)
 }
 
 function drawMenu() {
   cls(COLORE_SFONDO)
-  if (isArt()) printArt(TITOLO, 44, COLORE_TESTA)
-  else printCentered(TITOLO, 30, COLORE_TESTA, 4)
-  for (var i = 0; i < 12; i++) rect(73 + i * 8, 72, 6, 6, i === 11 ? COLORE_TESTA : COLORE_CORPO)   // un serpente di esempio
-  if (time() % 1000 < 650) printCentered('premi INVIO per giocare', 96, COLORE_TESTO)
-  printCentered('frecce o W A S D per girare', 110, 13)
+  drawSwamp()                                            // la palude anche nel menu
+  ffWindow(14, 18, 212, 108, 8)                          // la finestra blu del menu
+  if (isArt()) printArt(TITOLO, 40, COLORE_TESTA)
+  else printCentered(TITOLO, 26, COLORE_TESTA, 4)
+  var lung = 12, x0 = Math.floor((240 - lung * DIMENSIONE_CELLA) / 2)   // un serpente di esempio, al centro
+  for (var k = 0; k < lung; k++) drawPiece(x0 + k * DIMENSIONE_CELLA, 58, lung - 1 - k, 1, 0)   // la testa è a destra, guarda a destra
+  for (var i = 0; i < VOCI_MENU.length; i++) {
+    var y = 80 + i * 14
+    var scelta = i === sceltaMenu
+    drawVoce(VOCI_MENU[i], y, scelta)
+  }
+  printCentered('su/giù e INVIO', 112, 13)
+}
+
+// La schermata "COME SI GIOCA": i numeri (punti, secondi...) li legge dalle impostazioni, così restano sempre giusti
+function drawIstruzioni() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  printCentered('COME SI GIOCA', 18, COLORE_TESTA, 1.6)
+  var righe = [
+    'Frecce o W A S D: gira il serpente',
+    'P: pausa',
+    'Mangia i chocobo: +' + PUNTI_CIBO + ' punti e il serpente cresce',
+    'Ogni ' + ORO_OGNI + ' chocobo arriva quello nero: +' + PUNTI_ORO + ' punti,',
+    'ma sparisce dopo ' + DURATA_ORO + ' secondi!',
+    'Se ti mordi, la partita finisce',
+    MURI_ATTIVI ? 'Anche i bordi del campo fanno male' : "I bordi sono aperti: esci da un lato, rientri dall'altro"
+  ]
+  for (var i = 0; i < righe.length; i++) printCentered(righe[i], 40 + i * 11, COLORE_TESTO)
+  var indietro = 'INVIO per tornare al menu'                 // in basso a destra, non centrato
+  var xInd = 218 - textWidth(indietro, GRANDEZZA_FONT)       // 218 = il margine destro dentro la finestra; si parte da lì e si va a sinistra
+  print(indietro, xInd + 1, 120, '#050A2A', GRANDEZZA_FONT)  // l'ombra
+  print(indietro, xInd, 119, 13, GRANDEZZA_FONT)
 }
 
 function drawGameOver() {
   drawField()
-  rect(50, 40, 140, 56, COLORE_SFONDO)
-  rectb(50, 40, 140, 56, COLORE_TESTA)
+  ffWindow(50, 40, 140, 56, 7)
   printCentered('GAME OVER', 46, COLORE_TESTA, 2)
   printCentered('punti ' + score + '    record ' + bestScore, 66, COLORE_TESTO)
   printCentered('INVIO per rigiocare', 80, 13)
@@ -349,10 +820,112 @@ function drawGameOver() {
 // IL GAME LOOP: TIC() viene chiamata 60 volte al secondo
 // ------------------------------------------------------------
 
+// ------------------------------------------------------------
+// LA PAUSA: uno stato in più. Durante la pausa la partita sta ferma (moveSnake non viene chiamata)
+// e si disegna il campo con sopra un pannello.
+// ------------------------------------------------------------
+
+function pauseGame() {
+  gameState = 'pause'
+  sceltaPausa = 0
+  inizioPausa = time()
+  tone(ONDA, 'E-4', 'C-4', 4, 0.5)
+}
+
+function resumeGame() {
+  if (gold !== null) gold.scade += time() - inizioPausa   // l'oro non deve scadere mentre il gioco è fermo
+  gameState = 'play'
+  tone(ONDA, 'C-4', 'E-4', 4, 0.5)
+}
+
+function drawPause() {
+  drawField()                                            // il campo resta visibile, fermo, sotto al pannello
+  rect(0, 0, 240, 136, 'rgba(6, 22, 12, 0.6)')           // un velo scuro su tutto lo schermo
+  ffWindow(60, 28, 120, 80, 7)
+  printCentered('PAUSA', 34, COLORE_TESTA, 2)
+  for (var i = 0; i < VOCI_PAUSA.length; i++) {
+    var scelta = i === sceltaPausa
+    drawVoce(VOCI_PAUSA[i], 56 + i * 12, scelta)
+  }
+  printCentered('su/giù e INVIO   P = riprendi', 96, 13)
+}
+
+function updatePause() {
+  if (anyKey(TASTI_SU, true)) { sceltaPausa = (sceltaPausa + VOCI_PAUSA.length - 1) % VOCI_PAUSA.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+  if (anyKey(TASTI_GIU, true)) { sceltaPausa = (sceltaPausa + 1) % VOCI_PAUSA.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+  if (anyKey(TASTI_PAUSA, true)) { resumeGame(); return }          // P di nuovo: si riprende subito
+  if (anyKey(TASTI_START, true)) {
+    if (sceltaPausa === 0) resumeGame()
+    else if (sceltaPausa === 1) startGame()                        // ricomincia da capo
+    else gameState = 'menu'                                        // torna al menu principale
+  }
+}
+
+// ------------------------------------------------------------
+// LA MUSICA DI SOTTOFONDO: un brano in loop di 8 battute, in re minore.
+// Una battuta = 8 passi. A ogni passo suona una nota dell'arpeggio (come un'arpa),
+// ogni 4 passi arrivano il basso e la melodia. Poi si ricomincia.
+// ------------------------------------------------------------
+
+// Una voce per battuta: basso = la nota grave, arp = le 4 note dell'accordo, mel = le due note lunghe della melodia
+var MUSICA_BATTUTE = [
+  { basso: 'D-3',  arp: ['D-4', 'F-4', 'A-4', 'D-5'],    mel: ['A-5', 'D-6'] },     // re minore
+  { basso: 'A#2',  arp: ['A#3', 'D-4', 'F-4', 'A#4'],   mel: ['C-6', 'A#5'] },     // si bemolle
+  { basso: 'F-3',  arp: ['F-4', 'A-4', 'C-5', 'F-5'],    mel: ['A-5', 'C-6'] },     // fa
+  { basso: 'C-3',  arp: ['C-4', 'E-4', 'G-4', 'C-5'],    mel: ['G-5', 'E-5'] },     // do
+  { basso: 'D-3',  arp: ['D-4', 'F-4', 'A-4', 'D-5'],    mel: ['F-5', 'A-5'] },     // re minore
+  { basso: 'A#2',  arp: ['A#3', 'D-4', 'F-4', 'A#4'],   mel: ['D-6', 'C-6'] },     // si bemolle
+  { basso: 'G-3',  arp: ['G-4', 'A#4', 'D-5', 'G-5'],   mel: ['A#5', 'A-5'] },     // sol minore
+  { basso: 'A-2',  arp: ['A-4', 'C#5', 'E-5', 'A-5'],   mel: ['C#6', 'E-6'] }      // la: porta dritto al ricominciare
+]
+var MUSICA_ARPEGGIO = [0, 1, 2, 3, 2, 1, 2, 1]     // quale nota dell'accordo suona a ogni passo della battuta
+
+var musicaPasso = 0                  // quanti passi sono stati suonati (da qui si capisce a che punto del brano siamo)
+var musicaProssimo = 0               // a che ora (time()) va suonato il prossimo passo
+
+// Suona il passo n. ritardo = fra quanti fotogrammi: serve a farlo partire preciso
+function musicaSuonaPasso(n, ritardo) {
+  var passo = n % 8                                            // il passo dentro la battuta: 0..7
+  var b = MUSICA_BATTUTE[Math.floor(n / 8) % MUSICA_BATTUTE.length]
+  var fr = MUSICA_PASSO / (1000 / 60)                          // quanti fotogrammi dura un passo
+  var v = VOLUME_MUSICA
+  tone('triangle', b.arp[MUSICA_ARPEGGIO[passo]], null, fr * 1.8, 0.45 * v, ritardo)      // l'arpa
+  if (passo === 0 || passo === 4) tone('sine', b.basso, null, fr * 3.6, 0.9 * v, ritardo)  // il basso
+  if (passo === 0) tone('triangle', b.mel[0], null, fr * 3.8, 0.5 * v, ritardo)           // la melodia
+  if (passo === 4) tone('triangle', b.mel[1], null, fr * 3.8, 0.5 * v, ritardo)
+}
+
+// Chiamata a ogni fotogramma: se è ora di preparare il passo dopo, lo prepara
+function musicaTick() {
+  if (!MUSICA_ATTIVA || !soundOn()) return                     // spenta, o il browser non ha ancora acceso l'audio (serve un tasto o un clic)
+  var adesso = time()
+  if (musicaProssimo === 0 || adesso > musicaProssimo + 200) {  // partenza, oppure dopo una pausa o un game over
+    musicaPasso = Math.ceil(musicaPasso / 8) * 8                // riparte dall'inizio della prossima battuta
+    musicaProssimo = adesso + 50
+  }
+  while (musicaProssimo - adesso < MUSICA_PASSO) {             // prepara sempre un passo in anticipo
+    musicaSuonaPasso(musicaPasso, Math.max(0, Math.round((musicaProssimo - adesso) / (1000 / 60))))
+    musicaPasso++
+    musicaProssimo += MUSICA_PASSO
+  }
+}
+
 function TIC() {
   if (gameState === 'menu') {
     drawMenu()
-    if (anyKey(TASTI_START, true)) startGame()
+    musicaTick()
+    if (anyKey(TASTI_SU, true)) { sceltaMenu = (sceltaMenu + VOCI_MENU.length - 1) % VOCI_MENU.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+    if (anyKey(TASTI_GIU, true)) { sceltaMenu = (sceltaMenu + 1) % VOCI_MENU.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+    if (anyKey(TASTI_START, true)) {
+      if (sceltaMenu === 0) startGame()                  // GIOCA
+      else gameState = 'istruzioni'                      // COME SI GIOCA
+    }
+    return
+  }
+  if (gameState === 'istruzioni') {
+    drawIstruzioni()
+    musicaTick()
+    if (anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true)) gameState = 'menu'   // INVIO (o P) per tornare indietro
     return
   }
   if (gameState === 'gameover') {
@@ -360,8 +933,16 @@ function TIC() {
     if (anyKey(TASTI_START, true)) startGame()
     return
   }
+  if (gameState === 'pause') {
+    drawPause()
+    updatePause()
+    return
+  }
+  if (anyKey(TASTI_PAUSA, true)) { pauseGame(); return }   // P durante la partita: si ferma tutto
+  musicaTick()                            // la musica va avanti solo mentre si gioca (non in pausa né a game over)
   readKeys()
-  moveTimer += speed / 60                  // speed caselle al secondo, 60 fotogrammi al secondo
+  if (gold !== null && time() > gold.scade) gold = null     // il tempo è finito: l'oro sparisce
+  moveTimer += speed / 60                 // speed caselle al secondo, 60 fotogrammi al secondo
   while (moveTimer >= 1 && gameState === 'play') {
     moveTimer -= 1
     moveSnake()
