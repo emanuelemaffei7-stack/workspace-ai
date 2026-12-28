@@ -103,11 +103,13 @@ var COLORE_RACCHETTA_DESTRA = 'orange'    // MODIFICA 3   la racchetta di destra
 var COLORE_PALLA = 'yellow'               // MODIFICA 4   la palla
 var COLORE_SFONDO = '#E5F5FF'               // MODIFICA 5   lo sfondo
 var COLORE_RETE = 'gray'                 // MODIFICA 5   la rete in mezzo
-var COLORE_TESTO = 'black'           //              le scritte
+var COLORE_MENU_BORDO = '#1B3A57'      //              i riquadri dei menu: il bordo (blu notte)
+var COLORE_MENU_GHIACCIO = '#7FC8F8'   //              i riquadri dei menu: la linea interna (azzurro ghiaccio)
+var COLORE_TESTO = 'black'       //              le scritte
 var GREEN = false                    //              tavolozza: true = verde del corso, false = colorata (TIC-80)
 
 // Le velocità si misurano in pixel al secondo. Il campo è largo 800 pixel e alto 450.
-var VELOCITA_PALLA = 500        // MODIFICA 6   la velocità della palla a inizio punto
+var VELOCITA_PALLA = 350       // MODIFICA 6   la velocità della palla a inizio punto
 var ACCELERAZIONE = 20        // MODIFICA 6   quanto accelera a ogni colpo (0 = mai)
 
 var VELOCITA_RACCHETTE = 450    // MODIFICA 7   quanto corrono le racchette
@@ -116,18 +118,36 @@ var ALTEZZA_RACCHETTE = 100      // MODIFICA 7   quanto sono alte, in pixel
 var PUNTI_PER_VINCERE = 3       // MODIFICA 8   a quanti punti finisce la partita
 var SECONDI_SECONDA_PALLA = 20  //              dopo quanti secondi dall'inizio di ogni round arriva la seconda palla (0 = mai)
 
-var DIFFICOLTA = 10              // MODIFICA 9   il computer: da 1 (facile) a 10 (fortissimo)
+var DIFFICOLTA = 7         // MODIFICA 9   il computer: da 1 (facile) a 10 (fortissimo)
+var ERRORE_COMPUTER = 80     //              quanto può sbagliare la mira il computer, in pixel (0 = mai). Sopra 50 la palla lo manca
 
 // I SUONI: le note si scrivono come 'C-5' (do), 'D-5' (re), 'E-5' (mi) ... il numero è l'ottava
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
 var VOLUME = 0.5                // MODIFICA 10  da 0 (muto) a 1 (massimo)
 var ONDA = 'square'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
 var SUONO_RACCHETTA = ['A-5']                 // MODIFICA 10  la palla sulla racchetta
-var SUONO_MURO = ['E-5']                      // MODIFICA 10  la palla sul muro
-var SUONO_PUNTO = ['C-5', 'G-4', 'C-4']       // MODIFICA 10  un punto
+var SUONO_MURO = ['D-4']                      // MODIFICA 10  la palla sul muro: un "toc" basso
+var SUONO_PUNTO = ['E-5', 'C-5', 'G-4', 'C-4']   // MODIFICA 10  un punto: quattro note che scendono
+// I suoni dei menu e della partita (la palla sulla racchetta e la vittoria hanno i loro file audio)
+var SUONO_MENU_SPOSTA = ['C-6']               // ti sposti tra le voci: un "tic" acuto
+var SUONO_MENU_CONFERMA = ['C-5', 'G-5']      // INVIO su una voce: due note che salgono
+var SUONO_INDIETRO = ['G-5', 'C-5']           // BACKSPACE: due note che scendono
+var SUONO_INIZIO = ['G-4', 'C-5', 'E-5', 'G-5']   // parte la partita
+var SUONO_SERVIZIO = ['A-4']                  // la palla viene lanciata
+var SUONO_SECONDA_PALLA = ['A-5', 'E-6', 'A-5', 'E-6']   // arriva la seconda palla: un allarme
+var SUONO_PAUSA = ['E-5', 'C-5']              // metti in pausa
+var SUONO_RIPRENDI = ['C-5', 'E-5']           // riprendi la partita
+var SUONO_ESCI = ['G-5', 'E-5', 'C-5', 'G-4']   // esci dal gioco
+
+// La musica di sottofondo (invernale): un carillon, un basso che dondola come un pinguino e dei campanellini
+var MUSICA_ATTIVA = true        //              true = musica accesa, false = spenta
+var VOLUME_MUSICA = 0.5         //              da 0 (muta) a 1 (massimo)
+var BPM_MUSICA = 104            //              la velocità: battiti al minuto (più alto = più veloce)
 var SUONO_VITTORIA = ['C-5', 'E-5', 'G-5', 'C-6']   // MODIFICA 10  fine partita
 
-var MOSTRA_FISICA = false       //              true = vedi i rettangoli che la fisica Arcade usa per le collisioni
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   //   dove porta "Esci": la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
+
+var MOSTRA_FISICA = false      //              true = vedi i rettangoli che la fisica Arcade usa per le collisioni (in gioco: tasto T)
 
 
 // ╔══════════════════════════════════════════════════════════════════╗
@@ -144,11 +164,31 @@ var LARGHEZZA = 800, ALTEZZA = 450       // il campo, in pixel
 var stato = 'menu'                       // la macchina a stati: 'menu', 'gioco', 'pausa' oppure 'fine'
 var contro_computer = true               // true = un giocatore contro il computer, false = due giocatori
 var racchettaSinistra, racchettaDestra, palla   // gli oggetti con la fisica
-var palla2, timerPalla2                          // la seconda palla e il suo conto alla rovescia
+var erroreComputer = 0                           // di quanti pixel il computer sbaglia la mira (cambia a ogni tuo colpo)
+var palla2, timerPalla2                      // la seconda palla e il suo conto alla rovescia
 var tasti                                // la tastiera
 var puntiSinistra = 0, puntiDestra = 0   // il punteggio
 var velocitaPalla = 0                    // la velocità di adesso: cresce a ogni colpo
 var scrittaTitolo, scrittaMenu, scrittaPunti, scrittaFine, scrittaPausa   // le scritte
+var scrittaInfo, scrittaInfoTitolo       // il corpo e il titolo delle pagine Regole, Comandi e Esci
+var scrittaIndietro                      // "INVIO: indietro", in basso a destra
+var corniceMenu                          // il riquadro attorno al menu
+var corniceIndietro                      // il riquadro attorno a "BACKSPACE: indietro"
+var rete = []                            // i trattini della rete in mezzo al campo
+var campoNeve                            // il campo da gioco innevato visto dall'alto (si vede solo in partita)
+var sfondoMenu                       // lo sfondo innevato con gli igloo (si vede solo nel menu)
+var puntatori = []                     // le due facce di Pingu che stanno ai lati della voce scelta
+var voceMenu = 0                         // quale voce del menu principale è scelta (0 = la prima)
+var VOCI_MENU = ['Gioca', 'Regole', 'Comandi', 'Esci']
+var voceModalita = 0                     // quale voce del menu Gioca è scelta
+var VOCI_MODALITA = ['1vsCPU', '1vs1']
+var voceFine = 0                         // quale voce del menu di fine partita è scelta
+var VOCI_FINE = ['Rivincita', 'Menu principale']
+var titoloFine = ''                      // il titolo del menu di fine: chi ha vinto
+var fineDa = 0                           // l'istante in cui è finita la partita
+var voceMenuPausa = 0                // quale voce del menu di pausa è scelta
+var VOCI_PAUSA = ['Riprendi', 'Regole', 'Comandi', 'Menu principale']
+var infoTornaA = 'menu'                  // da dove siamo arrivati a una pagina di testo: 'menu' o 'pausa'
 var corniciPunti                                  // il bordo nero attorno al punteggio
 
 
@@ -175,9 +215,15 @@ function preload() {
 
 // CREATE: costruisce la scena. Quello che si aggiunge dopo si disegna sopra.
 function create() {
+  // lo sfondo innevato del menu: va creato per PRIMO, così sta dietro a tutto
+  sfondoMenu = creaSfondoNeve(this)
+
+  // il campo da gioco: un prato di neve visto dall'alto (si vede solo in partita)
+  campoNeve = creaCampoNeve(this)
+
   // la rete: solo un'immagine ripetuta, senza fisica
   for (var y = 15; y < ALTEZZA; y += 36) {
-    this.add.image(LARGHEZZA / 2, y, 'trattino')
+    rete.push(this.add.image(LARGHEZZA / 2, y, 'trattino'))   // li salvo nella lista, per poterli nascondere nel menu
   }
 
   // LA FISICA ARCADE: physics.add.image crea un'immagine con un "body", che si muove da solo
@@ -189,7 +235,7 @@ function create() {
   racchettaDestra.setCollideWorldBounds(true)
 
   palla = this.physics.add.image(LARGHEZZA / 2, ALTEZZA / 2, 'palla')
-  palla.setCollideWorldBounds(true)             // si ferma ai bordi del campo...
+  palla.setCollideWorldBounds(true)           // si ferma ai bordi del campo...
   palla.setBounce(1, 1)                         // ...e rimbalza senza perdere velocità
   palla.body.onWorldBounds = true               // avvisami quando tocca un bordo
 
@@ -209,18 +255,42 @@ function create() {
   this.physics.world.on('worldbounds', function () { suona(SUONO_MURO) })
 
   // LA TASTIERA: tasti.W, tasti.UP... ognuno sa se è premuto (.isDown)
-  tasti = this.input.keyboard.addKeys('W,S,UP,DOWN,ENTER,ONE,TWO,P,M')
+  tasti = this.input.keyboard.addKeys('W,S,UP,DOWN,ENTER,ONE,TWO,P,M,T,BACKSPACE')
+
+  // La fisica la disegniamo noi: debug è sempre acceso (così esiste il disegno), ma lo mostriamo solo se serve
+  this.physics.world.drawDebug = MOSTRA_FISICA
 
   // LE SCRITTE
   var testo = { fontFamily: fontFamily(), fontStyle: 'bold', color: colore(COLORE_TESTO), align: 'center', backgroundColor: colore(COLORE_SFONDO), padding: { x: 12, y: 4 } }
-  // Il bordo è un rettangolo nero disegnato PRIMA della scritta, quindi sta dietro: un po' più grande
-  // del riquadro del punteggio, così intorno ne resta visibile solo il contorno.
-  corniciPunti = this.add.rectangle(LARGHEZZA / 2, 44, 10, 10, 0x000000)
-  scrittaPunti = this.add.text(LARGHEZZA / 2, 44, '', Object.assign({}, testo, { fontSize: '48px' })).setOrigin(0.5)
-  scrittaMenu = this.add.text(LARGHEZZA / 2, 310, 'I.   1vs1\nII.   1vsCPU\n\nW-S a sinistra, frecce a destra', Object.assign({}, testo, { fontSize: '24px' })).setOrigin(0.5)
-  scrittaFine = this.add.text(LARGHEZZA / 2, 225, '', Object.assign({}, testo, { fontSize: '36px' })).setOrigin(0.5)
-  scrittaPausa = this.add.text(LARGHEZZA / 2, 225, 'PAUSA\n\nP: continua la partita\nM: torna al menu principale', Object.assign({}, testo, { fontSize: '32px' })).setOrigin(0.5).setVisible(false)
+  // Il riquadro del punteggio è un Graphics creato PRIMA della scritta, così sta dietro. Lo ridisegna scriviPunti().
+  corniciPunti = this.add.graphics()
+  scrittaPunti = this.add.text(LARGHEZZA / 2, 52,'', Object.assign({}, testo, { fontSize: '48px' })).setOrigin(0.5)
+  // Il riquadro del menu: un Graphics (si disegna a mano con linee e rettangoli). Va creato PRIMA
+  // della scritta, così sta dietro. Lo disegna disegnaCornice().
+  corniceMenu = this.add.graphics()
+  scrittaMenu = this.add.text(LARGHEZZA / 2, 285,'', Object.assign({}, testo, { fontSize: '34px', align: 'center' })).setOrigin(0.5)   // il testo lo scrivono disegnaMenu() e vaiAModalita()
+  // Le pagine di testo: il titolo è una scritta a parte (centrata), il corpo a sinistra, con un po' d'aria tra le righe
+  scrittaInfo = this.add.text(LARGHEZZA / 2, 225, '', Object.assign({}, testo, { fontSize: '22px', align: 'left' })).setOrigin(0.5).setLineSpacing(10).setVisible(false)
+  scrittaInfoTitolo = this.add.text(LARGHEZZA / 2, 100, '', Object.assign({}, testo, { fontSize: '32px' })).setOrigin(0.5).setVisible(false)
+  // setOrigin(1, 1) = l'angolo in basso a destra della scritta sta sul punto dato: così resta nell'angolo
+  corniceIndietro = this.add.graphics().setVisible(false)   // la cornice di "BACKSPACE: indietro" (sta dietro alla scritta)
+  scrittaIndietro = this.add.text(LARGHEZZA - 20, ALTEZZA - 18, 'Backspace: Indietro', Object.assign({}, testo, { fontSize: '14px', padding: { x: 6, y: 2 } })).setOrigin(1, 1).setVisible(false)
+  // Il testo di questa scritta non cambia mai, quindi la cornice si disegna una volta sola, qui.
+  var bi = scrittaIndietro.getBounds()
+  corniceIndietro.fillStyle(parseInt(colore(COLORE_SFONDO).slice(1), 16), 1)
+  corniceIndietro.fillRoundedRect(bi.x - 6, bi.y - 4, bi.width + 12, bi.height + 8, 10)
+  corniceIndietro.lineStyle(4, parseInt(colore(COLORE_MENU_BORDO).slice(1), 16), 1)
+  corniceIndietro.strokeRoundedRect(bi.x - 6, bi.y - 4, bi.width + 12, bi.height + 8, 10)
+  corniceIndietro.lineStyle(2, parseInt(colore(COLORE_MENU_GHIACCIO).slice(1), 16), 1)
+  corniceIndietro.strokeRoundedRect(bi.x - 2, bi.y, bi.width + 4, bi.height, 7)
+  scrittaFine = this.add.text(LARGHEZZA / 2, 260, '', Object.assign({}, testo, { fontSize: '32px' })).setOrigin(0.5)
+  scrittaPausa = this.add.text(LARGHEZZA / 2, 260,'PAUSA\n\nP: continua la partita\nBACKSPACE: torna al menu principale', Object.assign({}, testo, { fontSize: '32px' })).setOrigin(0.5).setVisible(false)
   scrittaTitolo = creaTitolo(this, testo)
+  scrittaTitolo.setY(Math.max(80, scrittaTitolo.displayHeight / 2 + 12))   // il logo più in alto (se è alto, non esce dallo schermo)
+
+  // I puntatori: la faccia di Pingu (texture 'palla') a sinistra e quella di Pinga (texture 'palla2') a destra
+  puntatori = [this.add.image(0, 0, 'palla'), this.add.image(0, 0, 'palla2')]
+  puntatori.forEach(function (p) { p.setScale(1.3).setVisible(false) })
 
   mostraMenu()
 }
@@ -228,9 +298,40 @@ function create() {
 
 // UPDATE: il game loop. Guarda in che stato siamo e fa solo quello che serve.
 function update() {
+  if (!musicaAvviata) avviaMusica()      // la musica parte appena il browser permette l'audio
+  else aggiornaVolumeMusica()
+
+  corniceIndietro.setVisible(scrittaIndietro.visible)   // la cornice si vede quando si vede la scritta
+
+  if (premuto(tasti.T)) {                       // T: mostra o nasconde i rettangoli della fisica
+    var mondo = this.physics.world
+    mondo.drawDebug = !mondo.drawDebug          // true diventa false e viceversa
+    if (!mondo.drawDebug) mondo.debugGraphic.clear()   // spento: cancella i rettangoli rimasti
+  }
+
+  // La fisica in debug disegna anche i corpi spenti o nascosti (la seconda palla prima che arrivi, la palla e le
+  // racchette nel menu). Qui si disegna il rettangolo solo per chi si vede in quel momento.
+  ;[palla, palla2, racchettaSinistra, racchettaDestra].forEach(function (oggetto) {
+    var visibile = oggetto.visible && oggetto.active
+    oggetto.body.debugShowBody = visibile
+    oggetto.body.debugShowVelocity = visibile
+  })
+
+  // Il menu ha tre stati: 'menu' (le 4 voci), 'modalita' (1vsCPU o 1vs1) e 'info' (regole, comandi, esci).
+  // Sono "else if": così un solo INVIO non passa da uno stato all'altro nello stesso istante.
   if (stato === 'menu') {
-    if (premuto(tasti.ONE) || premuto(tasti.ENTER)) iniziaPartita(this, true)
-    if (premuto(tasti.TWO)) iniziaPartita(this, false)
+    if (premuto(tasti.W) || premuto(tasti.UP)) { voceMenu = (voceMenu + VOCI_MENU.length - 1) % VOCI_MENU.length; disegnaMenu(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceMenu = (voceMenu + 1) % VOCI_MENU.length; disegnaMenu(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.ENTER)) scegliVoce()
+  } else if (stato === 'modalita') {
+    if (premuto(tasti.W) || premuto(tasti.UP)) { voceModalita = (voceModalita + VOCI_MODALITA.length - 1) % VOCI_MODALITA.length; disegnaMenuModalita(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceModalita = (voceModalita + 1) % VOCI_MODALITA.length; disegnaMenuModalita(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.ONE)) iniziaPartita(this, true)                 // scorciatoie: 1 = contro il computer
+    else if (premuto(tasti.TWO)) iniziaPartita(this, false)           //              2 = due giocatori
+    else if (premuto(tasti.ENTER)) iniziaPartita(this, voceModalita === 0)   // la voce 0 (1vsCPU) è contro il computer
+    else if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); mostraMenu() }
+  } else if (stato === 'info') {
+    if (premuto(tasti.BACKSPACE)) tornaDallInfo()
   }
 
   if (stato === 'gioco') {
@@ -240,12 +341,18 @@ function update() {
   }
 
   if (stato === 'pausa') {
-    if (premuto(tasti.P) || premuto(tasti.ENTER)) riprendi(this)
-    if (premuto(tasti.M)) { riprendi(this); mostraMenu() }   // prima si sblocca la fisica, poi si torna al menu
+    // il menu di pausa: W-S o frecce scelgono, INVIO conferma. P e BACKSPACE riprendono subito.
+    if (premuto(tasti.W) || premuto(tasti.UP)) { voceMenuPausa = (voceMenuPausa + VOCI_PAUSA.length - 1) % VOCI_PAUSA.length; disegnaMenuPausa(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceMenuPausa = (voceMenuPausa + 1) % VOCI_PAUSA.length; disegnaMenuPausa(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.P) || premuto(tasti.BACKSPACE)) { riprendi(this); suona(SUONO_RIPRENDI) }
+    else if (premuto(tasti.ENTER)) scegliVocePausa(this)
   }
 
-  if (stato === 'fine') {
-    if (premuto(tasti.ENTER)) mostraMenu()
+  if (stato === 'fine' && Date.now() - fineDa > 700) {   // il primo mezzo secondo i tasti si ignorano: stavi ancora giocando
+    if (premuto(tasti.W) || premuto(tasti.UP)) { voceFine = (voceFine + VOCI_FINE.length - 1) % VOCI_FINE.length; disegnaMenuFine(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceFine = (voceFine + 1) % VOCI_FINE.length; disegnaMenuFine(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.ENTER)) scegliVoceFine(this)
+    else if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); scrittaFine.setVisible(false); mostraMenu() }
   }
 }
 
@@ -274,7 +381,9 @@ function muoviComputer() {
   var velocita = VELOCITA_RACCHETTE * DIFFICOLTA / 10
   // se c'è la seconda palla, il computer insegue quella più vicina a lui (la più a destra)
   var bersaglio = (palla2.active && palla2.x > palla.x) ? palla2 : palla
-  var distanza = bersaglio.y - racchettaDestra.y
+  // TODO(human) 2: fai puntare il computer al posto sbagliato: somma erroreComputer alla posizione della palla.
+  //   Cambia la riga qui sotto: bersaglio.y + erroreComputer - racchettaDestra.y
+  var distanza = bersaglio.y + erroreComputer - racchettaDestra.y
   if (distanza < -10) racchettaDestra.setVelocityY(-velocita)
   else if (distanza > 10) racchettaDestra.setVelocityY(velocita)
   else racchettaDestra.setVelocityY(0)
@@ -286,6 +395,10 @@ function muoviComputer() {
 function colpita(pallaColpita, racchetta) {
   var punto = (pallaColpita.y - racchetta.y) / (ALTEZZA_RACCHETTE / 2)   // da -1 (in cima) a 1 (in fondo)
   var verso = racchetta === racchettaSinistra ? 1 : -1            // 1 verso destra, -1 verso sinistra
+  // TODO(human) 1: se a colpire è la racchetta SINISTRA (la tua), tira a sorte un nuovo errore:
+  //   if (racchetta === racchettaSinistra) erroreComputer = Phaser.Math.Between(-ERRORE_COMPUTER, ERRORE_COMPUTER)
+  //   Between(a, b) dà un numero a caso tra a e b. Qui può essere negativo (mira troppo in alto) o positivo (troppo in basso).
+  if (racchetta === racchettaSinistra) erroreComputer = Phaser.Math.Between(-ERRORE_COMPUTER, ERRORE_COMPUTER)
   velocitaPalla = Math.min(velocitaPalla + ACCELERAZIONE, 1500)
   lancia(verso, punto * 45, pallaColpita)                         // al massimo 45 gradi
   suonaPingu()
@@ -311,7 +424,7 @@ function servizio(scena, verso) {
   palla.setVelocity(0, 0)
   velocitaPalla = VELOCITA_PALLA
   scena.time.delayedCall(800, function () {
-    if (stato === 'gioco') lancia(verso, Phaser.Math.Between(-30, 30))
+    if (stato === 'gioco') { lancia(verso, Phaser.Math.Between(-30, 30)); suona(SUONO_SERVIZIO) }
   })
 
   // Nuovo round: la seconda palla sparisce e il conto alla rovescia riparte da zero
@@ -321,6 +434,7 @@ function servizio(scena, verso) {
       if (stato !== 'gioco') return
       palla2.enableBody(true, LARGHEZZA / 2, ALTEZZA / 2, true, true)   // la riaccende al centro
       lancia(Phaser.Math.RND.sign(), Phaser.Math.Between(-30, 30), palla2)
+      suona(SUONO_SECONDA_PALLA)
     })
   }
 }
@@ -335,10 +449,12 @@ function controllaPunto(scena) {
   }
 }
 
-// Cambia il testo del punteggio e adatta il bordo nero alla sua nuova larghezza
+// Cambia il testo del punteggio e ridisegna il riquadro attorno, della sua nuova larghezza
 function scriviPunti(testo) {
   scrittaPunti.setText(testo)
-  corniciPunti.setSize(scrittaPunti.width + 8, scrittaPunti.height + 8)   // 4 pixel di bordo per lato
+  // lo stesso riquadro dei menu, in miniatura (scala 0.6), attorno al punteggio
+  var b = scrittaPunti.getBounds()
+  disegnaRiquadro(corniciPunti, b.x - 14, b.y - 6, b.width + 28, b.height + 12, 0.6)
 }
 
 function puntoFatto(scena, verso) {
@@ -355,8 +471,16 @@ function puntoFatto(scena, verso) {
 // ---------- GLI STATI: ogni funzione cambia stato e sistema quello che si vede ----------
 function mostraMenu() {
   stato = 'menu'
+  voceMenu = 0
+  disegnaMenu()
+  scrittaInfo.setVisible(false)
+  scrittaInfoTitolo.setVisible(false)
+  scrittaIndietro.setVisible(false)
   scrittaTitolo.setVisible(true)
   scrittaMenu.setVisible(true)
+  corniceMenu.setVisible(true)
+  mostraCampo(false)                  // nel menu il campo non si vede
+  sfondoMenu.setVisible(true)         // al suo posto, la neve con gli igloo
   scrittaFine.setVisible(false)
   scrittaPausa.setVisible(false)
   scrittaPunti.setVisible(false)
@@ -368,7 +492,421 @@ function mostraMenu() {
   racchettaDestra.setVelocityY(0)
 }
 
+// Scrive le 4 voci: quella scelta ha le freccette > <
+function disegnaMenu() {
+  scrittaMenu.setFontSize('34px').setText(VOCI_MENU.join('\n'))
+  disegnaCornice(scrittaMenu)
+  mettiPuntatori(scrittaMenu, voceMenu, VOCI_MENU[voceMenu])
+}
+
+// ---------- LA MUSICA DI SOTTOFONDO: un loop di 8 battute, suonato dal codice con Web Audio ----------
+// La musica è una lista di note: ogni battuta ha 8 "passi" (ottavi). Un punto "." è una pausa.
+// Un orologio (setInterval) controlla ogni 0,1 secondi quali note vanno suonate nei prossimi 0,3 secondi
+// e le prenota con l'orologio preciso dell'audio (ac.currentTime): così il ritmo non balla.
+var MELODIA = (
+  'E5 . G5 . A5 . G5 .   E5 . D5 . C5 . . .   ' +      // battute 1 e 2
+  'D5 . E5 . G5 . E5 .   D5 . . . . . . .   ' +        // battute 3 e 4
+  'A5 . C6 . B5 . A5 .   G5 . E5 . G5 . . .   ' +      // battute 5 e 6
+  'A5 . G5 . E5 . D5 .   C5 . . . . . . .'             // battute 7 e 8
+).split(/\s+/)
+var BASSO_RADICE = ['C3', 'C3', 'A2', 'A2', 'F2', 'F2', 'G2', 'C3']   // la nota di base di ogni battuta
+var BASSO_QUINTA = ['G3', 'G3', 'E3', 'E3', 'C3', 'C3', 'D3', 'G3']   // la nota "gemella", più su
+
+var musicaAvviata = false, musicaGain = null, musicaTempo = 0, musicaPasso = 0
+var musicaRumore = null                  // un secondo di rumore bianco: serve per i campanellini
+var musicaVolumeCorrente = -1            // l'ultimo volume impostato: si cambia solo quando serve
+
+// Una nota: un'onda con attacco veloce e coda che si spegne (come un carillon)
+function notaMusica(nota, tempo, tipo, volume, durata) {
+  var o = ac.createOscillator()
+  var g = ac.createGain()
+  o.type = tipo
+  o.frequency.setValueAtTime(frequenza(nota), tempo)
+  g.gain.setValueAtTime(0.0001, tempo)
+  g.gain.linearRampToValueAtTime(volume, tempo + 0.01)
+  g.gain.exponentialRampToValueAtTime(0.0005, tempo + durata)
+  o.connect(g)
+  g.connect(musicaGain)
+  o.start(tempo)
+  o.stop(tempo + durata + 0.05)
+}
+
+// Un campanellino da slitta: un soffio di rumore, filtrato per tenere solo gli acuti
+function campanellino(tempo) {
+  var s = ac.createBufferSource()
+  s.buffer = musicaRumore
+  var filtro = ac.createBiquadFilter()
+  filtro.type = 'highpass'
+  filtro.frequency.value = 6000
+  var g = ac.createGain()
+  g.gain.setValueAtTime(0.05, tempo)
+  g.gain.exponentialRampToValueAtTime(0.0005, tempo + 0.07)
+  s.connect(filtro)
+  filtro.connect(g)
+  g.connect(musicaGain)
+  s.start(tempo)
+  s.stop(tempo + 0.08)
+}
+
+// Suona tutto quello che c'è in un passo della musica (i = da 0 a 63)
+function passoMusica(i, tempo) {
+  var nota = MELODIA[i]
+  if (nota && nota !== '.') {
+    notaMusica(nota, tempo, 'sine', 0.11, 0.9)           // il carillon: la nota...
+    notaMusica(nota.replace(/(\d)$/, function (n) { return +n + 1 }), tempo, 'sine', 0.025, 0.3)   // ...con un tintinnio un'ottava sopra
+  }
+  var battuta = Math.floor(i / 8)
+  var passo = i % 8
+  if (passo % 2 === 0) {                                  // il basso: un colpo ogni due passi, base e quinta a turno
+    notaMusica(passo % 4 === 0 ? BASSO_RADICE[battuta] : BASSO_QUINTA[battuta], tempo, 'triangle', 0.14, 0.4)
+  }
+  if (passo % 2 === 1) campanellino(tempo)               // i campanellini sui controtempi
+}
+
+function pianificaMusica() {
+  if (musicaTempo < ac.currentTime - 0.5) musicaTempo = ac.currentTime + 0.1   // la scheda era in background: riparto da adesso
+  while (musicaTempo < ac.currentTime + 0.3) {
+    passoMusica(musicaPasso % MELODIA.length, musicaTempo)
+    musicaTempo += 60 / BPM_MUSICA / 2                    // un passo = mezzo battito
+    musicaPasso++
+  }
+}
+
+// Parte quando l'audio del browser è sbloccato (dopo il primo tasto premuto). La chiama update().
+function avviaMusica() {
+  if (musicaAvviata || !ac || ac.state !== 'running') return
+  musicaAvviata = true
+  musicaGain = ac.createGain()
+  musicaGain.gain.value = 0
+  musicaGain.connect(ac.destination)
+  musicaRumore = ac.createBuffer(1, ac.sampleRate * 0.1, ac.sampleRate)
+  var dati = musicaRumore.getChannelData(0)
+  for (var k = 0; k < dati.length; k++) dati[k] = Math.random() * 2 - 1
+  musicaTempo = ac.currentTime + 0.1
+  setInterval(function () { if (MUSICA_ATTIVA && SUONI_ATTIVI) pianificaMusica(); else musicaTempo = ac.currentTime + 0.1 }, 100)
+}
+
+// Il volume cambia con lo stato: normale nei menu, più basso mentre giochi (per sentire i suoni), quasi muto a fine partita
+function aggiornaVolumeMusica() {
+  var fattore = stato === 'gioco' ? 0.5 : (stato === 'fine' ? 0.2 : 1)
+  var volume = (MUSICA_ATTIVA && SUONI_ATTIVI) ? Math.max(0, Math.min(1, VOLUME_MUSICA)) * fattore : 0
+  if (volume === musicaVolumeCorrente) return
+  musicaVolumeCorrente = volume
+  musicaGain.gain.setTargetAtTime(volume, ac.currentTime, 0.4)   // il volume sale o scende piano, in circa un secondo
+}
+
+// ---------- IL CAMPO INNEVATO visto dall'alto: un disegno fatto una volta sola su un "canvas" ----------
+// Il canvas è un foglio su cui si disegna con comandi semplici (fillRect, gradienti, ellissi). Alla fine il foglio
+// diventa una texture, cioè un'immagine che Phaser mette dietro a racchette e palla.
+function creaCampoNeve(scena) {
+  var tex = scena.textures.createCanvas('campoNeve', LARGHEZZA, ALTEZZA)
+  var c = tex.getContext()
+  var caso = Phaser.Math.Between
+
+  // la neve di base: bianca con un'ombra azzurrina
+  c.fillStyle = '#F3F9FE'
+  c.fillRect(0, 0, LARGHEZZA, ALTEZZA)
+
+  // i cumuli: macchie morbide, alcune più scure (avvallamenti) e alcune più bianche (neve soffice)
+  for (var i = 0; i < 26; i++) {
+    var x = caso(0, LARGHEZZA), y = caso(0, ALTEZZA), r = caso(50, 140)
+    var g = c.createRadialGradient(x, y, 0, x, y, r)
+    var scuro = i % 2 === 0
+    g.addColorStop(0, scuro ? 'rgba(198,222,242,0.50)' : 'rgba(255,255,255,0.85)')
+    g.addColorStop(1, scuro ? 'rgba(198,222,242,0)' : 'rgba(255,255,255,0)')
+    c.fillStyle = g
+    c.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+
+  // la grana della neve: tanti puntini, bianchi e azzurrini
+  for (var k = 0; k < 1800; k++) {
+    c.fillStyle = k % 3 === 0 ? 'rgba(160,195,225,0.30)' : 'rgba(255,255,255,0.9)'
+    c.fillRect(caso(0, LARGHEZZA), caso(0, ALTEZZA), caso(1, 2), caso(1, 2))
+  }
+
+  // i bordi: due mucchi di neve in alto e in basso, dove la palla rimbalza
+  var alto = c.createLinearGradient(0, 0, 0, 30)
+  alto.addColorStop(0, 'rgba(170,205,232,0.95)')
+  alto.addColorStop(1, 'rgba(170,205,232,0)')
+  c.fillStyle = alto
+  c.fillRect(0, 0, LARGHEZZA, 30)
+  var basso = c.createLinearGradient(0, ALTEZZA, 0, ALTEZZA - 30)
+  basso.addColorStop(0, 'rgba(170,205,232,0.95)')
+  basso.addColorStop(1, 'rgba(170,205,232,0)')
+  c.fillStyle = basso
+  c.fillRect(0, ALTEZZA - 30, LARGHEZZA, 30)
+
+  tex.refresh()
+  return scena.add.image(LARGHEZZA / 2, ALTEZZA / 2, 'campoNeve').setVisible(false)
+}
+
+// ---------- LO SFONDO INNEVATO: colline, neve, igloo e fiocchi che cadono ----------
+// Tutto sta in un "container" (una scatola di oggetti): si mostra e si nasconde in un colpo solo.
+// Il cielo è già lo sfondo del gioco (COLORE_SFONDO), qui disegniamo solo quello che sta sopra.
+function creaSfondoNeve(scena) {
+  var g = scena.add.graphics()
+  var blu = parseInt(colore(COLORE_MENU_BORDO).slice(1), 16)
+  var ghiaccio = parseInt(colore(COLORE_MENU_GHIACCIO).slice(1), 16)
+
+  // le colline lontane (azzurrine) e la neve davanti (bianca)
+  g.fillStyle(0xD3EAFA, 1)
+  g.fillEllipse(170, 400, 560, 150)
+  g.fillEllipse(650, 410, 620, 130)
+  g.fillStyle(0xFFFFFF, 1)
+  g.fillEllipse(LARGHEZZA / 2, 480, 1000, 190)      // in cima sta a circa y = 385
+
+  // Il contorno di una mezza ellisse (la cupola dell'igloo): parte da sinistra, sale e scende a destra
+  function mezzaEllisse(cx, base, rx, ry, chiudi) {
+    g.beginPath()
+    g.moveTo(cx - rx, base)
+    for (var a = Math.PI; a <= 2 * Math.PI + 0.001; a += 0.1) g.lineTo(cx + rx * Math.cos(a), base + ry * Math.sin(a))
+    if (chiudi) g.closePath()
+  }
+
+  // Un igloo: cupola con il lato destro in ombra, mattoni, un tunnel d'ingresso e la base sfumata
+  // attorno alla base (così non sembra appoggiato, ma affondato nella neve).
+  function igloo(x, base, r) {
+    var ry = r * 0.88
+
+    g.fillStyle(0xBFD9EC, 0.55)                      // l'ombra sulla neve, spostata a destra
+    g.fillEllipse(x + r * 0.35, base + 3, r * 2.2, r * 0.5)
+
+    g.fillStyle(0xCFE3F2, 1)                         // la cupola, tutta in ombra...
+    mezzaEllisse(x, base, r, ry, true)
+    g.fillPath()
+    g.fillStyle(0xF6FBFF, 1)                         // ...e sopra la parte illuminata, un po' più stretta: resta una mezzaluna in ombra a destra
+    mezzaEllisse(x - r * 0.1, base, r * 0.9, ry * 0.96, true)
+    g.fillPath()
+
+    g.lineStyle(2, ghiaccio, 1)                      // i mattoni: righe orizzontali e tagli verticali sfalsati
+    for (var riga = 1; riga <= 3; riga++) {
+      var h = ry * riga / 4
+      var meta = r * Math.sqrt(1 - (h / ry) * (h / ry))
+      g.lineBetween(x - meta, base - h, x + meta, base - h)
+      var passo = meta / 2
+      for (var k = (riga % 2) * 0.5 - 1; k <= 1; k += 1) {
+        var vx = x + k * passo * 1.1 + passo * 0.55
+        if (Math.abs(vx - x) < meta - 3) g.lineBetween(vx, base - h, vx, base - h + ry / 4)
+      }
+    }
+
+    g.lineStyle(3, blu, 1)                           // il contorno della cupola (senza la linea di base)
+    mezzaEllisse(x, base, r, ry, false)
+    g.strokePath()
+
+    dissolvenza(x, base, r, ry, ry * 0.32)               // prima la base della cupola (poi il tunnel, che resta intero)
+
+    var t = r * 0.46, th = r * 0.64   // t = metà larghezza del tunnel, th = la sua altezza (più alta che larga)                                 // il tunnel d'ingresso, davanti alla cupola
+    g.fillStyle(0xE6F3FB, 1)
+    mezzaEllisse(x, base + 2, t, th, true)
+    g.fillPath()
+    g.lineStyle(2.5, blu, 1)
+    mezzaEllisse(x, base + 2, t, th, false)
+    g.strokePath()
+
+    // La base che si scioglie nella neve: tante fasce orizzontali bianche sempre più opache verso il basso,
+    // larghe quanto la cupola a quell'altezza. Il contorno scuro svanisce piano e l'igloo sembra affondato, non appoggiato.
+    dissolvenza(x, base + 2, t, th, th * 0.18)      // anche il tunnel (poco, per non cancellare la porta)
+    g.fillStyle(blu, 1)                              // la porta: un arco scuro, disegnata dopo la sfumatura
+    mezzaEllisse(x, base + 2, t * 0.58, th * 0.72, true)
+    g.fillPath()
+  }
+
+  function dissolvenza(cx, base, rx, ry, altezza) {
+    var fasce = 10
+    for (var j = 0; j < fasce; j++) {
+      var y0 = base - altezza + j * altezza / fasce
+      var h = Math.min(base - y0, ry * 0.999)           // altezza dal suolo a metà fascia: serve per la larghezza della cupola
+      var mezza = rx * Math.sqrt(1 - (h / ry) * (h / ry)) + 3
+      g.fillStyle(0xFFFFFF, (j + 1) / fasce * 0.95)
+      g.fillRect(cx - mezza, y0, mezza * 2, altezza / fasce + 0.6)
+    }
+    g.fillStyle(0xFFFFFF, 1)                              // l'ultimo pezzetto, sotto la base, tutto bianco
+    g.fillRect(cx - rx - 3, base, rx * 2 + 6, 3)
+  }
+  igloo(95, 410, 64)
+  igloo(705, 414, 52)
+  igloo(618, 400, 28)
+
+  var contenitore = scena.add.container(0, 0, [g])
+
+  // I fiocchi di neve: cerchietti bianchi con il bordo azzurro che cadono per sempre (un tween è un
+  // movimento automatico: qui da y = -10 a sotto lo schermo, e ricomincia). Partono in momenti diversi.
+  for (var i = 0; i < 40; i++) {
+    var x = Phaser.Math.Between(0, LARGHEZZA)
+    var fiocco = scena.add.circle(x, -10, Phaser.Math.FloatBetween(1.5, 3.5), 0xFFFFFF).setStrokeStyle(1, 0xA9D6F5)
+    contenitore.add(fiocco)
+    scena.tweens.add({ targets: fiocco, y: { from: -10, to: ALTEZZA + 10 }, duration: Phaser.Math.Between(4500, 9000), delay: Phaser.Math.Between(0, 6000), repeat: -1 })
+    scena.tweens.add({ targets: fiocco, x: x + Phaser.Math.Between(-30, 30), duration: Phaser.Math.Between(1500, 3000), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
+  }
+  return contenitore
+}
+
+// Mette le due facce di Pingu ai lati di una riga della scritta.
+// rigaIndice: quale riga è (0 = la prima). rigaTesto: il suo testo, per misurarne la larghezza.
+function mettiPuntatori(scritta, rigaIndice, rigaTesto) {
+  var b = scritta.getBounds()
+  var altezzaRiga = (b.height - 8) / scritta.text.split('\n').length   // 8 = il padding sopra e sotto
+  var y = b.top + 4 + (rigaIndice + 0.5) * altezzaRiga
+  var mezza = scritta.context.measureText(rigaTesto).width / 2          // metà della larghezza della riga
+  puntatori[0].setPosition(LARGHEZZA / 2 - mezza - 34, y).setVisible(true)
+  puntatori[1].setPosition(LARGHEZZA / 2 + mezza + 34, y).setVisible(true)
+}
+
+function nascondiPuntatori() {
+  puntatori.forEach(function (p) { p.setVisible(false) })
+}
+
+// Il menu "Gioca": due voci, 1vsCPU (giochi tu a sinistra contro il computer) e 1vs1 (due giocatori)
+function disegnaMenuModalita() {
+  scrittaMenu.setFontSize('34px').setText(VOCI_MODALITA.join('\n'))
+  disegnaCornice(scrittaMenu)
+  mettiPuntatori(scrittaMenu, voceModalita, VOCI_MODALITA[voceModalita])
+}
+
+// Il riquadro: un rettangolo con gli angoli tondi, un bordo e una seconda linea colorata dentro.
+// Si adatta alla scritta (con una larghezza minima, così non balla quando cambia la voce scelta).
+// Tema pinguino: bordo blu notte, linea azzurro ghiaccio e quattro "palline di neve" negli angoli.
+// Si disegna attorno alla scritta che gli passi (menu, pausa o pagina di testo).
+// extraSopra (facoltativo): quanto spazio in più lasciare sopra la scritta, per un titolo.
+function disegnaCornice(scritta, extraSopra) {
+  extraSopra = extraSopra || 0
+  var b = scritta.getBounds()
+  var w = Math.max(360, b.width + 60)
+  var h = b.height + 40 + extraSopra
+  var x = LARGHEZZA / 2 - w / 2
+  var y = b.top - 20 - extraSopra
+  disegnaRiquadro(corniceMenu, x, y, w, h, 1)
+}
+
+// Il disegno vero e proprio del riquadro, in un Graphics qualsiasi (g) e in un rettangolo x, y, w, h.
+// scala: 1 = misura dei menu, un numero più piccolo = riquadro in miniatura (bordo, angoli e palline si rimpiccioliscono).
+function disegnaRiquadro(g, x, y, w, h, scala) {
+  var s = scala
+  var bordo = parseInt(colore(COLORE_MENU_BORDO).slice(1), 16)   // "#1B3A57" diventa un numero
+  var ghiaccio = parseInt(colore(COLORE_MENU_GHIACCIO).slice(1), 16)
+  g.clear()
+  g.fillStyle(parseInt(colore(COLORE_SFONDO).slice(1), 16), 1)
+  g.fillRoundedRect(x, y, w, h, 20 * s)
+  g.lineStyle(6 * s, bordo, 1)
+  g.strokeRoundedRect(x, y, w, h, 20 * s)
+  g.lineStyle(3 * s, ghiaccio, 1)
+  g.strokeRoundedRect(x + 9 * s, y + 9 * s, w - 18 * s, h - 18 * s, 14 * s)
+  // le palline di neve negli angoli: bianche con il bordo blu
+  var d = 18 * s
+  var angoli = [[x + d, y + d], [x + w - d, y + d], [x + d, y + h - d], [x + w - d, y + h - d]]
+  g.fillStyle(0xFFFFFF, 1)
+  g.lineStyle(2 * s, bordo, 1)
+  angoli.forEach(function (a) { g.fillCircle(a[0], a[1], 6 * s); g.strokeCircle(a[0], a[1], 6 * s) })
+}
+
+// INVIO su una voce del menu principale
+function scegliVoce() {
+  var voce = VOCI_MENU[voceMenu]
+  suona(voce === 'Esci' ? SUONO_ESCI : SUONO_MENU_CONFERMA)
+  if (voce === 'Gioca') {
+    stato = 'modalita'
+    voceModalita = 0
+    disegnaMenuModalita()
+    scrittaIndietro.setText('Backspace: Indietro').setVisible(true)
+  } else if (voce === 'Regole') {
+    mostraInfo('REGOLE', testoRegole(), 'menu')
+  } else if (voce === 'Comandi') {
+    mostraInfo('COMANDI', testoComandi(), 'menu')
+  } else if (voce === 'Esci') {
+    // "esci" = si torna al sito da cui parte il gioco. Aspetto mezzo secondo, così il suono finisce prima di cambiare pagina
+    setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
+  }
+}
+
+// I testi delle pagine Regole e Comandi: li usano sia il menu principale sia quello di pausa
+function testoRegole() {
+  return '•  Se la palla supera una racchetta, punto all\'avversario\n' +
+         '•  Vince chi arriva a ' + PUNTI_PER_VINCERE + ' punti\n' +
+         '•  A ogni colpo la palla diventa più veloce\n' +
+         '•  Colpisci vicino al bordo per un tiro più storto\n' +
+         '•  Dopo ' + SECONDI_SECONDA_PALLA + ' secondi arriva una seconda palla'
+}
+function testoComandi() {
+  return '•  Giocatore 1, Pingu (a sinistra): W / S\n' +
+         '•  Giocatore 2, Pinga (a destra): frecce su / giù\n' +
+         '•  Contro il computer, Pinga è lui: Pingu usa W / S o le frecce\n' +
+         '•  P: pausa\n' +
+         '•  T: mostra la fisica'
+}
+
+// Una pagina di testo al posto del menu. tornaA dice dove si torna con BACKSPACE: 'menu' o 'pausa'
+// titolo: la scritta grande in alto. corpo: l'elenco. allineamento: 'left' (default) o 'center'.
+function mostraInfo(titolo, corpo, tornaA, allineamento) {
+  stato = 'info'
+  infoTornaA = tornaA
+  scrittaTitolo.setVisible(false)
+  scrittaMenu.setVisible(false)
+  scrittaPausa.setVisible(false)
+  scrittaInfo.setAlign(allineamento || 'left').setText(corpo).setVisible(true)
+
+  // Titolo + corpo formano un blocco, che centro nello schermo: il corpo sta sotto, in una zona di 56 pixel c'è il titolo
+  var zonaTitolo = 56
+  var abbassa = tornaA === 'pausa' ? 35 : 0        // dalla pausa le pagine stanno più in basso, come il menu di pausa (sotto il tabellone)
+  scrittaInfo.setY(ALTEZZA / 2 + zonaTitolo / 2 + abbassa)
+  var b = scrittaInfo.getBounds()
+  scrittaInfoTitolo.setText(titolo).setPosition(LARGHEZZA / 2, b.top - zonaTitolo / 2).setVisible(true)
+
+  disegnaCornice(scrittaInfo, zonaTitolo)          // il riquadro parte più in alto, per contenere anche il titolo
+  corniceMenu.setVisible(true)
+  mettiPuntatori(scrittaInfoTitolo, 0, titolo)     // Pingu e Pinga ai lati del titolo
+  scrittaIndietro.setText('Backspace: Indietro').setVisible(true)
+}
+
+function tornaDallInfo() {
+  suona(SUONO_INDIETRO)
+  if (infoTornaA === 'pausa') {
+    stato = 'pausa'
+    scrittaInfo.setVisible(false)
+    scrittaInfoTitolo.setVisible(false)
+    scrittaIndietro.setVisible(false)
+    scrittaPausa.setVisible(true)
+    disegnaMenuPausa()        // ridisegna riquadro e Pingu attorno al menu di pausa
+    dimenticaTasti()          // BACKSPACE è già stato usato: se no la pausa lo rivede e riprende la partita
+  } else {
+    mostraMenu()
+  }
+}
+
+// Il menu di pausa, come quello principale: la voce scelta ha > <
+function disegnaMenuPausa() {
+  scrittaPausa.setText('PAUSA\n\n' + VOCI_PAUSA.join('\n'))
+  disegnaCornice(scrittaPausa)
+  mettiPuntatori(scrittaPausa, 2 + voceMenuPausa, VOCI_PAUSA[voceMenuPausa])   // 2 = le righe "PAUSA" e quella vuota
+}
+
+// INVIO su una voce del menu di pausa
+function scegliVocePausa(scena) {
+  var voce = VOCI_PAUSA[voceMenuPausa]
+  suona(voce === 'Riprendi' ? SUONO_RIPRENDI : SUONO_MENU_CONFERMA)
+  if (voce === 'Riprendi') {
+    riprendi(scena)
+  } else if (voce === 'Regole') {
+    mostraInfo('REGOLE', testoRegole(), 'pausa')
+  } else if (voce === 'Comandi') {
+    mostraInfo('COMANDI', testoComandi(), 'pausa')
+  } else if (voce === 'Menu principale') {
+    riprendi(scena)           // prima si sblocca la fisica, poi si torna al menu
+    mostraMenu()
+  }
+}
+
+// Mostra o nasconde il campo: la rete e le due racchette
+function mostraCampo(visibile) {
+  campoNeve.setVisible(visibile)
+  rete.forEach(function (trattino) { trattino.setVisible(visibile) })
+  racchettaSinistra.setVisible(visibile)
+  racchettaDestra.setVisible(visibile)
+}
+
 function iniziaPartita(scena, computer) {
+  suona(SUONO_INIZIO)
+  scrittaFine.setVisible(false)
   stato = 'gioco'
   contro_computer = computer
   puntiSinistra = 0
@@ -378,6 +916,11 @@ function iniziaPartita(scena, computer) {
   corniciPunti.setVisible(true)
   scrittaTitolo.setVisible(false)
   scrittaMenu.setVisible(false)
+  corniceMenu.setVisible(false)
+  scrittaIndietro.setVisible(false)
+  nascondiPuntatori()
+  sfondoMenu.setVisible(false)
+  mostraCampo(true)
   palla.setVisible(true)
   servizio(scena, Phaser.Math.RND.sign())
 }
@@ -385,10 +928,14 @@ function iniziaPartita(scena, computer) {
 // La pausa: si ferma la fisica (palla e racchette restano dove sono, con la loro velocità)
 // e anche l'orologio della scena, così il conto alla rovescia del servizio non scade mentre aspetti.
 function mettiInPausa(scena) {
+  suona(SUONO_PAUSA)
   stato = 'pausa'
   scena.physics.world.pause()
   scena.time.paused = true
+  voceMenuPausa = 0
+  disegnaMenuPausa()
   scrittaPausa.setVisible(true)
+  corniceMenu.setVisible(true)
 }
 
 function riprendi(scena) {
@@ -396,6 +943,8 @@ function riprendi(scena) {
   scena.physics.world.resume()
   scena.time.paused = false
   scrittaPausa.setVisible(false)
+  corniceMenu.setVisible(false)
+  nascondiPuntatori()
 }
 
 function finePartita() {
@@ -405,9 +954,33 @@ function finePartita() {
   fermaPalla2()
   racchettaSinistra.setVelocityY(0)
   racchettaDestra.setVelocityY(0)
-  var vincitore = puntiSinistra > puntiDestra ? 'VINCE KYRUS' : (contro_computer ? 'VINCE LA CPU' : 'VINCE MAVY')
-  scrittaFine.setText(vincitore + '\n\nPremi invio per tornare al menu').setVisible(true)
+  var vincitore = puntiSinistra > puntiDestra ? 'Vince Pingu!' : 'Vince Pinga!'   // Pingu = giocatore 1 (sinistra), Pinga = giocatore 2 (destra o computer)
+  titoloFine = vincitore
+  voceFine = 0
+  fineDa = Date.now()                  // quando è finita: per ignorare per un attimo i tasti ancora premuti dal gioco
+  disegnaMenuFine()
+  scrittaFine.setVisible(true)
+  corniceMenu.setVisible(true)
   suonaVittoria()
+}
+
+// Il menu di fine partita, come quello di pausa: il titolo (chi ha vinto), una riga vuota e le voci
+function disegnaMenuFine() {
+  scrittaFine.setText(titoloFine + '\n\n' + VOCI_FINE.join('\n'))
+  disegnaCornice(scrittaFine)
+  mettiPuntatori(scrittaFine, 2 + voceFine, VOCI_FINE[voceFine])   // 2 = la riga del titolo e quella vuota
+}
+
+// INVIO su una voce del menu di fine partita
+function scegliVoceFine(scena) {
+  var voce = VOCI_FINE[voceFine]
+  scrittaFine.setVisible(false)
+  if (voce === 'Rivincita') {
+    iniziaPartita(scena, contro_computer)   // stessa modalità di prima, punteggio a zero
+  } else {
+    suona(SUONO_MENU_CONFERMA)
+    mostraMenu()
+  }
 }
 
 
@@ -420,7 +993,7 @@ function avviaGioco() {
     backgroundColor: colore(COLORE_SFONDO),
     pixelArt: true,                        // i pixel restano quadrati
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },   // riempie la finestra
-    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: MOSTRA_FISICA } },
+    physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: true } },
     audio: { noAudio: true },              // i suoni li fa la sezione 3
     banner: false,
     scene: { preload: preload, create: create, update: update },   // le nostre tre funzioni
