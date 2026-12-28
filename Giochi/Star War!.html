@@ -34,7 +34,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spacewar!</title>
+<title>Star War!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&display=swap" rel="stylesheet">
@@ -120,7 +120,7 @@ function print(text, x = 0, y = 0, c = 15, fixed = false, scale = 1, small = fal
 const CODE = {}
 for (let i = 0; i < 26; i++) CODE['Key' + String.fromCharCode(65 + i)] = i + 1
 for (let i = 0; i < 10; i++) { CODE['Digit' + i] = 27 + i; CODE['Numpad' + i] = 27 + i }
-Object.assign(CODE, { Space: 48, Enter: 50, NumpadEnter: 50, ArrowUp: 58, ArrowDown: 59, ArrowLeft: 60, ArrowRight: 61 })
+Object.assign(CODE, { Space: 48, Backspace: 51, Enter: 50, NumpadEnter: 50, ArrowUp: 58, ArrowDown: 59, ArrowLeft: 60, ArrowRight: 61 })
 const held = new Set(), fresh = new Set()
 function key(k) { return held.has(k) }
 function keyp(k) { return fresh.has(k) }
@@ -169,8 +169,8 @@ function sfx(id, note = 'C-4', frames = 10, ch = 0, vol = 15) {
 
 var SCREEN_WIDTH = 240          // lo schermo è largo 240 pixel...
 var SCREEN_HEIGHT = 136         // ...e alto 136
-var THRUST = 0.25              // MODIFICA: quanta velocità aggiunge il motore a ogni fotogramma
-var REVERSE_THRUST = 0.25       // MODIFICA: la retromarcia, forte come il motore
+var THRUST = 0.12              // MODIFICA: quanta velocità aggiunge il motore a ogni fotogramma
+var REVERSE_THRUST = 0.12       // MODIFICA: la retromarcia, forte come il motore
 var MAX_SPEED = 2               // MODIFICA: la velocità massima di una nave
 var FRICTION = 0.985            // MODIFICA: a ogni fotogramma la velocità resta il 98,5%: la nave rallenta da sola
 var TURN_SPEED = 0.10           // MODIFICA: quanto gira la nave a ogni fotogramma (in radianti)
@@ -219,11 +219,15 @@ var bullets = []                // tutti i colpi in volo
 var particles = []              // tutti i pezzetti delle esplosioni
 var winner = null               // la nave che ha vinto, quando c'è
 var gameState = 'menu'          // la macchina a stati: 'menu', poi 'play' durante la partita, 'pause' se la fermi, poi 'win'
-var PAUSE_OPTIONS = ['RIPRENDI', 'RICOMINCIA', 'MENU PRINCIPALE']   // le voci del menu pausa
+var PAUSE_OPTIONS = ['RIPRENDI', 'RICOMINCIA', 'REGOLE', 'COMANDI', 'MENU PRINCIPALE']   // le voci del menu pausa
 var pauseChoice = 0             // quale voce è selezionata (0 = la prima)
-var MAIN_OPTIONS = ['GIOCA', 'COME SI GIOCA']          // le voci del menu principale
-var PLAY_OPTIONS = ['1 VS 1', '1 VS CPU', 'INDIETRO']  // le voci del sottomenu GIOCA
-var menuScreen = 'main'         // quale schermata del menu: 'main' (principale), 'play' (sottomenu GIOCA), 'howto' (come si gioca)
+var END_OPTIONS = ['RIVINCITA', 'MENU PRINCIPALE']   // le voci del menu di fine partita
+var endChoice = 0               // quale voce è selezionata (0 = la prima)
+var pauseScreen = 'main'        // quale schermata della pausa: 'main' (le voci), 'rules' (regole) o 'controls' (comandi)
+var MAIN_OPTIONS = ['GIOCA', 'REGOLE', 'COMANDI', 'ESCI']   // le voci del menu principale
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta ESCI: la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
+var PLAY_OPTIONS = ['1 VS CPU', '1 VS 1', 'INDIETRO']  // le voci del sottomenu GIOCA
+var menuScreen = 'main'         // quale schermata del menu: 'main' (principale), 'play' (sottomenu GIOCA), 'rules' (regole), 'controls' (comandi), 'exit' (si sta uscendo)
 var menuChoice = 0              // quale voce è selezionata nel menu
 
 function enemyOf(ship) {
@@ -293,7 +297,9 @@ function onHit(ship, shooter) {
     shooter.score++
     if (shooter.score >= POINTS_TO_WIN) {
       winner = shooter
+      endChoice = 0
       gameState = 'win'
+      if (blueShip.isAI && winner === blueShip) soundDefeat(); else soundVictory()   // contro il computer, se vince lui è una sconfitta
     }
   }
 }
@@ -358,12 +364,14 @@ function fire(ship) {
 // ============================================================
 
 function keyboardControls(ship) {
+  // Contro il computer l'X-Wing si guida anche con le frecce e M (i tasti dell'Impero, che qui non servono)
+  var extra = (ship === redShip && blueShip.isAI) ? blueShip.keys : null
   return {
-    turnLeft: key(ship.keys.left),
-    turnRight: key(ship.keys.right),
-    thrust: key(ship.keys.thrust),
-    reverse: key(ship.keys.reverse),
-    fire: key(ship.keys.fire) && ship.reloadTimer <= 0,   // tenendo premuto si spara a raffica, con una pausa
+    turnLeft: key(ship.keys.left) || (extra && key(extra.left)),
+    turnRight: key(ship.keys.right) || (extra && key(extra.right)),
+    thrust: key(ship.keys.thrust) || (extra && key(extra.thrust)),
+    reverse: key(ship.keys.reverse) || (extra && key(extra.reverse)),
+    fire: (key(ship.keys.fire) || (extra && key(extra.fire))) && ship.reloadTimer <= 0,   // tenendo premuto si spara a raffica, con una pausa
   }
 }
 
@@ -729,6 +737,7 @@ function checkSecretCode() {
 function startGame(againstComputer) {
   blueShip.isAI = againstComputer
   redShip.name = 'RESISTENZA'; blueShip.name = 'IMPERO'     // i nomi tornano quelli normali a ogni nuova partita
+  soundStart()
   typedDigits = ''
   musicStep = 0; musicTimer = 0                              // la musica riparte dall'inizio
   redShip.score = 0; blueShip.score = 0
@@ -757,9 +766,9 @@ function drawMenu() {
   for (var i = 0; i < 40; i++) pix((i * 97) % SCREEN_WIDTH, (i * 61) % SCREEN_HEIGHT, starColor(i))
   drawPlanets()                                                                      // i pianeti dello sfondo
   drawBigStars()                                                                     // alcune stelle più grandi
-  if (menuScreen === 'howto') {                                                      // la schermata "come si gioca" non ha il logo
+  if (menuScreen === 'rules' || menuScreen === 'controls') {                         // le pagine Regole e Comandi non hanno il logo
     drawVeil()
-    drawHowTo()
+    if (menuScreen === 'rules') drawRules(); else drawControls()
     return
   }
   // Per centrare il titolo misuro dove inizia e dove finisce la parte scritta (ogni carattere è largo 4 pixel)
@@ -770,25 +779,33 @@ function drawMenu() {
   }
   var titleX = (SCREEN_WIDTH - (lastColumn - firstColumn) * 4) / 2 - firstColumn * 4             // il titolo: font piccolo a passo fisso
   for (var row = 0; row < TITLE_ART.length; row++) print(TITLE_ART[row], titleX, 15 + row * 6, '#ffe81f', true, 1, true)
-  drawOptions(menuScreen === 'main' ? MAIN_OPTIONS : PLAY_OPTIONS, menuChoice, 76)   // le voci: quelle del menu principale o del sottomenu
-  printCentered('su/giu + INVIO', 123, '#8d97a8', true)
+  drawOptions(menuScreen === 'play' ? PLAY_OPTIONS : MAIN_OPTIONS, menuChoice, 74)   // le voci: quelle del menu principale o del sottomenu
 }
 
 // Scrive una lista di voci una sotto l'altra. La voce scelta è verde (come la spada laser di Luke) e ha le frecce ai lati.
-function drawOptions(options, choice, firstY) {
+function drawOptions(options, choice, firstY) {   // le voci stanno a 11 pixel una dall'altra: in 4 entrano sopra la scritta in basso
   for (var i = 0; i < options.length; i++) {
     var selected = i === choice
     var text = selected ? '> ' + options[i] + ' <' : options[i]
-    printCentered(text, firstY + i * 13, selected ? '#3dff5a' : '#c8ccd4')
+    printCentered(text, firstY + i * 11, selected ? '#3dff5a' : '#c8ccd4')
   }
 }
 
 // Sposta la voce scelta con le frecce su e giù. Dall'ultima si torna alla prima e viceversa.
 function menuMove(choice, count) {
-  if (keyp(58)) return (choice + count - 1) % count        // freccia su
-  if (keyp(59)) return (choice + 1) % count                // freccia giù
+  if (keyp(58)) { soundMove(); return (choice + count - 1) % count }   // freccia su
+  if (keyp(59)) { soundMove(); return (choice + 1) % count }           // freccia giù
   return choice
 }
+
+// I suoni dei menu: sfx(tipo, nota, durata in fotogrammi, canale, volume). Tipo 3 = suono "quadro".
+function soundMove() { sfx(3, 'C-6', 3, 0, 6) }                                            // ti sposti tra le voci: un "tic" acuto
+function soundConfirm() { sfx(3, 'C-5', 5, 0, 8); sfx(3, 'G-5', 9, 1, 8) }                 // conferma: due note che salgono
+function soundExit() { sfx(3, 'G-5', 6, 0, 8); sfx(3, 'E-5', 6, 1, 8); sfx(3, 'C-5', 6, 2, 8); sfx(2, 'G-3', 20, 3, 8) }   // esci: quattro note che scendono
+function soundStart() { sfx(3, 'C-5', 6, 0, 8); sfx(3, 'E-5', 10, 1, 8); sfx(0, 'C-7', 18, 2, 8) }                     // inizio partita: due note e un "pew" che parte
+function soundVictory() { sfx(3, 'C-5', 8, 0, 9); sfx(3, 'E-5', 8, 1, 9); sfx(3, 'G-5', 8, 2, 9); sfx(3, 'C-6', 24, 3, 9) }   // vittoria: arpeggio che sale
+function soundDefeat() { sfx(2, 'E-4', 14, 0, 10); sfx(2, 'D#4', 14, 1, 10); sfx(2, 'D-4', 14, 2, 10); sfx(2, 'C-4', 30, 3, 10) } // sconfitta: note basse che scendono
+function soundBack() { sfx(3, 'G-5', 5, 0, 8); sfx(3, 'C-5', 9, 1, 8) }                    // indietro: due note che scendono
 
 // Il nome di un tasto, partendo dal suo codice (la tabella è alla riga 188 di questo file)
 function keyName(code) {
@@ -803,23 +820,56 @@ function keysText(keys) {
   return keyName(keys.left) + '/' + keyName(keys.right) + ' gira    ' + keyName(keys.thrust) + ' motore    ' + keyName(keys.reverse) + ' freno    ' + keyName(keys.fire) + ' spara'
 }
 
-// La schermata "come si gioca"
-function drawHowTo() {
-  // Le righe hanno distanze regolari e ognuna è centrata sulla sua larghezza vera.
-  // Le frasi lunghe vanno spezzate in due righe: più larghe di 240 pixel uscirebbero dallo schermo.
-  printCentered('COME SI GIOCA', 10, '#ffe81f')
-  printCentered("Colpisci l'avversario per fare un punto.", 28, '#c8ccd4', true)
-  printCentered('Il primo che arriva a ' + POINTS_TO_WIN + ' punti vince.', 38, '#c8ccd4', true)
-  printCentered('Attenzione alla Morte Nera:', 48, '#c8ccd4', true)
-  printCentered('ti risucchia con il raggio traente!', 58, '#c8ccd4', true)
-  printCentered('X-WING', 76, redShip.color)
-  printCentered(keysText(redShip.keys), 87, '#c8ccd4', true)
-  printCentered('CACCIA TIE', 102, blueShip.color)
-  printCentered(keysText(blueShip.keys), 113, '#c8ccd4', true)
-  // In basso: la pausa a sinistra, "indietro" a destra
-  drawText('P = pausa durante la partita', 4, 126, '#8d97a8', true)
-  var backText = 'INVIO = indietro'
+// La riga in basso a destra, uguale per le pagine Regole e Comandi
+function drawBackHint() {
+  var backText = 'Backspace: indietro'
   drawText(backText, SCREEN_WIDTH - 4 - textWidth(backText, true), 126, '#3dff5a', true)       // a destra: parte tanto più a sinistra quanto è lungo il testo
+}
+
+// Scrive un elenco puntato: ogni voce ha il suo puntino. Una voce che inizia con uno spazio è la continuazione della riga sopra (niente puntino).
+function drawBullets(items, x, firstY, step) {
+  for (var i = 0; i < items.length; i++) {
+    var continues = items[i].charAt(0) === ' '
+    if (!continues) drawText('•', x, firstY + i * step, '#ffe81f', true)
+    drawText(items[i].trim(), x + 8, firstY + i * step, '#c8ccd4', true)
+  }
+}
+
+// Le voci dei comandi di una nave, prese dai suoi tasti (se li cambi in alto, cambiano anche qui)
+function controlsList(keys) {
+  return [
+    keyName(keys.left) + '/' + keyName(keys.right) + ': gira',
+    keyName(keys.thrust) + ': motore',
+    keyName(keys.reverse) + ': freno',
+    keyName(keys.fire) + ': spara'
+  ]
+}
+
+// La schermata "regole"
+// Le frasi lunghe vanno spezzate in due righe: più larghe di 240 pixel uscirebbero dallo schermo.
+function drawRules() {
+  printCentered('REGOLE', 10, '#ffe81f')
+  drawBullets([
+    "Colpisci l'avversario per fare un punto.",
+    'Il primo che arriva a ' + POINTS_TO_WIN + ' punti vince.',
+    'Attenzione: la Morte Nera ti risucchia!',
+    'Se ti risucchia, il punto va al tuo avversario.'
+  ], 16, 34, 16)
+  drawBackHint()
+}
+
+// La schermata "comandi": due colonne, una per nave
+function drawControls() {
+  printCentered('COMANDI', 10, '#ffe81f')
+  drawText('X-WING', 16, 28, redShip.color)
+  drawBullets(controlsList(redShip.keys), 16, 42, 11)
+  drawText('CACCIA TIE', 126, 28, blueShip.color)
+  drawBullets(controlsList(blueShip.keys), 126, 42, 11)
+  drawBullets([
+    'P: pausa durante la partita',
+    'Contro la CPU puoi usare anche frecce e M'
+  ], 16, 94, 11)
+  drawBackHint()
 }
 
 // Torna al menu principale (dalla pausa o dalla schermata della vittoria)
@@ -831,19 +881,29 @@ function goToMenu() {
 
 // Cosa succede nel menu: le frecce scelgono la voce, INVIO la conferma
 function updateMenu() {
-  if (menuScreen === 'howto') {
-    if (keyp(50)) menuScreen = 'main'                       // INVIO: indietro (resta scelta "COME SI GIOCA")
+  if (menuScreen === 'exit') return                         // si sta già uscendo: non fare altro
+  if (menuScreen === 'rules' || menuScreen === 'controls') {
+    if (keyp(51) || keyp(50)) { menuScreen = 'main'; soundBack() }   // Backspace (o INVIO): indietro (resta scelta la voce di prima)
     return
   }
+  if (menuScreen === 'play' && keyp(51)) { menuScreen = 'main'; menuChoice = 0; soundBack(); return }   // Backspace: indietro (si riparte da GIOCA)
   var options = menuScreen === 'main' ? MAIN_OPTIONS : PLAY_OPTIONS
   menuChoice = menuMove(menuChoice, options.length)
   if (!keyp(50)) return                                     // se non hai premuto INVIO, non c'è altro da fare
+  var goesBack = menuScreen === 'play' && menuChoice === 2   // la voce INDIETRO ha il suo suono
+  var exits = menuScreen === 'main' && menuChoice === 3        // la voce ESCI ha il suo suono
+  if (goesBack) soundBack(); else if (exits) soundExit(); else soundConfirm()
   if (menuScreen === 'main') {
     if (menuChoice === 0) { menuScreen = 'play'; menuChoice = 0 }   // GIOCA: si apre il sottomenu
-    else menuScreen = 'howto'                                        // COME SI GIOCA
+    else if (menuChoice === 1) menuScreen = 'rules'                  // REGOLE
+    else if (menuChoice === 2) menuScreen = 'controls'               // COMANDI
+    else {                                                           // ESCI: si torna al sito hub (dopo mezzo secondo)
+      menuScreen = 'exit'
+      setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
+    }
   } else {
-    if (menuChoice === 0) startGame(false)                  // 1 VS 1
-    else if (menuChoice === 1) startGame(true)              // 1 VS CPU
+    if (menuChoice === 0) startGame(true)                   // 1 VS CPU
+    else if (menuChoice === 1) startGame(false)             // 1 VS 1
     else { menuScreen = 'main'; menuChoice = 0 }            // INDIETRO
   }
 }
@@ -858,9 +918,10 @@ function drawVeil() {
 function drawPause() {
   drawScene()
   drawVeil()
+  if (pauseScreen === 'rules') { drawRules(); return }              // le stesse pagine del menu principale
+  if (pauseScreen === 'controls') { drawControls(); return }
   printCentered('PAUSA', 30, '#ffe81f')
   drawOptions(PAUSE_OPTIONS, pauseChoice, 52)
-  printCentered('su/giu + INVIO      P = riprendi', 116, '#8d97a8', true)
 }
 
 // TIC() è il GAME LOOP: TIC-80 la chiama 60 volte al secondo.
@@ -869,26 +930,43 @@ function TIC() {
   if (gameState === 'menu') {
     drawMenu()
     updateMenu()
+    updateMusic()                                                  // la musica suona anche nel menu
     return
   }
   if (gameState === 'win') {
     updateParticles()
+    updateMusic()                                                  // e anche nel menu di fine partita
     drawScene()
     drawVeil()                                                     // lo stesso velo scuro del menu pausa
-    printCentered((winner.name === 'RESISTENZA' ? 'VINCE LA ' : winner.name === 'IMPERO' ? 'VINCE L\'' : 'VINCE ') + winner.name + '!', 56, winner.color)
-    printCentered('Premi INVIO per tornare al menu', 70, 13)
-    if (keyp(50)) goToMenu()
+    var endTitle = (winner.name === 'RESISTENZA' ? 'VINCE LA ' : winner.name === 'IMPERO' ? 'VINCE L\'' : 'VINCE ') + winner.name + '!'
+    printCentered(endTitle, 30, winner.color)
+    drawOptions(END_OPTIONS, endChoice, 58)
+    endChoice = menuMove(endChoice, END_OPTIONS.length)           // frecce su e giù
+    if (keyp(51)) { soundBack(); goToMenu(); return }             // Backspace (non scritto sullo schermo): torna al menu principale
+    if (keyp(50)) {                                               // INVIO: conferma la voce scelta
+      soundConfirm()
+      if (endChoice === 0) startGame(blueShip.isAI)               // rivincita contro lo stesso avversario
+      else goToMenu()
+    }
     return
   }
   if (gameState === 'pause') {
     drawPause()
+    if (pauseScreen !== 'main') {                                                            // si sta guardando Regole o Comandi
+      if (keyp(51) || keyp(50)) { pauseScreen = 'main'; soundBack() }                                         // Backspace o INVIO: indietro alla pausa
+      return
+    }
     checkSecretCode()                                                                        // il codice si digita solo qui, in pausa
     if (keyp(16)) gameState = 'play'                                                         // P: riprendi
+    if (keyp(51)) { gameState = 'play'; soundBack() }                                    // Backspace: indietro, si torna alla partita
     pauseChoice = menuMove(pauseChoice, PAUSE_OPTIONS.length)                                // frecce su e giù
     if (keyp(50)) {                                                                          // INVIO: conferma la voce scelta
+      soundConfirm()
       if (pauseChoice === 0) gameState = 'play'
       if (pauseChoice === 1) startGame(blueShip.isAI)                                        // ricomincia contro lo stesso avversario
-      if (pauseChoice === 2) goToMenu()
+      if (pauseChoice === 2) { pauseScreen = 'rules'; return }                               // REGOLE (la voce resta scelta)
+      if (pauseChoice === 3) { pauseScreen = 'controls'; return }                            // COMANDI
+      if (pauseChoice === 4) goToMenu()
       pauseChoice = 0
     }
     return
@@ -896,6 +974,7 @@ function TIC() {
   if (keyp(16)) {                                                                            // P durante la partita: pausa
     gameState = 'pause'
     pauseChoice = 0
+    pauseScreen = 'main'
     return
   }
   updateShip(redShip)

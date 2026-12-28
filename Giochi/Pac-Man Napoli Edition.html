@@ -898,9 +898,10 @@ function printCentered(text, y, color, scale) {
   print(text, (224 - textWidth(text, scale)) / 2, y, color, scale)
 }
 
-// IL MENU PRINCIPALE: due voci, si sceglie con le frecce su/giù e si conferma con Invio (o Spazio).
-var MENU_VOCI = ['Gioca', 'Regole e comandi']
-var menuSel = 0                 // quale voce è scelta: 0 = Gioca, 1 = Regole e comandi
+// IL MENU PRINCIPALE: quattro voci, si sceglie con le frecce su/giù e si conferma con Invio (o Spazio).
+var MENU_VOCI = ['Gioca', 'Regole', 'Comandi', 'Esci']
+var menuSel = 0                 // quale voce è scelta: 0 = Gioca, 1 = Regole, 2 = Comandi, 3 = Esci
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta "Esci": la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
 var FANTASMI_MENU = [['Gennaro', 'Ti insegue col motorino', COLORE_BLINKY], ['Pasquale', "Ti fa il trappolone", COLORE_PINKY], ['Aniello', 'Manipola e usa Gennaro', COLORE_INKY], ['Enzo', 'Insegue e scappa con la refurtiva', COLORE_CLYDE], ['Ciro', 'Si fa un giro', 'cyan']]   // nome, carattere, colore
 
 // IL MENU DELLA PAUSA: tre voci, stesso modo di scegliere del menu principale.
@@ -923,48 +924,58 @@ function drawMenu() {
     for (var q = 0; q < righe.length; q++) while (grandezza > 1 && textWidth(righe[q], grandezza) > 212) grandezza--
     for (var q = 0; q < righe.length; q++) printCentered(righe[q], 22 + q * (7 * grandezza + 6), COLORE_PACMAN, grandezza)
   }
-  drawRiquadro(24, 104, 176, 78)
+  drawRiquadro(24, 100, 176, 112)
   for (var v = 0; v < MENU_VOCI.length; v++) {
-    var y = 120 + v * 30, scelta = v === menuSel
+    var y = 110 + v * 24, scelta = v === menuSel
     var testo = MENU_VOCI[v], w = textWidth(testo, 2)
     var x = (224 - w) / 2
     if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)   // la fetta di ananas indica la voce scelta
     print(testo, x, y, scelta ? COLORE_PACMAN : 13, 2)
   }
   var px = (time() / 12) % 300 - 40          // Pac-Man che attraversa lo schermo
-  drawPacmanAt(px, 206, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
-  for (var k = 0; k < 4; k++) drawGhostAt(px - 22 - k * 16, 206, FANTASMI_MENU[k][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
-  if (time() % 1000 < 650) printCentered('su/giù scegli, Invio conferma', 242, COLORE_TESTO)
-  printCentered('frecce o W A S D   T bersagli', 262, 13)
+  drawPacmanAt(px, 228, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
+  for (var k = 0; k < 4; k++) drawGhostAt(px - 22 - k * 16, 228, FANTASMI_MENU[k][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
+  if (time() % 1000 < 650) printCentered('su/giù scegli, Invio conferma', 248, COLORE_TESTO)
+  printCentered('frecce o W A S D   T bersagli', 266, 13)
 }
 
-// REGOLE E COMANDI: una pagina con i comandi, le regole e i cinque fantasmi, dentro i riquadri. Invio (o freccia sinistra) torna al menu.
-function drawHelp() {
+// COMANDI: i tasti del gioco, dentro un riquadro. Invio (o freccia sinistra) torna al menu.
+function drawComandi() {
   cls(COLORE_SFONDO)
   drawRiquadro(28, 6, 168, 26)
-  printCentered('Regole e comandi', 11, COLORE_PACMAN, 2)
-  drawRiquadro(8, 38, 208, 220)
+  printCentered('Comandi', 11, COLORE_PACMAN, 2)
+  drawRiquadro(8, 38, 208, 90)
   var righe = [
     ['Frecce o W A S D', 'muovi la fetta di ananas'],
     ['P', 'pausa'],
     ['T', 'mostra dove vanno i fantasmi'],
+    ['Invio o Spazio', 'conferma nei menu'],
   ]
   for (var r = 0; r < righe.length; r++) {
-    print(righe[r][0], 18, 48 + r * 12, COLORE_PACMAN)
-    print(righe[r][1], 100, 48 + r * 12, COLORE_TESTO)
+    print(righe[r][0], 18, 52 + r * 16, COLORE_PACMAN)
+    print(righe[r][1], 100, 52 + r * 16, COLORE_TESTO)
   }
-  printCentered('Mangia tutti i puntini per vincere il livello.', 92, 13)
-  printCentered('La pillola grande rende i fantasmi blu:', 104, 13)
-  printCentered('per qualche secondo li mangi tu.', 115, 13)
-  printCentered('La pizza dà punti in più.', 126, 13)
-  printCentered('I fantasmi', 144, COLORE_TESTO)
+  if (time() % 1000 < 650) print('Backspace: indietro', 224 - textWidth('Backspace: indietro') - 8, 268, COLORE_TESTO)   // in basso a destra
+}
+
+// REGOLE: come si vince e i cinque fantasmi, dentro i riquadri. Invio (o freccia sinistra) torna al menu.
+function drawRegole() {
+  cls(COLORE_SFONDO)
+  drawRiquadro(28, 6, 168, 26)
+  printCentered('Regole', 11, COLORE_PACMAN, 2)
+  drawRiquadro(8, 38, 208, 220)
+  printCentered('Mangia tutti i puntini per vincere il livello.', 52, 13)
+  printCentered('La pillola grande rende i fantasmi blu:', 64, 13)
+  printCentered('per qualche secondo li mangi tu.', 75, 13)
+  printCentered('La pizza dà punti in più.', 86, 13)
+  printCentered('I fantasmi', 108, COLORE_TESTO)
   for (var f = 0; f < FANTASMI_MENU.length; f++) {
-    var fy = 162 + f * 18
+    var fy = 126 + f * 22
     drawGhostAt(28, fy + 4, FANTASMI_MENU[f][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
     print(FANTASMI_MENU[f][0], 46, fy - 2, FANTASMI_MENU[f][2])
     print(FANTASMI_MENU[f][1], 106, fy - 2, 13)
   }
-  if (time() % 1000 < 650) print('premi Invio per tornare', 224 - textWidth('premi Invio per tornare') - 8, 268, COLORE_TESTO)   // in basso a destra
+  if (time() % 1000 < 650) print('Backspace: indietro', 224 - textWidth('Backspace: indietro') - 8, 268, COLORE_TESTO)   // in basso a destra
 }
 
 // Disegna il menu della pausa sopra il gioco fermo.
@@ -1015,13 +1026,19 @@ function TIC() {
     if (anyKey(TASTI_START, true)) {
       melody(SUONO_CONFERMA, ONDA, 4)
       if (menuSel === 0) newGame()
-      else gameState = 'help'
+      else if (menuSel === 1) gameState = 'regole'
+      else if (menuSel === 2) gameState = 'comandi'
+      else {                                          // Esci: si torna al sito hub (dopo mezzo secondo, per sentire il suono)
+        gameState = 'uscita'
+        setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
+      }
     }
     return
   }
-  if (gameState === 'help') {
-    drawHelp()
-    if (anyKey(TASTI_START, true) || anyKey(TASTI_SINISTRA, true)) gameState = 'menu'
+  if (gameState === 'uscita') { drawMenu(); return }
+  if (gameState === 'regole' || gameState === 'comandi') {
+    if (gameState === 'regole') drawRegole(); else drawComandi()
+    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_SINISTRA, true)) gameState = 'menu'   // 51 = Backspace
     return
   }
   if (gameState === 'gameover') {
@@ -1183,7 +1200,7 @@ function printArt(text, centerY, c) {   // ogni carattere in una casella fissa, 
 var CODE = {}
 for (var ci = 0; ci < 26; ci++) CODE['Key' + String.fromCharCode(65 + ci)] = ci + 1
 for (var cd = 0; cd < 10; cd++) CODE['Digit' + cd] = 27 + cd
-CODE.Space = 48; CODE.Enter = 50; CODE.NumpadEnter = 50; CODE.ArrowUp = 58; CODE.ArrowDown = 59; CODE.ArrowLeft = 60; CODE.ArrowRight = 61
+CODE.Space = 48; CODE.Backspace = 51; CODE.Enter = 50; CODE.NumpadEnter = 50; CODE.ArrowUp = 58; CODE.ArrowDown = 59; CODE.ArrowLeft = 60; CODE.ArrowRight = 61
 var held = {}, fresh = {}
 function key(k) { return !!held[k] }
 function keyp(k) { return !!fresh[k] }

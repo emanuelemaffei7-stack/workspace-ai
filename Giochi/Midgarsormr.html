@@ -198,8 +198,9 @@ var score = 0
 var recordSuonato = false            // il suono del record è già partito in questa partita?
 var eaten = 0                        // quanti cibi ha mangiato in questa partita
 var bestScore = 300                    // il record della sessione (si azzera chiudendo la pagina)
-var gameState = 'menu'               // la macchina a stati: 'menu', 'istruzioni', 'play', 'pause', 'gameover'
-var VOCI_MENU = ['GIOCA', 'COME SI GIOCA']   // le scelte del menu principale
+var gameState = 'menu'               // la macchina a stati: 'menu', 'regole', 'comandi', 'uscita', 'play', 'pause', 'gameover'
+var VOCI_MENU = ['GIOCA', 'REGOLE', 'COMANDI', 'ESCI']   // le scelte del menu principale
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta ESCI: la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
 var sceltaMenu = 0                   // quale voce è evidenziata (0 = la prima)
 var VOCI_PAUSA = ['RIPRENDI', 'RICOMINCIA', 'MENU PRINCIPALE']   // le scelte del menu pausa
 var sceltaPausa = 0                  // quale voce è evidenziata (0 = la prima)
@@ -779,33 +780,50 @@ function drawMenu() {
   var lung = 12, x0 = Math.floor((240 - lung * DIMENSIONE_CELLA) / 2)   // un serpente di esempio, al centro
   for (var k = 0; k < lung; k++) drawPiece(x0 + k * DIMENSIONE_CELLA, 58, lung - 1 - k, 1, 0)   // la testa è a destra, guarda a destra
   for (var i = 0; i < VOCI_MENU.length; i++) {
-    var y = 80 + i * 14
+    var y = 70 + i * 12
     var scelta = i === sceltaMenu
     drawVoce(VOCI_MENU[i], y, scelta)
   }
-  printCentered('su/giù e INVIO', 112, 13)
 }
 
-// La schermata "COME SI GIOCA": i numeri (punti, secondi...) li legge dalle impostazioni, così restano sempre giusti
-function drawIstruzioni() {
+// Il pulsante in basso a destra, uguale per le pagine Regole e Comandi
+function drawTornaIndietro() {
+  var indietro = 'Backspace: indietro'                 // in basso a destra, non centrato
+  var xInd = 218 - textWidth(indietro, GRANDEZZA_FONT)       // 218 = il margine destro dentro la finestra; si parte da lì e si va a sinistra
+  print(indietro, xInd + 1, 120, '#050A2A', GRANDEZZA_FONT)  // l'ombra
+  print(indietro, xInd, 119, 13, GRANDEZZA_FONT)
+}
+
+// La schermata "REGOLE": i numeri (punti, secondi...) li legge dalle impostazioni, così restano sempre giusti
+function drawRegole() {
   cls(COLORE_SFONDO)
   drawSwamp()
   ffWindow(14, 12, 212, 118, 8)
-  printCentered('COME SI GIOCA', 18, COLORE_TESTA, 1.6)
+  printCentered('REGOLE', 18, COLORE_TESTA, 1.6)
   var righe = [
-    'Frecce o W A S D: gira il serpente',
-    'P: pausa',
     'Mangia i chocobo: +' + PUNTI_CIBO + ' punti e il serpente cresce',
     'Ogni ' + ORO_OGNI + ' chocobo arriva quello nero: +' + PUNTI_ORO + ' punti,',
     'ma sparisce dopo ' + DURATA_ORO + ' secondi!',
     'Se ti mordi, la partita finisce',
     MURI_ATTIVI ? 'Anche i bordi del campo fanno male' : "I bordi sono aperti: esci da un lato, rientri dall'altro"
   ]
-  for (var i = 0; i < righe.length; i++) printCentered(righe[i], 40 + i * 11, COLORE_TESTO)
-  var indietro = 'INVIO per tornare al menu'                 // in basso a destra, non centrato
-  var xInd = 218 - textWidth(indietro, GRANDEZZA_FONT)       // 218 = il margine destro dentro la finestra; si parte da lì e si va a sinistra
-  print(indietro, xInd + 1, 120, '#050A2A', GRANDEZZA_FONT)  // l'ombra
-  print(indietro, xInd, 119, 13, GRANDEZZA_FONT)
+  for (var i = 0; i < righe.length; i++) printCentered(righe[i], 44 + i * 11, COLORE_TESTO)
+  drawTornaIndietro()
+}
+
+// La schermata "COMANDI": i tasti del gioco
+function drawComandi() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  printCentered('COMANDI', 18, COLORE_TESTA, 1.6)
+  var righe = [
+    'Frecce o W A S D: gira il serpente',
+    'P: pausa',
+    'INVIO o SPAZIO: conferma nei menu'
+  ]
+  for (var i = 0; i < righe.length; i++) printCentered(righe[i], 46 + i * 12, COLORE_TESTO)
+  drawTornaIndietro()
 }
 
 function drawGameOver() {
@@ -918,14 +936,21 @@ function TIC() {
     if (anyKey(TASTI_GIU, true)) { sceltaMenu = (sceltaMenu + 1) % VOCI_MENU.length; tone(ONDA, 'G-4', null, 2, 0.4) }
     if (anyKey(TASTI_START, true)) {
       if (sceltaMenu === 0) startGame()                  // GIOCA
-      else gameState = 'istruzioni'                      // COME SI GIOCA
+      else if (sceltaMenu === 1) gameState = 'regole'    // REGOLE
+      else if (sceltaMenu === 2) gameState = 'comandi'   // COMANDI
+      else {                                             // ESCI: si torna al sito hub (dopo mezzo secondo, per sentire il suono)
+        gameState = 'uscita'
+        tone(ONDA, 'C-4', 'G-3', 8, 0.5)
+        setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
+      }
     }
     return
   }
-  if (gameState === 'istruzioni') {
-    drawIstruzioni()
+  if (gameState === 'uscita') { drawMenu(); musicaTick(); return }
+  if (gameState === 'regole' || gameState === 'comandi') {
+    if (gameState === 'regole') drawRegole(); else drawComandi()
     musicaTick()
-    if (anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true)) gameState = 'menu'   // INVIO (o P) per tornare indietro
+    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true)) gameState = 'menu'   // Backspace (o INVIO o P) per tornare indietro
     return
   }
   if (gameState === 'gameover') {
@@ -1076,7 +1101,7 @@ function printArt(text, centerY, c) {   // ogni carattere in una casella fissa, 
 var CODE = {}
 for (var ci = 0; ci < 26; ci++) CODE['Key' + String.fromCharCode(65 + ci)] = ci + 1
 for (var cd = 0; cd < 10; cd++) CODE['Digit' + cd] = 27 + cd
-CODE.Space = 48; CODE.Enter = 50; CODE.NumpadEnter = 50; CODE.ArrowUp = 58; CODE.ArrowDown = 59; CODE.ArrowLeft = 60; CODE.ArrowRight = 61
+CODE.Space = 48; CODE.Backspace = 51; CODE.Enter = 50; CODE.NumpadEnter = 50; CODE.ArrowUp = 58; CODE.ArrowDown = 59; CODE.ArrowLeft = 60; CODE.ArrowRight = 61
 var held = {}, fresh = {}
 function key(k) { return !!held[k] }
 function keyp(k) { return !!fresh[k] }

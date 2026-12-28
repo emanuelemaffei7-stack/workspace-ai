@@ -89,5 +89,39 @@
   <p>(Non è vero, ha fatto tutto Claude Code)<span class="cursore">_</span></p>
 </footer>
 
+<script>
+// Navigazione con le frecce nella lista dei giochi
+const link = Array.from(document.querySelectorAll('.giochi a'));
+
+document.addEventListener('keydown', (e) => {
+  const frecce = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  if (!frecce.includes(e.key)) return;
+  e.preventDefault(); // evita che la pagina scorra
+
+  const i = link.indexOf(document.activeElement);
+  if (i === -1) { link[0].focus(); return; } // primo tasto: parte dal primo gioco
+
+  if (e.key === 'ArrowLeft')  link[Math.max(i - 1, 0)].focus();
+  if (e.key === 'ArrowRight') link[Math.min(i + 1, link.length - 1)].focus();
+
+  // Su e giù: cerca, nella riga sopra/sotto, il link più vicino in orizzontale
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    const su = e.key === 'ArrowUp';
+    const corrente = link[i];
+    const candidati = link.filter(l => su ? l.offsetTop < corrente.offsetTop
+                                          : l.offsetTop > corrente.offsetTop);
+    if (candidati.length === 0) return;
+    // riga più vicina
+    const y = su ? Math.max(...candidati.map(l => l.offsetTop))
+                 : Math.min(...candidati.map(l => l.offsetTop));
+    const riga = candidati.filter(l => l.offsetTop === y);
+    // nella riga, quello con la x più vicina
+    riga.sort((a, b) => Math.abs(a.offsetLeft - corrente.offsetLeft)
+                      - Math.abs(b.offsetLeft - corrente.offsetLeft));
+    riga[0].focus();
+  }
+});
+</script>
+
 </body>
 </html>

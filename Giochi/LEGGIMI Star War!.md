@@ -1,6 +1,6 @@
 # STAR WAR!
 
-Note della patch 1.2 · 27 dicembre 2026
+Note della patch 1.3 · 28 dicembre 2026
 
 Il gioco era Spacewar!, poi diventato Spacewar! Reload e adesso Star War!, ispirato a Star Wars.
 
@@ -17,18 +17,25 @@ La Morte Nera ti risucchia con il suo raggio traente e se ti avvicini troppo la 
 | **RESISTENZA** (X-wing, rossa) | A / D | W | S | SPAZIO |
 | **IMPERO** (caccia TIE, blu) | frecce sinistra / destra | freccia su | freccia giu | M |
 
-**P** = pausa durante la partita.
+Contro il computer l'X-wing si guida anche con le frecce e M.
+
+**P** = pausa durante la partita. **BACKSPACE** = torni indietro nei menu.
 
 ---
 
 ## Novità
 
 ### Menu
-- Nuovo menu principale: GIOCA e COME SI GIOCA.
-- GIOCA apre un sottomenu: 1 VS 1, 1 VS CPU, INDIETRO.
-- COME SI GIOCA: la schermata con le regole e i comandi.
-- Menu pausa (tasto P): RIPRENDI, RICOMINCIA, MENU PRINCIPALE.
+- Nuovo menu principale con quattro voci: GIOCA, REGOLE, COMANDI, ESCI.
+- GIOCA apre un sottomenu: 1 VS CPU, 1 VS 1, INDIETRO. BACKSPACE torna al menu principale.
+- REGOLE: una pagina con un punto elenco per ogni regola, una riga per regola. L'ultima dice che se la Morte Nera ti risucchia il punto va all'avversario. Il numero di punti per vincere si legge dalle impostazioni.
+- COMANDI: una pagina a due colonne, X-WING e CACCIA TIE, con i tasti letti dalle impostazioni delle navi. Sotto, la pausa e la nota sulle frecce e M contro il computer.
+- ESCI riporta al sito hub (`Sito Hub/Kyrus.html`) dopo mezzo secondo, il tempo del suono.
+- Nelle pagine REGOLE e COMANDI c'e' la scritta "Backspace: indietro" in basso a destra. BACKSPACE (o INVIO) torna al menu.
+- Menu pausa (tasto P): RIPRENDI, RICOMINCIA, REGOLE, COMANDI, MENU PRINCIPALE. REGOLE e COMANDI aperti dalla pausa tornano alla pausa. P o BACKSPACE riprendono la partita.
+- Nuovo menu di fine partita: il titolo "VINCE LA RESISTENZA" o "VINCE L'IMPERO", poi RIVINCITA (stesso avversario, punti a zero) e MENU PRINCIPALE. BACKSPACE (non scritto sullo schermo) torna al menu principale.
 - La schermata della vittoria ha lo stesso velo scuro della pausa.
+- Tolte le scritte "su/giu + INVIO" dal menu principale e dalla pausa.
 - Il logo e' giallo, come quello di Star Wars, ed e' centrato.
 - Voci scelte in verde, come la spada laser di Luke.
 
@@ -43,7 +50,11 @@ La Morte Nera ti risucchia con il suo raggio traente e se ti avvicini troppo la 
 
 ### Suoni
 - Un suono di sparo diverso per l'X-wing e per il TIE, fatto di piu' toni sovrapposti (il "pew" dei blaster).
-- Musichetta di sottofondo, una marcia eroica in mi minore scritta per il gioco (non e' il vero tema di Star Wars). Ha una melodia e un basso, suona solo durante la partita e ricomincia da capo a ogni nuova partita. Si spegne con `MUSIC_ON = false`.
+- Musichetta di sottofondo, una marcia eroica in mi minore scritta per il gioco (non e' il vero tema di Star Wars). Ha una melodia e un basso, suona nel menu principale, in partita e nel menu di fine partita (non nella pausa) e ricomincia da capo a ogni nuova partita. Parte al primo tasto premuto, perche' il browser accende l'audio solo allora. Si spegne con `MUSIC_ON = false`.
+- Suoni dei menu: un "tic" acuto per spostarsi, due note che salgono per confermare, due note che scendono per tornare indietro (`soundMove`, `soundConfirm`, `soundBack`).
+- Un suono tutto suo per ESCI (quattro note che scendono, `soundExit`).
+- Un suono per l'inizio della partita (`soundStart`).
+- Un suono per la vittoria, un arpeggio che sale (`soundVictory`), e uno per la sconfitta, note basse che scendono (`soundDefeat`). La sconfitta suona solo contro il computer, quando vince lui.
 
 ### Nomi
 - Le due fazioni si chiamano RESISTENZA (rossa) e IMPERO (blu).
@@ -52,6 +63,8 @@ La Morte Nera ti risucchia con il suo raggio traente e se ti avvicini troppo la 
 
 ### Gioco
 - Gravita' della Morte Nera: tira le navi, piu' forte quando sono vicine.
+- Contro il computer l'X-wing si guida anche con le frecce e M (i tasti dell'Impero). Nella partita 1 VS 1 non cambia niente.
+- Il motore accelera meno: `THRUST` e retromarcia da 0,25 a 0,12.
 
 ---
 
@@ -74,7 +87,7 @@ La Morte Nera ti risucchia con il suo raggio traente e se ti avvicini troppo la 
 
 | Nome | Valore | Cosa fa |
 |---|---|---|
-| `THRUST` | 0,25 | motore e retromarcia |
+| `THRUST` | 0,12 | motore e retromarcia |
 | `MAX_SPEED` | 2 | velocità massima |
 | `FRICTION` | 0,985 | la nave rallenta da sola |
 | `TURN_SPEED` | 0,10 | quanto gira |
