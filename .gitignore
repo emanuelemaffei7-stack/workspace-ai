@@ -1,4 +1,7 @@
 .vercel
 
 # musica con diritto d'autore: resta solo sul computer, non va online
+# (le due canzoni di Synth Slash sono fatte con Suno: quelle si possono pubblicare)
 Giochi/*.mp3
+!Giochi/Dysnomie.mp3
+!Giochi/Rice Inside the Egg.mp3

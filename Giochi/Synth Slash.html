@@ -23,7 +23,8 @@
   IL GIOCO   Un gioco di ritmo in 3D, anche in realtà virtuale. I blocchi arrivano a tempo di musica:
              tagliateli con la lama nel verso della freccia. Ogni blocco mancato toglie energia.
   COMANDI    Al computer: il mouse muove la lama, uno scatto veloce attraverso il blocco lo taglia.
-             INVIO (o un clic) per iniziare e per rigiocare.
+             Menu principale: GIOCA, REGOLE, COMANDI, ESCI (frecce e INVIO, oppure il mouse).
+             INVIO (o un clic) per rigiocare a fine partita.
              Nel visore (Meta Quest): pulsante ENTRA IN VR, i due controller sono le due lame,
              il grilletto per iniziare, B o Y per uscire dalla VR (nel menu e a fine partita).
              Scegliete la canzone dal menu prima di entrare in VR.
@@ -58,7 +59,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BEAT SLASH</title>
+<title>SYNTH SLASH</title>
 <!--
   FONT DA GOOGLE FONTS (facoltativo, serve internet)
   Scegliete il font su fonts.google.com, copiate il <link> che vi dà e incollatelo qui sotto,
@@ -66,29 +67,60 @@
 -->
 
 <style>
-  html, body { margin: 0; height: 100%; background: #0A0F0A; overflow: hidden; }
-  ::selection { background: #00FF66; color: #0A0F0A; }
+  /* i colori neon: il gioco li riscrive dalla palette in cima allo script (COLORE_...); questi sono solo i valori di partenza */
+  :root { --sfondo: #12002b; --rosa: #ff2bd6; --ciano: #00e5ff; --testo: #ffe14d; }
+  html, body { margin: 0; height: 100%; background: #12002b; overflow: hidden; }
+  ::selection { background: #ff2bd6; color: #12002b; }
   #gioco { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; cursor: pointer; user-select: none; -webkit-user-select: none; font-weight: bold; }
   #gioco.gioca { cursor: none; }
   #gioco canvas { display: block; }
   #vista { position: absolute; inset: 0; width: 100%; height: 100%; }
   #colpo { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-  .hud { position: absolute; text-shadow: 0.08em 0.08em 0 #000; white-space: pre; pointer-events: none; }
+  .hud { position: absolute; text-shadow: 0 0 0.4em var(--rosa), 0.06em 0.06em 0 #000; white-space: pre; pointer-events: none; }
   #punti { left: 2%; top: 3%; font-size: 1.5em; } #combo { left: 2%; top: 10%; } #record { right: 2%; top: 3%; }
+  #brano { left: 50%; top: 3%; transform: translateX(-50%); font-size: 1.1em; letter-spacing: 0.12em; color: var(--ciano); text-shadow: 0 0 0.5em var(--ciano), 0.06em 0.06em 0 #000; }   /* il titolo della canzone in corso */
   #energia { left: 50%; bottom: 4%; transform: translateX(-50%); }
   #avviso { left: 50%; top: 18%; transform: translateX(-50%); font-size: 1.3em; display: none; }
   #schermo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   #titolo { margin: 0 0 1em; line-height: 1; white-space: pre; font-family: inherit; font-weight: bold; }
   #titolo.art { font-family: Menlo, Consolas, "Courier New", monospace; font-weight: normal; line-height: 1.05; }
   #riga1 { font-size: 1.2em; margin: 0 0 0.5em; white-space: pre; } #riga2 { margin: 0 0 2.6em; white-space: pre; }
-  #scelta-canzone { display: flex; align-items: center; gap: 0.7em; margin: 0 0 1.4em; }
-  #canzone { padding: 0.35em 0.6em; color: #00FF66; background: #0A0F0A; border: 0.12em solid #00FF66; border-radius: 0.2em; font: inherit; cursor: pointer; }
-  #canzone option { color: #00FF66; background: #0A0F0A; }
+  #scelta-canzone { display: none !important; }              /* il menu a tendina resta nascosto: serve solo come "memoria" della scelta, le schede lo comandano */
+  /* la schermata di scelta della canzone: una scheda per brano */
+  #schede { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.1em; width: 94%; margin: 0 0 1.5em; }
+  .scheda { display: block; width: 13em; padding: 0.8em 0.9em 0.9em; font: inherit; text-align: center; cursor: pointer; color: var(--ciano);
+            background: rgba(18, 0, 43, 0.82); border: 0.12em solid #5b2a9c; border-radius: 0.5em; opacity: 0.7;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, opacity 0.15s; }
+  .scheda:hover { opacity: 1; border-color: var(--ciano); }
+  .scheda.scelta { opacity: 1; transform: scale(1.08); border-color: var(--rosa); box-shadow: 0 0 1.2em var(--rosa), inset 0 0 0.9em rgba(255, 43, 214, 0.25); }
+  .scheda span { display: block; }
+  .scheda .num { font-size: 0.75em; letter-spacing: 0.3em; color: var(--rosa); }
+  .scheda .nome { font-size: 1.15em; margin: 0.25em 0 0.45em; color: var(--testo); text-shadow: 0 0 0.5em var(--rosa); line-height: 1.15; }
+  .scheda .dati { font-size: 0.8em; line-height: 1.6; }
+  .scheda .stelle { color: var(--testo); letter-spacing: 0.15em; }
+  .scheda .rec { margin-top: 0.35em; font-size: 0.8em; color: var(--rosa); }
+  .scheda .eq { display: flex; justify-content: center; align-items: flex-end; gap: 0.22em; height: 1.1em; margin-top: 0.4em; visibility: hidden; }
+  .scheda.scelta .eq { visibility: visible; }
+  .scheda .eq i { display: block; width: 0.28em; height: 100%; background: var(--rosa); box-shadow: 0 0 0.4em var(--rosa); animation: eq 0.55s ease-in-out infinite alternate; }
+  .scheda .eq i:nth-child(2) { animation-delay: 0.12s; } .scheda .eq i:nth-child(3) { animation-delay: 0.27s; }
+  .scheda .eq i:nth-child(4) { animation-delay: 0.05s; } .scheda .eq i:nth-child(5) { animation-delay: 0.2s; }
+  @keyframes eq { from { height: 15%; } to { height: 100%; } }
+  #canzone { padding: 0.35em 0.6em; color: var(--ciano); background: var(--sfondo); border: 0.12em solid var(--ciano); border-radius: 0.2em; box-shadow: 0 0 0.7em var(--ciano); font: inherit; cursor: pointer; }
+  #canzone option { color: var(--ciano); background: var(--sfondo); }
+  #voci { display: flex; gap: 0.8em; margin: 0 0 1.4em; }
+  .gruppo { display: none; gap: 0.8em; margin: 0 0 1.4em; }
+  #canzoni { display: none; flex-direction: column; align-items: center; width: 100%; }
+  .azioni { display: flex; gap: 0.8em; margin: 0 0 1.2em; }
+  #info { display: none; flex-direction: column; align-items: center; margin: 0 0 1.2em; }
+  #info-testo { white-space: pre-line; line-height: 1.6; margin: 0 0 1.4em; max-width: 90%; }
+  .voce { padding: 0.5em 1.3em; font: inherit; font-size: 1.15em; color: var(--ciano); background: var(--sfondo); border: 0.12em solid var(--ciano); border-radius: 0.2em; box-shadow: 0 0 0.7em var(--ciano), inset 0 0 0.5em rgba(0,229,255,0.25); text-shadow: 0 0 0.5em var(--ciano); cursor: pointer; transition: transform 0.12s; }
+  .voce:hover, .voce:focus { color: var(--sfondo); background: var(--rosa); border-color: var(--rosa); box-shadow: 0 0 1.1em var(--rosa), 0 0 2.2em var(--rosa); text-shadow: none; transform: scale(1.06); outline: none; }
+  #titolo { font-style: italic; background: linear-gradient(180deg, var(--testo) 15%, var(--rosa) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 0.25em var(--rosa)); }   /* titolo sfumato dal giallo al rosa, con l'alone */
   #inizia { font-size: 1.5em; margin: 0; animation: lampeggia 0.9s steps(2) infinite; }
   @keyframes lampeggia { 50% { opacity: 0.45; } }
   #vr { display: none; margin-top: 1.6em; padding: 0.6em 1.4em; font: inherit; font-size: 1.1em;
-        color: #0A0F0A; background: #00FF66; border: 0.15em solid #B8FFD2; border-radius: 0.3em; cursor: pointer; transition: background 0.15s, transform 0.15s; }
-  #vr:hover { background: #B8FFD2; transform: scale(1.06); }
+        color: var(--sfondo); background: var(--rosa); border: 0.15em solid var(--testo); border-radius: 0.3em; box-shadow: 0 0 1em var(--rosa); cursor: pointer; transition: background 0.15s, transform 0.15s; }
+  #vr:hover { background: var(--ciano); border-color: var(--ciano); box-shadow: 0 0 1em var(--ciano); transform: scale(1.06); }
   #errore { display: none; position: fixed; inset: 0; z-index: 9; padding: 6vh 8vw; background: #0A0F0A; color: #B8FFD2; font: 20px/1.5 monospace; white-space: pre-wrap; overflow: auto; }
   #errore b { color: #00FF66; }
   #errore::-webkit-scrollbar { width: 10px; } #errore::-webkit-scrollbar-track { background: #0A0F0A; } #errore::-webkit-scrollbar-thumb { background: #008A3A; border-radius: 5px; }
@@ -97,9 +129,16 @@
 <body>
 <div id="gioco">
   <div id="colpo"></div>
-  <div class="hud" id="punti"></div><div class="hud" id="combo"></div><div class="hud" id="record"></div>
+  <div class="hud" id="punti"></div><div class="hud" id="combo"></div><div class="hud" id="record"></div><div class="hud" id="brano"></div>
   <div class="hud" id="energia"></div><div class="hud" id="avviso"></div>
-  <div id="schermo"><pre id="titolo"></pre><p id="riga1"></p><label id="scelta-canzone">CANZONE <select id="canzone"></select></label><p id="riga2"></p><p id="inizia"></p><button id="vr" type="button">ENTRA IN VR</button></div>
+  <div id="schermo"><pre id="titolo"></pre><p id="riga1"></p>
+    <div id="voci"><button class="voce" id="gioca" type="button">GIOCA</button><button class="voce" id="regole" type="button">REGOLE</button><button class="voce" id="comandi" type="button">COMANDI</button><button class="voce" id="statistiche" type="button">STATISTICHE</button><button class="voce" id="esci" type="button">ESCI</button></div>
+    <div id="info"><p id="info-testo"></p><button class="voce" id="indietro" type="button">INDIETRO</button></div>
+    <div id="canzoni"><div id="schede"></div><label id="scelta-canzone">CANZONE <select id="canzone"></select></label><div class="azioni"><button class="voce" id="parti" type="button">INIZIA</button><button class="voce" id="indietro-canzoni" type="button">INDIETRO</button></div></div>
+    <p id="riga2"></p>
+    <div class="gruppo" id="voci-pausa"><button class="voce" id="riprendi" type="button">RIPRENDI</button><button class="voce" id="ricomincia" type="button">RICOMINCIA</button><button class="voce" id="menu-pausa" type="button">MENU PRINCIPALE</button></div>
+    <div class="gruppo" id="voci-fine"><button class="voce" id="rigioca" type="button">RIGIOCA</button><button class="voce" id="menu-fine" type="button">MENU PRINCIPALE</button></div>
+    <p id="inizia"></p><button id="vr" type="button">ENTRA IN VR</button></div>
 </div>
 <div id="errore"></div>
 <script>
@@ -141,7 +180,8 @@ addEventListener('error', function (e) {
 // ║                                                                        ║
 // ╚════════════════════════════════════════════════════════════════════════╝
 
-var TITOLO = 'BEAT SLASH'       // MODIFICA 1   il titolo (menu, pannello in VR e scheda del browser)
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta ESCI: la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
+var TITOLO = 'SYNTH SLASH'       // MODIFICA 1   il titolo (menu, pannello in VR e scheda del browser)
 //   Anche in ASCII art: generatela su https://patorjk.com/software/taag/ e incollatela così:
 //   var TITOLO = String.raw`
 //    ___ ___   _ _____   ___ _      _   ___ _  _
@@ -157,11 +197,12 @@ var FONT = 'monospace'          //              il font dei testi. Senza interne
 //   3            un numero da 0 a 5: un colore della tavolozza (GREEN qui sotto)
 //   '#ffcc00'    un colore esadecimale, tra apici
 //   'gold'       un nome inglese, tra apici: 'gold' 'hotpink' 'cyan' 'orange' 'white' ...
-var COLORE_SINISTRA = '#ff3030'         // MODIFICA 2   Don: rosso, lama sinistra e blocchi (lettera s nello SPARTITO)
-var COLORE_DESTRA = '#168bff'           // MODIFICA 2   Ka: blu, lama destra e blocchi (lettera d)
-var COLORE_SFONDO = 0           // MODIFICA 2   il cielo e la nebbia: da lontano tutto sfuma in questo colore
-var COLORE_GRIGLIA = 2          // MODIFICA 2   il pavimento a griglia e i portali che vi vengono incontro
-var COLORE_TESTO = 'pink'            //              le scritte
+// LA PALETTE SYNTHWAVE: notte viola, rosa neon, ciano neon, giallo tramonto (e un viola più chiaro per la griglia)
+var COLORE_SINISTRA = '#ff2bd6'         // MODIFICA 2   Don: rosa neon, lama sinistra e blocchi (lettera s nello SPARTITO)
+var COLORE_DESTRA = '#00e5ff'           // MODIFICA 2   Ka: ciano neon, lama destra e blocchi (lettera d)
+var COLORE_SFONDO = '#12002b'           // MODIFICA 2   il cielo e la nebbia: da lontano tutto sfuma in questo colore
+var COLORE_GRIGLIA = '#a53bff'          // MODIFICA 2   il pavimento a griglia e i portali che vi vengono incontro
+var COLORE_TESTO = '#ffe14d'            //              le scritte e il sole: giallo tramonto
 var GREEN = false                //              tavolozza: true = verde del corso, false = colorata
                                 //              0 nero, 1 scuro, 2 medio, 3 acceso, 4 chiaro, 5 bianco
 
@@ -170,18 +211,16 @@ var VELOCITA_BLOCCHI = 7        // MODIFICA 3   metri al secondo. Provate 4 (fac
 var BPM = 81                  // MODIFICA 4   i battiti al minuto: un blocco può arrivare a ogni battito.
                                 //              Con la musica del gioco cambia anche il tempo della musica.
 
-var MUSICA = 'Tifa Theme.mp3'                 // MODIFICA 5   brano iniziale; la scelta si cambia dal menu
+var MUSICA = 'Rice Inside the Egg.mp3'        // MODIFICA 5   brano iniziale; la scelta si cambia dal menu
 var CANZONI = [
-  { nome: 'Tifa Theme', file: 'Tifa Theme.mp3' },
-  { nome: 'Baka Mitai', file: 'bakamitai.mp3' },
-  { nome: 'number one girl', file: 'number one girl - ROSÉ.mp3'},
-  { nome: 'drinks or coffee', file: 'drinks or coffee - ROSÉ.mp3'},
-  { nome: 'APT.', file: 'APT. - ROSÉ.mp3'},
-  { nome: 'stay a little longer', file: 'stay a little longer - ROSÉ.mp3'},
-  { nome: 'dance all night', file: 'dance all night - ROSÉ.mp3'},
-  { nome: 'Dream', file: 'Dream - LISA.mp3'}, 
-  { nome: 'Musica del gioco', file: '' }
-]                                               // Aggiungete qui i brani mp3, nella stessa cartella del gioco.
+  // Ogni brano è un mp3 nella stessa cartella del gioco, scritto così:
+  //   { nome: 'Titolo nel menu', file: 'nome del file.mp3', bpm: 120, inizio: 0.4 }
+  //   bpm = i battiti al minuto della canzone, inizio = a che secondo cade il primo battito (si regola ascoltando).
+  //   Lo spartito dei blocchi ricomincia da capo finché la canzone finisce. Se il file manca, suona la musica fatta dal codice.
+  //   durata (facoltativa) = i secondi della canzone, per la scheda del menu.
+  { nome: 'Rice Inside the Egg', file: 'Rice Inside the Egg.mp3', bpm: 105, inizio: 0.06, durata: 178 },
+  { nome: 'Do with clam', file: 'Dysnomie.mp3', bpm: 120, inizio: 0.27, durata: 188 }
+]                                           // Aggiungete qui i brani mp3, nella stessa cartella del gioco.
                                 //              BPM e INIZIO qui sopra valgono per il brano scelto.
 var INIZIO = 0                  // MODIFICA 5   dopo quanti secondi della canzone cade il primo battito
 
@@ -196,7 +235,7 @@ var ENERGIA_PERSA = 20          // MODIFICA 8   quanta se ne perde per ogni bloc
 var ENERGIA_RIPRESA = 3         // MODIFICA 8   quanta se ne riprende per ogni blocco tagliato
 
 var PARTICELLE = 25             // MODIFICA 9   le scintille di ogni taglio: da 0 (niente) a 200
-var COLORE_PARTICELLE = 5       // MODIFICA 9   il loro colore
+var COLORE_PARTICELLE = '#ffe14d'   // MODIFICA 9   il loro colore
 var DURATA_PARTICELLE = 0.5     // MODIFICA 9   quanti secondi restano in aria
 
 // MODIFICA 10   LO SPARTITO: una riga per battito, 4 caselle per riga (4 colonne, da sinistra a destra).
@@ -204,21 +243,23 @@ var DURATA_PARTICELLE = 0.5     // MODIFICA 9   quanti secondi restano in aria
 //   s    un blocco della lama sinistra, in basso      S   lo stesso, in alto
 //   d    un blocco della lama destra, in basso        D   lo stesso, in alto
 //   dopo la lettera, il verso del taglio:   ^ in su   v in giù   < a sinistra   > a destra   * come volete
+//   in diagonale, come sul tastierino numerico:   7 in alto a sinistra   9 in alto a destra   1 in basso a sinistra   3 in basso a destra
 //   Esempio: 'sv .. .. D^' = a sinistra un blocco basso da tagliare in giù, a destra uno alto da tagliare in su.
+//   Col mouse c'è una lama sola: di solito un blocco per riga. Due blocchi insieme solo se hanno versi opposti (^ e v, oppure < e >).
 //   Ogni riga tra apici e con la virgola in fondo. Una riga '.. .. .. ..' è un battito di pausa.
 var SPARTITO = [
   // battute 1 e 2: un blocco alla volta, tagliate in giù
-  '.. sv dv ..',
-  '.. .. .. ..',
-  '.. s^ d^ ..',
-  '.. .. .. ..',
+  '.. sv .. ..',
+  '.. .. dv ..',
+  '.. s^ .. ..',
+  '.. .. d^ ..',
   '.. sv .. ..',
   '.. .. .. ..',
   '.. .. dv ..',
   '.. .. .. ..',
   // battute 3 e 4
-  '.. s^ .. d^',
-  '.. .. .. ..',
+  '.. s^ .. ..',
+  '.. .. .. d^',
   '.. .. .. dv',
   '.. .. .. ..',
   'sv .. .. ..',
@@ -235,8 +276,8 @@ var SPARTITO = [
   '.. .. .. d>',
   '.. .. .. ..',
   // battute 7 e 8
-  's^ .. d< ..',
-  '.. .. .. ..',
+  's^ .. .. ..',
+  '.. .. d< ..',
   '.. .. .. d>',
   '.. .. .. ..',
   '.. sv .. ..',
@@ -244,8 +285,8 @@ var SPARTITO = [
   '.. .. .. d<',
   '.. .. .. ..',
   // battute 9 e 10
-  's^ .. .. d>',
-  '.. .. .. ..',
+  's^ .. .. ..',
+  '.. .. .. d>',
   '.. .. d< ..',
   '.. .. .. ..',
   'sv .. .. ..',
@@ -253,8 +294,8 @@ var SPARTITO = [
   '.. .. .. d>',
   '.. .. .. ..',
   // battute 11 e 12
-  '.. s^ d< ..',
-  '.. .. .. ..',
+  '.. s^ .. ..',
+  '.. .. d< ..',
   '.. .. d> ..',
   '.. .. .. ..',
   'sv .. .. ..',
@@ -262,11 +303,11 @@ var SPARTITO = [
   '.. .. d< ..',
   '.. .. .. ..',
   // battute 13 e 14
-  '.. sv d> ..',
-  '.. .. .. ..',
+  '.. sv .. ..',
+  '.. .. d> ..',
   '.. .. d< ..',
   '.. .. .. ..',
-  '.. s^ .. ..',
+  '.. s9 .. ..',
   '.. .. .. ..',
   '.. .. .. d>',
   '.. .. .. ..',
@@ -280,22 +321,22 @@ var SPARTITO = [
   '.. .. .. d<',
   '.. .. .. ..',
   // battute 17 e 18
-  's^ .. d> ..',
-  '.. .. .. ..',
+  's9 .. .. ..',
+  '.. .. d> ..',
   '.. .. .. d^',
   '.. .. .. ..',
-  'sv .. .. ..',
+  's3 .. .. ..',
   '.. .. .. ..',
   '.. .. dv ..',
   '.. .. .. ..',
   // battute 19 e 20
-  '.. s^ d^ ..',
-  '.. .. .. ..',
-  '.. .. dv ..',
+  '.. s9 .. ..',
+  '.. .. d^ ..',
+  '.. .. d1 ..',
   '.. .. .. ..',
   '.. sv .. ..',
   '.. .. .. ..',
-  '.. .. .. d^',
+  '.. .. .. d7',
   '.. .. .. ..',
   // battute 21 e 22
   '.. s^ .. dv',
@@ -304,49 +345,49 @@ var SPARTITO = [
   '.. .. .. ..',
   '.. s< .. ..',
   '.. .. .. ..',
-  '.. .. .. dv',
+  '.. .. .. d1',
   '.. .. .. ..',
   // battute 23 e 24
-  '.. s> .. d^',
-  '.. .. .. ..',
-  '.. .. dv ..',
+  '.. s> .. ..',
+  '.. .. .. d^',
+  '.. .. d1 ..',
   '.. .. .. ..',
   '.. s< .. ..',
   '.. .. .. ..',
   '.. .. d^ ..',
   '.. .. .. ..',
   // battute 25 e 26
-  's> .. d^ ..',
-  '.. .. .. ..',
+  's> .. .. ..',
+  '.. .. d7 ..',
   '.. .. dv ..',
   '.. .. .. ..',
   '.. s< .. ..',
   '.. .. .. ..',
-  '.. .. .. d^',
+  '.. .. .. d7',
   '.. .. .. ..',
   // battute 27 e 28
   '.. s^ .. dv',
   '.. .. .. ..',
   '.. .. d^ ..',
   '.. .. .. ..',
-  'sv .. .. ..',
+  's3 .. .. ..',
   '.. .. .. ..',
   '.. .. .. dv',
   '.. .. .. ..',
   // battute 29 e 30
-  's^ .. d^ ..',
-  '.. .. .. ..',
-  '.. .. .. dv',
+  's9 .. .. ..',
+  '.. .. d^ ..',
+  '.. .. .. d1',
   '.. .. .. ..',
   'sv .. .. ..',
   '.. .. .. ..',
-  '.. .. .. d^',
+  '.. .. .. d7',
   '.. .. .. ..',
   // battute 31 e 32
-  's> .. .. dv',
-  '.. .. .. ..',
-  's< .. .. d^',
-  '.. .. .. ..',
+  's> .. .. ..',
+  '.. .. .. dv',
+  's< .. .. ..',
+  '.. .. .. d7',
   '.. s> .. ..',
   '.. .. .. ..',
   '.. .. d^ ..',
@@ -359,17 +400,23 @@ var RIPETIZIONI = 4             // MODIFICA 10  con la musica del gioco: quante 
 var SUONI_ATTIVI = true         //              true = suoni e musica accesi, false = tutto muto
 var VOLUME = 0.6                //              da 0 (muto) a 1 (massimo)
 var ONDA = 'square'             //              il timbro della melodia: 'square', 'triangle', 'sawtooth', 'sine'
+var CASSA_DOPPIA = false        //              true = la cassa batte a ogni mezzo battito (il galoppo del metal). Ogni brano può averla: vedi CANZONI.
 // La musica del gioco: una nota per ogni mezzo battito, '.' = pausa. Batteria e tempo li fa il motore.
 var BASSO = ['A-2', 'A-2', 'A-3', 'A-2', 'A-2', 'A-2', 'G-2', 'A-2',
              'F-2', 'F-2', 'F-3', 'F-2', 'G-2', 'G-2', 'G-3', 'E-2']
 var MELODIA = ['E-5', '.', 'A-5', '.', 'C-6', '.', 'B-5', '.',
                'A-5', '.', '.', 'G-5', '.', 'E-5', '.', '.']
-var SUONO_START = ['A-4', 'C-5', 'E-5', 'A-5']                 // la partenza
-var SUONO_TAGLIO = ['A-6', 'E-6']                              // un blocco tagliato
+var SUONO_START = ['A-3', 'E-4', 'A-4', 'C-5', 'E-5', 'A-5']   // la partenza: arpeggio veloce verso l'alto, con una salita sotto
+var SUONO_TAGLIO = ['A-5', 'C-6', 'D-6', 'E-6', 'G-6', 'A-6', 'C-7']   // un blocco tagliato: la nota sale a ogni taglio di fila (poi resta sull'ultima)
 var SUONO_SBAGLIATO = ['C-3', 'C-3']                           // verso sbagliato, o lama del colore sbagliato
 var SUONO_MANCATO = ['E-3', 'A-2']                             // un blocco mancato
-var SUONO_VITTORIA = ['A-5', 'C-6', 'E-6', 'A-6']              // canzone finita
-var SUONO_FINE = ['E-4', 'C-4', 'A-3', 'E-3', 'A-2']           // game over
+var SUONO_VITTORIA = ['A-4', 'C-5', 'E-5', 'A-5', 'C-6', 'E-6'] // canzone finita: sale, e le ultime 3 note restano insieme in un accordo
+var SUONO_FINE = ['E-5', 'C-5', 'A-4', 'E-4', 'A-3']           // game over: scende, e sotto il tono cade come un nastro che si ferma
+// I suoni dei menu, in stile synthwave: note "pizzicate" con l'eco. Una nota sola = un tic, più note = un arpeggio.
+var SUONO_MENU_SPOSTA = ['A-5']                                // passate su un pulsante (mouse o frecce)
+var SUONO_MENU_CONFERMA = ['A-4', 'C-5', 'E-5', 'A-5']         // premete un pulsante: arpeggio verso l'alto
+var SUONO_MENU_INDIETRO = ['E-5', 'A-4']                       // tornate indietro: due note che scendono
+var SUONO_MENU_PAUSA = ['A-5', 'E-5', 'C-5', 'A-4', 'E-4']     // la pausa: scende piano, come un nastro che rallenta
 
 
 // ╔════════════════════════════════════════════════════════════════════════╗
@@ -444,7 +491,7 @@ function addBlock(note, column, arrival) {
   var block = {
     mesh: makeBlockMesh(note.side, note.dir),
     side: note.side,                          // 'S' lama sinistra, 'D' lama destra
-    dir: note.dir,                            // il verso del taglio: '^' 'v' '<' '>' '*'
+    dir: note.dir,                            // il verso del taglio: '^' 'v' '<' '>' '*' e le diagonali '7' '9' '1' '3'
     x: (column - 1.5) * PASSO_COLONNE,        // 4 colonne centrate: -1.5, -0.5, 0.5, 1.5 passi
     y: note.row * PASSO_COLONNE,              // riga 0 in basso, riga 1 in alto
     z: -DISTANZA_PARTENZA,
@@ -506,15 +553,19 @@ function checkCuts() {
 }
 
 // La freccia diventa una direzione: x a destra, y in alto.
-var DIRECTIONS = { '^': [0, 1], 'v': [0, -1], '<': [-1, 0], '>': [1, 0] }
+// Le diagonali si scrivono con i numeri del tastierino numerico: 7 e 9 in alto, 1 e 3 in basso.
+var DIAG = Math.SQRT1_2          // 0.707: la lunghezza giusta per una freccia in diagonale
+var DIRECTIONS = { '^': [0, 1], 'v': [0, -1], '<': [-1, 0], '>': [1, 0], '7': [-DIAG, DIAG], '9': [DIAG, DIAG], '1': [-DIAG, -DIAG], '3': [DIAG, -DIAG] }
 
 // Il prodotto scalare dice quanto due direzioni si somigliano: 1 uguali, 0 ad angolo retto.
 // Sopra 0.5 vuol dire meno di 60 gradi di differenza: basta un taglio più o meno dritto.
+// Per le diagonali serve di più (0.8, circa 37 gradi): altrimenti un taglio dritto, che è a 45 gradi, passerebbe lo stesso.
 function rightDirection(blade, block) {
   if (block.dir === '*') return true
   var want = DIRECTIONS[block.dir]
   var dot = (blade.dirX * want[0] + blade.dirY * want[1])
-  return dot > 0.5
+  var diagonal = want[0] !== 0 && want[1] !== 0
+  return dot > (diagonal ? 0.8 : 0.5)
 }
 
 function cutBlock(index, blade) {
@@ -526,8 +577,9 @@ function cutBlock(index, blade) {
   splitBlock(block, blade)                                   // le due metà volano via
   sparks(block, blade)                                       // le scintille
   buzz(blade)                                                // in VR il controller vibra
-  playSound(SUONO_TAGLIO, 5, 0.5)
-  playSwish()
+  playWhoosh(blade.speed)                                    // il fendente, solo quando il colpo va a segno
+  playSlash()                                                // lo "shing" della katana che taglia
+  pluck(SUONO_TAGLIO[Math.min(combo - 1, SUONO_TAGLIO.length - 1)], 14, 0.6)   // e una nota che sale a ogni taglio di fila
   removeBlock(index)
   updateHud()
 }
@@ -568,7 +620,7 @@ function startGame() {
   startMusic()
   showScreen('play')
   updateHud()
-  playMelody(SUONO_START, 5)
+  soundStart()
 }
 
 function endGame() {
@@ -576,8 +628,9 @@ function endGame() {
   stopMusic()
   clearBlocks()
   saveIfRecord()
+  addStats(false)
   showScreen('gameover')
-  playMelody(SUONO_FINE, 9)
+  soundLose()
 }
 
 function winGame() {
@@ -585,11 +638,13 @@ function winGame() {
   stopMusic()
   clearBlocks()
   var isRecord = saveIfRecord()
+  addStats(true)
   showScreen('win', isRecord)
-  playMelody(SUONO_VITTORIA, 6)
+  soundWin()
 }
 
 function saveIfRecord() {
+  saveSongRecord()                                           // il record di questa canzone, per la sua scheda nel menu
   if (score <= bestScore) return false
   bestScore = score
   saveBest(bestScore)
@@ -744,7 +799,7 @@ function readPattern() {
     for (var c = 0; c < 4; c++) {
       var cell = cells[c] || '..', letter = cell[0], dir = cell[1] || '*', note = null
       if ('sSdD'.indexOf(letter) >= 0 && letter) {
-        if ('^v<>*'.indexOf(dir) < 0 || !dir) { pendingMessage = 'SPARTITO, RIGA ' + (i + 1) + ': NON CONOSCO IL VERSO ' + dir; dir = '*' }
+        if ('^v<>*7913'.indexOf(dir) < 0 || !dir) { pendingMessage = 'SPARTITO, RIGA ' + (i + 1) + ': NON CONOSCO IL VERSO ' + dir; dir = '*' }
         note = { side: letter.toUpperCase(), row: letter === letter.toUpperCase() ? 1 : 0, dir: dir }
         any = true
       } else if (cell.replace(/\./g, '') !== '' && cell !== '-') {
@@ -759,7 +814,7 @@ function readPattern() {
 }
 
 // ---------- i blocchi: una texture con 6 caselle (bordo, ^ v < > *), il davanti del cubo prende la freccia ----------
-var CELLS = ['', '^', 'v', '<', '>', '*'], CELL = 128
+var CELLS = ['', '^', 'v', '<', '>', '*', '7', '9', '1', '3'], CELL = 128
 var blockMaterials = {}, blockGeometries = {}, halfGeometry = null
 function makeAtlas(color) {
   var canvas = document.createElement('canvas')
@@ -774,7 +829,8 @@ function makeAtlas(color) {
     if (sym === '*') { ctx.beginPath(); ctx.arc(x0 + 64, 64, 20, 0, Math.PI * 2); ctx.fill() }
     if (DIRECTIONS[sym]) {
       ctx.save(); ctx.translate(x0 + 64, 64)
-      ctx.rotate({ '^': 0, '>': Math.PI / 2, 'v': Math.PI, '<': -Math.PI / 2 }[sym])
+      var q = Math.PI / 4      // un ottavo di giro: la freccia in su si gira di 45 gradi per ogni passo
+      ctx.rotate({ '^': 0, '9': q, '>': 2 * q, '3': 3 * q, 'v': 4 * q, '1': -3 * q, '<': -2 * q, '7': -q }[sym])
       ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(38, 22); ctx.lineTo(14, 22); ctx.lineTo(0, 2); ctx.lineTo(-14, 22); ctx.lineTo(-38, 22); ctx.closePath(); ctx.fill()
       ctx.restore()
     }
@@ -872,18 +928,33 @@ function bladeTiltRadians() {
 }
 
 // ---------- le lame ----------
-var bladeGeometry = null, handleGeometry = null
+// La katana, tutta di luce neon. Il gruppo parte dall'elsa (0, 0, 0): la lama va verso -Z, l'impugnatura verso +Z.
+//   lama piatta colorata + filo bianco al centro + punta (kissaki) + un alone sfumato
+//   guardia ottagonale (tsuba), impugnatura scura con tre fasce colorate, pomolo in fondo
+var bladeGeometry = null, glowGeometry = null, edgeGeometry = null, tipGeometry = null
+var handleGeometry = null, guardGeometry = null, wrapGeometry = null, pommelGeometry = null
 function makeBlade(color, side) {
   var group = new THREE.Group()
-  var material = new THREE.MeshBasicMaterial({ color: colorNumber(color) })
-  var core = new THREE.Mesh(bladeGeometry, material)
-  var glow = new THREE.Mesh(bladeGeometry, new THREE.MeshBasicMaterial({ color: colorNumber(color), transparent: true, opacity: 0.25, depthWrite: false }))
-  glow.scale.set(3, 3, 1)
-  var handle = new THREE.Mesh(handleGeometry, new THREE.MeshBasicMaterial({ color: colorNumber(1) }))
-  group.add(core); group.add(glow); group.add(handle)
+  function neon() { return new THREE.MeshBasicMaterial({ color: colorNumber(color) }) }
+  function halo(opacity) { return new THREE.MeshBasicMaterial({ color: colorNumber(color), transparent: true, opacity: opacity, depthWrite: false }) }
+  var core = new THREE.Mesh(bladeGeometry, neon())
+  var edge = new THREE.Mesh(edgeGeometry, new THREE.MeshBasicMaterial({ color: 0xffffff }))     // il filo, bianco come il metallo rovente
+  var glow = new THREE.Mesh(glowGeometry, halo(0.25)); glow.scale.set(3, 3, 1)
+  var tip = new THREE.Mesh(tipGeometry, neon()); tip.scale.set(1, 0.33, 1)
+  var guard = new THREE.Mesh(guardGeometry, neon())
+  var handle = new THREE.Mesh(handleGeometry, new THREE.MeshBasicMaterial({ color: colorNumber(shade(COLORE_GRIGLIA, 0.35)) }))
+  var paint = [core, tip, guard, glow]                     // le parti che cambiano colore con la lama
+  group.add(core); group.add(edge); group.add(glow); group.add(tip); group.add(guard); group.add(handle)
+  var wraps = [0.07, 0.13, 0.19]
+  for (var w = 0; w < wraps.length; w++) {
+    var wrap = new THREE.Mesh(wrapGeometry, neon()); wrap.position.z = wraps[w]
+    group.add(wrap); paint.push(wrap)
+  }
+  var pommel = new THREE.Mesh(pommelGeometry, neon()); pommel.position.z = 0.26
+  group.add(pommel); paint.push(pommel)
   var trail = makeTrail(color)
   var blade = {
-    group: group, core: core, glow: glow, trail: trail, side: side, active: false, fresh: true,
+    group: group, core: core, edge: edge, glow: glow, kissaki: tip, paint: paint, trail: trail, side: side, active: false, fresh: true,
     length: LUNGHEZZA_LAMA, source: null,
     base: new THREE.Vector3(), tip: new THREE.Vector3(), prevBase: new THREE.Vector3(), prevTip: new THREE.Vector3(),
     point: new THREE.Vector3(), prevPoint: new THREE.Vector3(), speed: 0, dirX: 0, dirY: -1,
@@ -894,11 +965,14 @@ function makeBlade(color, side) {
 function setBladeLength(blade, length) {
   blade.length = length
   blade.core.scale.z = length
+  blade.edge.scale.z = length
   blade.glow.scale.z = length
+  blade.kissaki.position.z = -length                         // la punta (kissaki) resta attaccata in fondo alla lama
 }
 function setBladeColor(blade, color) {
   var n = colorNumber(color)
-  blade.core.material.color.setHex(n); blade.glow.material.color.setHex(n); blade.trail.material.color.setHex(n)
+  for (var i = 0; i < blade.paint.length; i++) blade.paint[i].material.color.setHex(n)
+  blade.trail.material.color.setHex(n)
 }
 var TRAIL_POINTS = 14
 function makeTrail(color) {
@@ -1106,16 +1180,18 @@ function setPaused(on) {
   paused = on
   if (on) {
     if (music && usingOwnMusic()) { try { music.pause() } catch (e) {} }
-    if (ac && ac.state === 'running') ac.suspend()
+    var byChoice = manualPause && document.visibilityState !== 'hidden'   // pausa scelta da voi: l'audio resta acceso per i suoni del menu
+    if (ac && ac.state === 'running' && !byChoice) ac.suspend()
   } else {
     if (ac && ac.state === 'suspended') ac.resume()
+    resyncGameMusic()                                        // se l'audio non era sospeso, la musica del gioco va rimessa a tempo
     if (music && usingOwnMusic()) { var resumed = music.play(); if (resumed && resumed.catch) resumed.catch(function () {}) }
     showMessage('VIA!')
   }
   panelKey = ''
 }
 document.addEventListener('visibilitychange', function () {
-  if (!inVR()) setPaused(document.visibilityState === 'hidden')   // in VR decide la sessione, qui sotto
+  if (!inVR()) setPaused(document.visibilityState === 'hidden' || manualPause)   // in VR decide la sessione, qui sotto
 })
 
 // ---------- il pannello nel mondo: in VR i testi stanno qui, non sopra lo schermo ----------
@@ -1172,7 +1248,7 @@ function fitPanelLines(ctx, lines) {
   }
   return rows.slice(0, PANEL_MAX_RIGHE)
 }
-function plainTitle() { return isArt() ? 'BEAT SLASH' : String(TITOLO) }
+function plainTitle() { return isArt() ? 'SYNTH SLASH' : String(TITOLO) }
 function updatePanel() {
   panel.visible = inVR()
   if (!panel.visible) return
@@ -1181,7 +1257,7 @@ function updatePanel() {
   if (gameState === 'menu') drawPanel(plainTitle(), ['TAGLIATE NEL VERSO DELLA FRECCIA', 'CANZONE: ' + selectedSongName(), pendingMessage || 'OGNI LAMA TAGLIA IL SUO COLORE', noController ? 'PRENDETE I CONTROLLER' : 'PREMETE IL GRILLETTO PER INIZIARE', exit])
   if (gameState === 'play' && paused && noController) drawPanel('PAUSA', ['PRENDETE I CONTROLLER', 'IL GIOCO RIPARTE DA SOLO', ''])
   if (gameState === 'play' && paused && !noController) drawPanel('PAUSA', ['TORNATE NEL GIOCO: SI RIPARTE DA QUI', '', ''])
-  if (gameState === 'play' && !paused) drawPanel('PUNTI ' + score, ['COMBO ' + combo + '   x' + multiplier(), 'ENERGIA ' + bar(energy), vrNoticeTimer > 0 ? vrNotice : bestScore ? 'RECORD ' + bestScore : ''])
+  if (gameState === 'play' && !paused) drawPanel('PUNTI ' + score, ['COMBO ' + combo + '   x' + multiplier(), 'ENERGIA ' + bar(energy), vrNoticeTimer > 0 ? vrNotice : '♪ ' + selectedSongName().toUpperCase().slice(0, 24) + (bestScore ? '   RECORD ' + bestScore : '')])
   if (gameState === 'gameover') drawPanel('GAME OVER', ['PUNTI ' + score + '   TAGLIATI ' + cutCount, bestScore ? 'RECORD ' + bestScore : '', replay, exit])
   if (gameState === 'win') drawPanel('CANZONE FINITA!', ['PUNTI ' + score + '   TAGLIATI ' + cutCount + ' SU ' + (cutCount + missCount), lastRecord ? 'NUOVO RECORD!' : 'RECORD ' + bestScore, replay, exit])
 }
@@ -1234,12 +1310,26 @@ function makeWorld() {
     frames.push(-w, 0, fz, -w, h, fz, -w, h, fz, w, h, fz, w, h, fz, w, 0, fz)
   }
   portals = lines(frames, COLORE_GRIGLIA, 1)
-  sun = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.8, 48), new THREE.MeshBasicMaterial({ color: colorNumber(COLORE_SINISTRA), fog: false }))
+  sun = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), new THREE.MeshBasicMaterial({ map: makeSunTexture(), transparent: true, depthWrite: false, fog: false }))
   sun.position.set(0, 9, -60)
   scenery = new THREE.Group()                                // pavimento, portali e sole si girano con la pista
   lookDir = new THREE.Vector3()
   scene.add(scenery)
   scenery.add(floorGrid); scenery.add(portals); scenery.add(sun)
+}
+function makeSunTexture() {      // il sole synthwave: un disco sfumato dal giallo al rosa, con strisce che lo tagliano in basso
+  var c = document.createElement('canvas')
+  c.width = 512; c.height = 512
+  var x = c.getContext('2d')
+  var g = x.createLinearGradient(0, 0, 0, 512)
+  g.addColorStop(0.1, col(COLORE_TESTO)); g.addColorStop(0.9, col(COLORE_SINISTRA))
+  x.fillStyle = g
+  x.beginPath(); x.arc(256, 256, 250, 0, Math.PI * 2); x.fill()
+  x.globalCompositeOperation = 'destination-out'             // le strisce cancellano: sempre più larghe verso il basso
+  for (var i = 0; i < 7; i++) x.fillRect(0, 270 + i * 34, 512, 4 + i * 3)
+  var texture = new THREE.CanvasTexture(c)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
 }
 function lines(points, color, opacity) {
   var geometry = new THREE.BufferGeometry()
@@ -1300,7 +1390,9 @@ addEventListener('pointermove', function (e) {
   mouseNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1
 })
 addEventListener('keydown', function (e) {
-  if (e.code === 'Enter' && e.target !== byId('canzone')) { unlockAudio(); pressStart() }
+  // INVIO preme il pulsante scelto. Solo a fine partita, se nessun pulsante è selezionato, INVIO fa rigiocare.
+  var onButton = document.activeElement && document.activeElement.tagName === 'BUTTON'
+  if (e.code === 'Enter' && (gameState === 'gameover' || gameState === 'win') && !onButton) { unlockAudio(); pressStart() }
 })
 function pressStart() {
   if (!renderer || gameState === 'play' || screenWait > 0) return
@@ -1315,7 +1407,7 @@ function fontFamily() {
   return '"' + f + '", monospace'
 }
 function isArt() { return String(TITOLO).indexOf('\n') >= 0 }
-document.title = isArt() ? 'BEAT SLASH' : TITOLO
+document.title = isArt() ? 'SYNTH SLASH' : TITOLO
 
 var stageWidth = 960, stageHeight = 540, titleBig = 6
 function resizeStage() {
@@ -1354,6 +1446,7 @@ function updateHud() {
   setHud('combo', 'COMBO ' + combo + '   x' + multiplier())
   setHud('energia', 'ENERGIA ' + bar(energy))
   setHud('record', bestScore ? 'RECORD ' + bestScore : 'RECORD ---')
+  setHud('brano', '♪ ' + selectedSongName().toUpperCase())      // il titolo della canzone che sta suonando
 }
 var messageTimer = 0, screenWait = 0, hitTimer = 0, lastRecord = false
 function showMessage(text) {
@@ -1367,7 +1460,7 @@ function showScreen(name, isRecord) {
   byId('gioco').className = play ? 'gioca' : ''
   byId('schermo').style.display = play ? 'none' : 'flex'
   byId('schermo').style.background = menu ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.72)'
-  var hud = ['punti', 'combo', 'energia', 'record']
+  var hud = ['punti', 'combo', 'energia', 'record', 'brano']
   for (var i = 0; i < hud.length; i++) byId(hud[i]).style.display = play ? 'block' : 'none'
   byId('vr').style.display = vrSupported && !play && !inVR() ? 'block' : 'none'
   byId('scelta-canzone').style.display = menu ? 'flex' : 'none'
@@ -1375,10 +1468,10 @@ function showScreen(name, isRecord) {
   screenWait = (play || menu) ? 0 : 0.8
   lastRecord = !!isRecord
   if (menu) {
-    setTitle(TITOLO, 6)
-    byId('riga1').textContent = 'IL MOUSE È LA LAMA: TAGLIATE I BLOCCHI NEL VERSO DELLA FRECCIA.'
-    byId('riga2').textContent = bestScore ? 'UNO SCATTO VELOCE ATTRAVERSO IL BLOCCO.   RECORD ' + bestScore : 'UNO SCATTO VELOCE ATTRAVERSO IL BLOCCO.'
-    byId('inizia').textContent = 'INVIO PER INIZIARE'
+    if (menuView === 'main') setTitle(TITOLO, 6)
+    byId('riga1').textContent = ''
+    byId('riga2').textContent = ''                           // il record ora è nella pagina STATISTICHE
+    byId('inizia').textContent = ''
   }
   if (name === 'gameover') {
     setTitle('GAME OVER', 5)
@@ -1394,38 +1487,271 @@ function showScreen(name, isRecord) {
   }
   if (menu && pendingMessage) byId('riga2').textContent = pendingMessage
   panelKey = ''
+  applyMenuView(name)
+}
+
+// ---------- il menu principale: GIOCA, REGOLE, COMANDI, ESCI ----------
+var menuView = 'main'            // quale pagina del menu si vede: 'main', 'regole', 'comandi' o 'esci'
+function menuText(which) {       // i testi usano le variabili delle IMPOSTAZIONI: se le cambiate, cambiano anche qui
+  if (which === 'regole') return 'TAGLIATE OGNI BLOCCO NEL VERSO DELLA FRECCIA.\n' +
+    'OGNI BLOCCO TAGLIATO VALE ' + PUNTI_TAGLIO + ' PUNTI.\n' +
+    'OGNI ' + COMBO_PASSO + ' TAGLI DI FILA IL MOLTIPLICATORE SALE DI 1 (FINO A x' + MOLTIPLICATORE_MAX + ').\n' +
+    'SE LA FRECCIA È IN DIAGONALE, TAGLIATE IN DIAGONALE: UN TAGLIO DRITTO NON VALE.\n' +
+    'OGNI BLOCCO MANCATO TOGLIE ' + ENERGIA_PERSA + ' ENERGIA: A ZERO È GAME OVER.\n' +
+    'ARRIVATE ALLA FINE DELLA CANZONE E AVETE VINTO.'
+  if (which === 'comandi') return 'MOUSE: MUOVE LA LAMA. UNO SCATTO VELOCE ATTRAVERSO IL BLOCCO LO TAGLIA.\n' +
+    'VISORE: I DUE CONTROLLER SONO LE DUE LAME. OGNUNA TAGLIA I BLOCCHI DEL SUO COLORE.\n' +
+    'VISORE: GRILLETTO PER INIZIARE, B O Y PER USCIRE DALLA VR.\n' +
+    'PARTITA: ESC (O P) PER LA PAUSA.\n' +
+    'MENU: FRECCE PER SCEGLIERE, INVIO PER CONFERMARE, ESC PER TORNARE INDIETRO.'
+  if (which === 'statistiche') {
+    var total = stats.tagliati + stats.mancati
+    return 'RECORD: ' + (bestScore || '---') + '\n' +
+      'PARTITE GIOCATE: ' + stats.partite + '   VINTE: ' + stats.vinte + '\n' +
+      'BLOCCHI TAGLIATI: ' + stats.tagliati + '   MANCATI: ' + stats.mancati + '\n' +
+      'PRECISIONE: ' + (total ? Math.round(stats.tagliati / total * 100) + '%' : '---')
+  }
+  return 'GRAZIE PER AVER GIOCATO!\nSE LA SCHEDA NON SI CHIUDE DA SOLA, CHIUDETELA VOI (CTRL+W).'
+}
+function applyMenuView(name) {   // mostra i pulsanti del menu oppure la pagina di testo
+  var menu = name === 'menu'
+  if (!menu) menuView = 'main'                 // se la partita parte senza passare dai pulsanti (grilletto), il menu riparte da capo
+  var main = menu && menuView === 'main', songs = menu && menuView === 'canzoni', info = menu && !main && !songs
+  byId('voci').style.display = main ? 'flex' : 'none'
+  byId('canzoni').style.display = songs ? 'flex' : 'none'
+  byId('info').style.display = info ? 'flex' : 'none'
+  byId('riga2').style.display = info ? 'none' : ''
+  var pause = name === 'pausa', end = name === 'gameover' || name === 'win'
+  byId('voci-pausa').style.display = pause ? 'flex' : 'none'
+  byId('voci-fine').style.display = end ? 'flex' : 'none'
+  byId('inizia').style.display = 'none'         // al posto di "INVIO PER ..." ora ci sono i pulsanti
+  if ((menu && !songs) || pause || end) byId('vr').style.display = 'none'   // ENTRA IN VR si vede solo dopo GIOCA, vicino alla scelta della canzone
+  var a = document.activeElement
+  if (main && (!a || a === document.body || a.offsetParent === null)) byId('gioca').focus()
+  if (end) byId('rigioca').focus()
+  if (pause) byId('riprendi').focus()
+}
+
+// ---------- pausa, game over e vittoria: ogni schermata ha i suoi pulsanti ----------
+var manualPause = false          // true quando avete premuto voi ESC o P (diversa dalla pausa automatica del cambio scheda)
+function resumeAudioAfterPause() { if (ac && ac.state === 'suspended') ac.resume() }
+function showPauseMenu(on) {
+  byId('gioco').className = on ? '' : 'gioca'                // in pausa il cursore del mouse torna visibile
+  byId('schermo').style.display = on ? 'flex' : 'none'
+  if (!on) { applyMenuView('play'); return }
+  byId('schermo').style.background = 'rgba(0,0,0,0.72)'
+  byId('scelta-canzone').style.display = 'none'
+  setTitle('PAUSA', 5)
+  byId('riga1').textContent = 'PUNTI ' + score + '   COMBO ' + combo
+  byId('riga2').textContent = bestScore ? 'RECORD ' + bestScore : ''
+  applyMenuView('pausa')
+}
+function togglePause() {         // ESC o P, solo al computer e solo durante la partita
+  if (gameState !== 'play' || inVR()) return
+  manualPause = !manualPause
+  if (manualPause) playMenu(SUONO_MENU_PAUSA, 6, 18); else playMenu(SUONO_MENU_CONFERMA, 3)
+  setPaused(manualPause || document.visibilityState === 'hidden')
+  showPauseMenu(manualPause)
+}
+function restartFromPause() {
+  stopMusic()
+  manualPause = false; paused = false
+  resumeAudioAfterPause()
+  unlockAudio()
+  startGame()
+}
+function backToMenu() {          // da pausa, game over o vittoria: si torna ai 4 pulsanti
+  playMenu(SUONO_MENU_INDIETRO, 5)
+  if (gameState === 'play') stopMusic()
+  manualPause = false; paused = false
+  resumeAudioAfterPause()
+  menuLast = 'gioca'
+  gameState = 'menu'
+  clearBlocks()
+  showScreen('menu')
+}
+function currentButtons() {      // i pulsanti che si vedono adesso, per le frecce della tastiera
+  var ids = []
+  if (gameState === 'menu' && menuView === 'main') ids = ['gioca', 'regole', 'comandi', 'statistiche', 'esci']
+  if (gameState === 'gameover' || gameState === 'win') ids = ['rigioca', 'menu-fine']
+  if (gameState === 'play' && manualPause) ids = ['riprendi', 'ricomincia', 'menu-pausa']
+  return ids.map(byId)
+}
+var menuLast = 'gioca'           // l'ultimo pulsante premuto: tornando indietro la selezione riparte da lui
+function openSongs() {           // dopo GIOCA: si sceglie la canzone, poi INIZIA
+  playMenu(SUONO_MENU_CONFERMA, 3)
+  menuLast = 'gioca'
+  menuView = 'canzoni'
+  renderSongCards()                // i record possono essere cambiati dopo una partita
+  setTitle('SCEGLI LA CANZONE', 3)                           // più piccolo del solito: sotto devono starci le schede
+  applyMenuView('menu')
+  byId('parti').focus()
+}
+function openInfo(which) {
+  playMenu(SUONO_MENU_CONFERMA, 3)
+  menuLast = which                 // gli id dei pulsanti sono uguali ai nomi delle pagine: regole, comandi, statistiche, esci
+  menuView = which
+  setTitle(which.toUpperCase(), 5)
+  byId('info-testo').textContent = menuText(which)
+  applyMenuView('menu')
+  byId('indietro').focus()
+}
+function closeInfo() {
+  playMenu(SUONO_MENU_INDIETRO, 5)
+  menuView = 'main'
+  setTitle(TITOLO, 6)
+  showScreen('menu')
+  byId(menuLast).focus()
+}
+function exitGame() {            // ESCI: si torna al sito hub, con l'elenco dei giochi
+  if (inVR()) exitVR()
+  playMenu(SUONO_MENU_PAUSA, 5, 18)                          // il suono d'addio, poi si parte (mezzo secondo, come negli altri giochi)
+  setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
+}
+function setupMainMenu() {
+  byId('gioca').addEventListener('click', function (e) { e.stopPropagation(); openSongs() })
+  byId('parti').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); pressStart() })
+  byId('indietro-canzoni').addEventListener('click', function (e) { e.stopPropagation(); closeInfo() })
+  byId('regole').addEventListener('click', function (e) { e.stopPropagation(); openInfo('regole') })
+  byId('comandi').addEventListener('click', function (e) { e.stopPropagation(); openInfo('comandi') })
+  byId('statistiche').addEventListener('click', function (e) { e.stopPropagation(); openInfo('statistiche') })
+  byId('esci').addEventListener('click', function (e) { e.stopPropagation(); exitGame() })
+  byId('indietro').addEventListener('click', function (e) { e.stopPropagation(); closeInfo() })
+  byId('riprendi').addEventListener('click', function (e) { e.stopPropagation(); togglePause() })
+  byId('ricomincia').addEventListener('click', function (e) { e.stopPropagation(); restartFromPause() })
+  byId('menu-pausa').addEventListener('click', function (e) { e.stopPropagation(); backToMenu() })
+  byId('rigioca').addEventListener('click', function (e) { e.stopPropagation(); unlockAudio(); pressStart() })
+  byId('menu-fine').addEventListener('click', function (e) { e.stopPropagation(); if (screenWait <= 0) backToMenu() })
+  addEventListener('keydown', function (e) {
+    if (gameState === 'play' && (e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { togglePause(); return }
+    if (gameState === 'menu' && menuView === 'canzoni' && /^Arrow/.test(e.code)) {       // frecce: si scorrono le schede
+      var now = byId('canzone').selectedIndex
+      if (e.code === 'ArrowRight' || e.code === 'ArrowDown') chooseSong(now + 1)
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') chooseSong(now - 1)
+      e.preventDefault()
+      return
+    }
+    if (gameState === 'menu' && menuView !== 'main') { if (e.code === 'Escape' || (e.code === 'Backspace' && menuView !== 'canzoni')) closeInfo(); return }
+    var list = currentButtons(), n = list.length, i = list.indexOf(document.activeElement)
+    if (!n) return
+    if (e.code === 'ArrowRight' || e.code === 'ArrowDown') { list[(i + 1) % n].focus(); e.preventDefault(); playMenu(SUONO_MENU_SPOSTA) }
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') { list[(i + n - 1) % n].focus(); e.preventDefault(); playMenu(SUONO_MENU_SPOSTA) }
+  })
+  var pulsanti = document.querySelectorAll('.voce')           // il mouse sopra un pulsante: stesso tic delle frecce
+  for (var b = 0; b < pulsanti.length; b++) pulsanti[b].addEventListener('pointerenter', function () { playMenu(SUONO_MENU_SPOSTA) })
+  byId('canzone').addEventListener('change', function () { playMenu(SUONO_MENU_SPOSTA) })
 }
 
 function selectedSongName() {
   var select = byId('canzone')
-  return select.options.length && select.selectedIndex >= 0 ? select.options[select.selectedIndex].text : MUSICA || 'Musica del gioco'
+  return select.options.length && select.selectedIndex >= 0 ? select.options[select.selectedIndex].text : MUSICA || 'Egg in the rice'
 }
 
+// ---------- la schermata di scelta della canzone: una scheda per brano ----------
+var SONG_BEST_KEY = 'beat-slash-record-canzoni'
+var songBest = {}
+try { var savedBest = JSON.parse(localStorage.getItem(SONG_BEST_KEY)); if (savedBest && typeof savedBest === 'object') songBest = savedBest } catch (e) {}
+function saveSongRecord() {
+  var name = selectedSongName()
+  if (score > (songBest[name] || 0)) {
+    songBest[name] = score
+    try { localStorage.setItem(SONG_BEST_KEY, JSON.stringify(songBest)) } catch (e) {}
+  }
+}
+function blocksPerMinute(song) {   // quanti blocchi arrivano in un minuto: si conta lo spartito e si moltiplica per i battiti al minuto
+  var source = song.spartito || CANZONE_BASE.spartito
+  if (!Array.isArray(source)) source = String(source).split('\n')
+  var blocks = 0
+  for (var i = 0; i < source.length; i++) {
+    var cells = String(source[i]).trim().split(/\s+/)
+    for (var c = 0; c < cells.length; c++) if (cells[c] && 'sSdD'.indexOf(cells[c][0]) >= 0) blocks++
+  }
+  return source.length ? Math.round(blocks / source.length * (song.bpm || CANZONE_BASE.bpm)) : 0
+}
+function stars(perMinute) {        // la difficoltà, da 1 a 5, dai blocchi al minuto
+  var n = perMinute < 30 ? 1 : perMinute < 45 ? 2 : perMinute < 60 ? 3 : perMinute < 75 ? 4 : 5
+  return '★'.repeat(n) + '☆'.repeat(5 - n)
+}
+function clock(seconds) { return Math.floor(seconds / 60) + ':' + ('0' + Math.round(seconds % 60)).slice(-2) }
+function renderSongCards() {
+  var box = byId('schede'), select = byId('canzone')
+  box.textContent = ''
+  for (var i = 0; i < select.options.length; i++) {
+    var song = CANZONI[i] || {}                              // l'ultima voce, "altro", non è in CANZONI: usa i valori delle IMPOSTAZIONI
+    var name = select.options[i].text
+    var perMinute = blocksPerMinute(song)
+    var card = document.createElement('button')
+    card.type = 'button'
+    card.className = 'scheda' + (i === select.selectedIndex ? ' scelta' : '')
+    card.innerHTML =
+      '<span class="num">' + ('0' + (i + 1)).slice(-2) + '</span>' +
+      '<span class="nome"></span>' +
+      '<span class="dati">' + (song.bpm || CANZONE_BASE.bpm) + ' BPM' + (song.durata ? '  ·  ' + clock(song.durata) : '') + '</span>' +
+      '<span class="dati stelle" title="' + perMinute + ' blocchi al minuto">' + stars(perMinute) + '</span>' +
+      '<span class="rec">RECORD ' + (songBest[name] || '---') + '</span>' +
+      '<span class="eq"><i></i><i></i><i></i><i></i><i></i></span>'
+    card.querySelector('.nome').textContent = name.toUpperCase()   // textContent: un titolo strano non rompe la pagina
+    ;(function (index) {
+      card.addEventListener('click', function (e) { e.stopPropagation(); chooseSong(index) })
+      card.addEventListener('dblclick', function (e) { e.stopPropagation(); unlockAudio(); pressStart() })   // doppio clic: si parte
+    })(i)
+    box.appendChild(card)
+  }
+}
+function chooseSong(index) {
+  var select = byId('canzone'), n = select.options.length
+  index = (index + n) % n
+  if (index === select.selectedIndex) return
+  select.selectedIndex = index
+  select.dispatchEvent(new Event('change'))                  // lo stesso evento del vecchio menu: cambia musica, tempo e spartito
+  renderSongCards()
+}
+var CANZONE_BASE = null          // tempo, spartito, basso e melodia delle IMPOSTAZIONI: si torna qui per i brani che non hanno i loro
+function applySong(song) {       // mette in gioco il tempo, lo spartito e la musica del brano scelto
+  var base = CANZONE_BASE
+  BPM = song.bpm || base.bpm
+  SPARTITO = song.spartito || base.spartito
+  BASSO = song.basso || base.basso
+  MELODIA = song.melodia || base.melodia
+  RIPETIZIONI = song.ripetizioni || base.ripetizioni
+  ONDA = song.onda || base.onda
+  CASSA_DOPPIA = song.cassaDoppia === true
+  INIZIO = typeof song.inizio === 'number' ? song.inizio : base.inizio     // per gli mp3: i secondi prima del primo battito
+  readPattern()
+}
 function setupSongMenu() {
   var select = byId('canzone')
+  CANZONE_BASE = { file: MUSICA, onda: ONDA, inizio: INIZIO, bpm: BPM, spartito: SPARTITO, basso: BASSO, melodia: MELODIA, ripetizioni: RIPETIZIONI }
   for (var i = 0; i < CANZONI.length; i++) {
     var option = document.createElement('option')
-    option.value = CANZONI[i].file
+    option.value = String(i)                                  // la posizione nella lista: due brani del gioco hanno lo stesso file ''
     option.textContent = CANZONI[i].nome
     select.appendChild(option)
   }
-  if (Array.prototype.some.call(select.options, function (option) { return option.value === MUSICA })) {
-    select.value = MUSICA
+  var first = -1
+  for (var k = 0; k < CANZONI.length && first < 0; k++) if (CANZONI[k].file === MUSICA) first = k
+  if (first >= 0) {
+    select.value = String(first)
+    applySong(CANZONI[first])
   } else {
     var custom = document.createElement('option')
-    custom.value = MUSICA
-    custom.textContent = MUSICA || 'Musica del gioco'
+    custom.value = 'altro'
+    custom.textContent = MUSICA || 'Egg in the rice'
     custom.selected = true
     select.appendChild(custom)
   }
   select.addEventListener('pointerdown', function (e) { e.stopPropagation() })
   select.addEventListener('click', function (e) { e.stopPropagation() })
   select.addEventListener('change', function () {
-    MUSICA = select.value
     musicFailed = false
     musicWaiting = false
     musicRefused = false
     pendingMessage = ''
+    if (select.value !== 'altro') {
+      var song = CANZONI[+select.value]
+      MUSICA = song.file
+      applySong(song)
+    } else { MUSICA = CANZONE_BASE.file; applySong({}) }   // il brano "altro" (un mp3 scritto in MUSICA) usa tempo e spartito delle IMPOSTAZIONI
     if (music) {
       music.pause()
       music.removeAttribute('src')
@@ -1435,6 +1761,7 @@ function setupSongMenu() {
     if (usingOwnMusic()) loadMusic()
     if (gameState === 'menu') showScreen('menu')
   })
+  renderSongCards()
 }
 function updateScreens(dt) {
   screenWait = Math.max(0, screenWait - dt)
@@ -1453,6 +1780,22 @@ function updateScreens(dt) {
 var BEST_KEY = 'beat-slash-record'
 function loadBest() { try { return +localStorage.getItem(BEST_KEY) || 0 } catch (e) { return 0 } }
 function saveBest(n) { try { localStorage.setItem(BEST_KEY, String(n)) } catch (e) {} }
+
+// ---------- le statistiche: restano nel browser, come il record ----------
+var STATS_KEY = 'beat-slash-statistiche'
+function loadStats() {
+  var s = { partite: 0, vinte: 0, tagliati: 0, mancati: 0 }
+  try { var saved = JSON.parse(localStorage.getItem(STATS_KEY)); for (var k in s) s[k] = +saved[k] || 0 } catch (e) {}
+  return s
+}
+var stats = loadStats()
+function addStats(won) {         // si chiama a fine partita (game over o canzone finita): una partita lasciata a metà non conta
+  stats.partite++
+  if (won) stats.vinte++
+  stats.tagliati += cutCount
+  stats.mancati += missCount
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)) } catch (e) {}
+}
 
 // ---------- i suoni: Web Audio. Il browser accende l'audio solo dopo il primo tasto o clic ----------
 var ac = null, master = null, noiseBuffer = null
@@ -1501,6 +1844,62 @@ function tone(note, endNote, frames, volume, delayFrames, wave, when) {
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d)
   o.connect(gain); o.start(t); o.stop(t + d + 0.02)
 }
+// ---------- i suoni dei menu: la "pluck" synthwave ----------
+// due onde a dente di sega un po' scordate (il suono largo e caldo degli anni '80), un filtro che si chiude
+// mentre la nota si spegne, e un'eco che la ripete più piano
+var echoBus = null
+function getEchoBus() {          // si crea la prima volta che serve: ingresso -> ritardo di 0,19 secondi -> di nuovo ingresso, più piano
+  if (echoBus) return echoBus
+  var input = ac.createGain(), delay = ac.createDelay(1), feedback = ac.createGain(), wet = ac.createGain()
+  delay.delayTime.value = 0.19; feedback.gain.value = 0.35; wet.gain.value = 0.45
+  input.connect(master)                                      // il suono secco
+  input.connect(delay); delay.connect(feedback); feedback.connect(delay)
+  delay.connect(wet); wet.connect(master)                    // l'eco
+  echoBus = input
+  return echoBus
+}
+function pluck(note, frames, volume, delayFrames) {
+  if (!soundOn()) return
+  var f = noteFreq(note)
+  if (f === null) return
+  var t = ac.currentTime + (delayFrames || 0) / 60, d = Math.max(0.05, (frames || 12) / 60)
+  var filter = ac.createBiquadFilter(), gain = ac.createGain(), v = 0.16 * (volume == null ? 1 : volume)
+  filter.type = 'lowpass'; filter.Q.value = 5
+  filter.frequency.setValueAtTime(5000, t); filter.frequency.exponentialRampToValueAtTime(500, t + d)
+  gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(v, t + 0.008); gain.gain.exponentialRampToValueAtTime(0.0001, t + d)
+  filter.connect(gain); gain.connect(getEchoBus())
+  var detune = [-9, 9]
+  for (var i = 0; i < 2; i++) {
+    var o = ac.createOscillator()
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.detune.value = detune[i]
+    o.connect(filter); o.start(t); o.stop(t + d + 0.05)
+  }
+}
+function playSynth(notes, stepFrames, lengthFrames, volume) {   // le note una dopo l'altra, ogni stepFrames fotogrammi
+  if (!Array.isArray(notes)) return
+  for (var i = 0; i < notes.length; i++) pluck(notes[i], lengthFrames || 14, volume, i * (stepFrames || 4))
+}
+var lastMenuSound = 0
+function playMenu(notes, stepFrames, lengthFrames) {
+  var now = performance.now()
+  if (now - lastMenuSound < 45) return                       // passando veloci su più pulsanti non si accavallano
+  lastMenuSound = now
+  playSynth(notes, stepFrames, lengthFrames)
+}
+// ---------- partenza, vittoria, sconfitta: gli stessi suoni synthwave, con un effetto in più ciascuno ----------
+function soundStart() {
+  playSynth(SUONO_START, 3, 16)
+  tone('A-3', 'A-5', 20, 0.3, 0, 'sawtooth')                 // una salita sotto l'arpeggio: il "via!"
+}
+function soundWin() {
+  playSynth(SUONO_VITTORIA, 4, 26)
+  var chord = Array.isArray(SUONO_VITTORIA) ? SUONO_VITTORIA.slice(-3) : []
+  for (var i = 0; i < chord.length; i++) pluck(chord[i], 90, 1, SUONO_VITTORIA.length * 4)   // l'accordo finale resta in aria con l'eco
+}
+function soundLose() {
+  playSynth(SUONO_FINE, 7, 26)
+  tone('A-3', 'A-1', 60, 0.5, 20, 'sawtooth')                // il tono cade: un nastro che si ferma
+}
 var lastSound = new Map()
 function playSound(notes, frames, volume) {                  // lo stesso suono al massimo ogni 40 millesimi
   var now = performance.now()
@@ -1523,6 +1922,35 @@ function noise(t, length, filterType, frequency, volume) {
 }
 function playSwish() { if (soundOn()) noise(ac.currentTime, 0.12, 'bandpass', 3000, 0.35) }
 
+// ---------- la katana: il fendente nell'aria e il colpo sul blocco ----------
+function ping(t, freq, endFreq, length, volume, type) {      // una nota che si spegne in fretta, con il tono che scende un po'
+  var o = ac.createOscillator(), g = ac.createGain()
+  o.type = type || 'sine'
+  o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(endFreq, t + length)
+  g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.0001, t + length)
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + length + 0.02)
+}
+function playWhoosh(speed) {     // il fendente: rumore filtrato che sale veloce di tono e poi scende, come l'aria tagliata. Più la lama corre, più è forte. Suona solo su un blocco colpito.
+  if (!soundOn()) return
+  var t = ac.currentTime, v = 0.12 + Math.min(1, speed / 9) * 0.3
+  var src = ac.createBufferSource(); src.buffer = noiseBuffer
+  var filter = ac.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 1.4
+  filter.frequency.setValueAtTime(700, t); filter.frequency.exponentialRampToValueAtTime(3400, t + 0.07); filter.frequency.exponentialRampToValueAtTime(1200, t + 0.22)
+  var gain = ac.createGain()
+  gain.gain.setValueAtTime(0.0001, t); gain.gain.linearRampToValueAtTime(v, t + 0.06); gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
+  src.connect(filter); filter.connect(gain); gain.connect(master)
+  src.start(t); src.stop(t + 0.25)
+}
+function playSlash() {           // il colpo: sfrigolio del filo, "shing" metallico e il tonfo del blocco che si spezza
+  if (!soundOn()) return
+  var t = ac.currentTime
+  noise(t, 0.07, 'highpass', 6000, 0.5)                      // il filo che morde
+  noise(t, 0.18, 'bandpass', 2600, 0.22)                     // il fruscio che resta dietro
+  ping(t, 3136, 2800, 0.35, 0.10, 'triangle')                // lo "shing": due note acute non in armonia, come il metallo
+  ping(t, 4699, 4200, 0.28, 0.06, 'sine')
+  ping(t, 170, 45, 0.10, 0.35, 'sine')                       // il tonfo
+}
+
 // ---------- la musica fatta dal codice: cassa, charleston, battimani, basso e melodia ----------
 var INTRO_BATTITI = 8
 var songTime = 0, musicStart = 0, nextStep = 0, music = null, musicFailed = false, musicWaiting = false
@@ -1544,8 +1972,8 @@ function playStep(i, t) {
   var lead = INTRO_BATTITI * 2, end = builtInSteps() - 8
   if (i >= end) { if (i === end) { kick(t); tone('A-2', null, 40, 0.5, 0, 'sawtooth', t) } return }
   var onBeat = i % 2 === 0, beat = i / 2
-  if (onBeat) kick(t)
-  if (!onBeat && i >= 8) noise(t, 0.04, 'highpass', 7000, 0.18)
+  if (onBeat || CASSA_DOPPIA) kick(t)                         // cassa doppia: anche sui mezzi battiti
+  if (!onBeat && i >= 8 && !CASSA_DOPPIA) noise(t, 0.04, 'highpass', 7000, 0.18)
   if (onBeat && i >= lead && beat % 4 % 2 === 1) noise(t, 0.14, 'bandpass', 1500, 0.4)
   if (i >= lead && Array.isArray(BASSO) && BASSO.length) tone(BASSO[(i - lead) % BASSO.length], null, 10, 0.5, 0, 'sawtooth', t)
   if (i >= lead + 32 && Array.isArray(MELODIA) && MELODIA.length) tone(MELODIA[(i - lead) % MELODIA.length], null, 9, 0.25, 0, null, t)
@@ -1636,9 +2064,9 @@ function loadMusic() {
   loadedMusic.addEventListener('error', function () {        // il file non c'è o non si apre: si usa la musica del gioco
     if (music !== loadedMusic) return
     musicFailed = true; musicWaiting = false
-    pendingMessage = /\.[a-z0-9]{2,4}$/i.test(MUSICA) ? 'NON TROVO ' + MUSICA + ': USO LA MUSICA DEL GIOCO' : 'MUSICA: MANCA .mp3 ALLA FINE DEL NOME'
+    try { console.warn('Synth Slash: non riesco a caricare "' + MUSICA + '" (file mancante, nome diverso o cartella sbagliata). Suona la musica di riserva del gioco.') } catch (e) {}   // si vede in F12, scheda Console
+    pendingMessage = /\.[a-z0-9]{2,4}$/i.test(MUSICA) ? '' : 'MUSICA: MANCA .mp3 ALLA FINE DEL NOME'   // file mancante: nessuna scritta, si usa in silenzio la musica del gioco
     if (gameState === 'menu') showScreen('menu')
-    else showMessage('NON TROVO ' + MUSICA)
     if (gameState === 'play' && ac) { musicStart = ac.currentTime - songTime; nextStep = Math.max(0, Math.ceil(songTime * BPM / 30)) }
   })
   loadedMusic.src = MUSICA
@@ -1720,12 +2148,22 @@ function startThree() {
   tmpA = new THREE.Vector3(); tmpB = new THREE.Vector3(); mirror = new THREE.Vector3()
   mouseHilt = new THREE.Vector3(); mouseTip = new THREE.Vector3(); mousePoint = new THREE.Vector3()
   gridColor = new THREE.Color(colorNumber(COLORE_GRIGLIA)); pulseColor = new THREE.Color(colorNumber(COLORE_SINISTRA))
-  bladeGeometry = new THREE.BoxGeometry(0.022, 0.022, 1); bladeGeometry.translate(0, 0, -0.5)
-  handleGeometry = new THREE.BoxGeometry(0.035, 0.035, 0.16); handleGeometry.translate(0, 0, 0.06)
+  bladeGeometry = new THREE.BoxGeometry(0.03, 0.01, 1); bladeGeometry.translate(0, 0, -0.5)    // la lama: piatta, larga 3 cm
+  glowGeometry = new THREE.BoxGeometry(0.022, 0.022, 1); glowGeometry.translate(0, 0, -0.5)    // per gli aloni
+  edgeGeometry = new THREE.BoxGeometry(0.008, 0.013, 1); edgeGeometry.translate(0, 0, -0.5)    // il filo bianco
+  tipGeometry = new THREE.ConeGeometry(0.015, 0.06, 4); tipGeometry.translate(0, 0.03, 0); tipGeometry.rotateX(-Math.PI / 2)   // la punta, a rombo
+  handleGeometry = new THREE.BoxGeometry(0.03, 0.03, 0.24); handleGeometry.translate(0, 0, 0.13)
+  guardGeometry = new THREE.CylinderGeometry(0.05, 0.05, 0.008, 8); guardGeometry.rotateX(Math.PI / 2)
+  wrapGeometry = new THREE.BoxGeometry(0.036, 0.036, 0.012)
+  pommelGeometry = new THREE.BoxGeometry(0.04, 0.04, 0.02)
 
   var stage = byId('gioco')
   stage.style.fontFamily = fontFamily()
   stage.style.color = col(COLORE_TESTO)
+  stage.style.setProperty('--sfondo', col(COLORE_SFONDO))      // i colori dei pulsanti e del titolo vengono dalla palette
+  stage.style.setProperty('--rosa', col(COLORE_SINISTRA))
+  stage.style.setProperty('--ciano', col(COLORE_DESTRA))
+  stage.style.setProperty('--testo', col(COLORE_TESTO))
   byId('colpo').style.boxShadow = 'inset 0 0 6em 1em ' + col(COLORE_TESTO)
   document.body.style.background = col(COLORE_SFONDO)
 
@@ -1746,8 +2184,8 @@ function startThree() {
   addEventListener('resize', resizeStage)
   resizeStage()
   updateHud()
+  setupMainMenu()
   showScreen('menu')
-  byId('gioco').addEventListener('pointerdown', function () { if (gameState !== 'play') pressStart() })
 
   var last = performance.now(), frames = 0, fpsClock = last
   renderer.setAnimationLoop(function () {                    // al computer e nel visore: lo stesso ciclo
