@@ -14,8 +14,8 @@
 ║                                                                  ║
 ╚══════════════════════════════════════════════════════════════════╝
 
-  IL GIOCO   Un piccolo Survivors. Lo sciame di bug arriva dai bordi e ti insegue: tu scappi,
-             l'arma spara da sola al nemico più vicino. Raccogli le gemme, sali di livello, resisti.
+  IL GIOCO   Un piccolo Survivors. Gli zombie arrivano dai bordi e ti inseguono: tu scappi,
+             l'arma spara da sola al nemico più vicino. Raccogli le gocce di sangue, sali di livello, resisti.
   COMANDI    Frecce oppure W A S D per muoverti. INVIO (o un clic) per iniziare e per rigiocare.
 
   IL MOTORE  Phaser 3, una libreria vera per giochi 2D, è già dentro questo file, in fondo.
@@ -36,7 +36,7 @@
      6. La velocità dell'eroe         VELOCITA_EROE
      7. I nemici                      NEMICI_MAX, NEMICI_OGNI, VELOCITA_NEMICI, VITA_NEMICI
      8. L'arma                        ARMA_CADENZA, ARMA_DANNO
-     9. Gli sprite in pixel           SPRITE_EROE, SPRITE_NEMICO, SPRITE_COLPO, SPRITE_GEMMA
+     9. Gli sprite in pixel           SPRITE_SOLDATO, SPRITE_NEMICO, SPRITE_COLPO, SPRITE_GEMMA
     10. I suoni                       SUONI_ATTIVI, VOLUME, ONDA e le note SUONO_...
 
   BONUS (con Claude Code)   Un secondo tipo di nemico, un'arma nuova, un boss.
@@ -46,7 +46,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SURVIVOR</title>
+<title>Zombie Survivors</title>
 <!--
   FONT DA GOOGLE FONTS (facoltativo, serve internet)
   Scegliete il font su fonts.google.com, copiate il <link> che vi dà e incollatelo qui sotto,
@@ -54,16 +54,154 @@
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Almendra+SC&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
 
 <style>
   html, body { margin: 0; height: 100%; background: #0A0F0A; overflow: hidden; }
   #gioco { width: 100%; height: 100%; }
   canvas { display: block; outline: none; cursor: pointer; }
+
+  /* MENU PRINCIPALE: sta sopra il canvas, nella stessa area 16:9 del gioco */
+  #menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+          width: min(100vw, 177.78vh); height: min(56.25vw, 100vh);
+          display: none; flex-direction: column; align-items: center; justify-content: flex-end;
+          padding-bottom: 5%; box-sizing: border-box; font-family: var(--font), monospace; z-index: 10; }
+  #menu.aperto { display: flex; }
+  #menu .pagina { display: none; flex-direction: column; align-items: center; gap: 1.1vmin; width: 100%; }
+  #menu .pagina.attiva { display: flex; }
+  #menu button { width: min(27%, 52vh); padding: .8vmin 0; font: bold 3vmin var(--font), monospace;
+                 color: var(--testo); background: rgba(10,0,0,.72); border: .4vmin solid var(--sangue);
+                 cursor: pointer; letter-spacing: .2vmin; text-shadow: 0 .3vmin .6vmin #000; }
+  #menu button.sel { background: var(--sangue); color: #f2e8d0; outline: none; box-shadow: 0 0 2.4vmin rgba(200,20,20,.6); }
+  #menu button.indietro { position: absolute; right: 3%; bottom: 4%; width: auto; padding: .6vmin 1.5vmin; font-size: 1.9vmin; }
+  #menu.pausa { background: rgba(0,0,0,.62); justify-content: center; padding-bottom: 0; }   /* in pausa il gioco si oscura e i bottoni stanno al centro */
+  #menu.fine { background: rgba(8,0,0,.5); justify-content: center; padding-bottom: 0; animation: dissolvi 1s ease-out; }   /* il game over appare piano */
+  @keyframes dissolvi { from { opacity: 0 } to { opacity: 1 } }
+  #menu .nuovo-record { color: #ff3b2f; font-weight: bold; }
+  #menu h1 { margin: 0 0 1.6vmin; font-size: 6.5vmin; letter-spacing: .6vmin; color: var(--testo); text-align: center; }
+  #menu .etichetta { margin: 0 0 .6vmin; font-size: 2.6vmin; color: var(--testo); text-shadow: 0 .3vmin .8vmin #000; text-align: center; letter-spacing: .3vmin; }
+  #menu .info { margin: .6vmin 0 0; min-height: 2.8vmin; font-size: 2vmin; color: var(--testo); opacity: .85; text-align: center; }
+  #menu #pers-bottoni { display: flex; gap: 1.4vmin; }
+  #menu button.casella { width: 11vmin; height: 11vmin; padding: 0; display: flex; align-items: center; justify-content: center; }
+  #menu button.casella canvas { width: 82%; height: 82%; image-rendering: pixelated; }
+  #menu button.casella svg { width: 50%; height: 50%; fill: currentColor; opacity: .75; }
+  #menu .scheda { display: flex; align-items: center; gap: 2.2vmin; width: 44%; padding: 1vmin 2.2vmin; text-align: left; font-size: 2.1vmin; }
+  #menu .scheda canvas { height: 15vmin; image-rendering: pixelated; flex: none; }
+  #menu .scheda h2 { text-align: left; margin: 0 0 .8vmin; }
+  #menu .scheda p { margin: .4vmin 0; white-space: pre-line; }
+  #menu .scheda ul { margin: 0; padding-left: 3.2vmin; text-align: left; }
+  #menu .scheda li { margin: .7vmin 0; line-height: 1.25; }
+  #menu .scheda li::marker { color: #d02a22; font-size: 1.5em; }
+  #menu .testo { width: 58%; padding: 1.8vmin 2.2vmin; background: rgba(10,0,0,.82); border: .4vmin solid var(--sangue);
+                 color: var(--testo); font-size: 2.4vmin; line-height: 1.45; box-sizing: border-box; margin-bottom: 3vmin; }
+  #menu .tabella { width: 100%; border-collapse: collapse; font-size: 1.9vmin; }
+  #menu .tabella th { color: var(--sangue); font-weight: bold; padding: .5vmin 1vmin; border-bottom: .3vmin solid var(--sangue); text-shadow: 0 0 1vmin #000; filter: brightness(1.5); }
+  #menu .tabella td { padding: .9vmin 1vmin; }
+  #menu .tabella td:first-child, #menu .tabella th:first-child { text-align: left; }
+  #menu .testo h2 { margin: 0 0 .8vmin; font-size: 3.3vmin; text-align: center; }
+  #menu .testo p { margin: .6vmin 0; }
+  /* LE PAGINE CHE SI APRONO DAL MENU PRINCIPALE (difficoltà, personaggio, regole, comandi, statistiche): al centro e più grandi */
+  #menu.centrato { justify-content: center; padding-bottom: 0; }
+  #menu.centrato button:not(.indietro) { width: min(38%, 74vh); padding: 1.1vmin 0; font-size: 4.2vmin; }
+  #menu.centrato .etichetta { font-size: 4vmin; margin-bottom: 1.6vmin; }
+  #menu.centrato .info { font-size: 2.8vmin; min-height: 4vmin; margin-top: 1.4vmin; }
+  #menu.centrato #pers-bottoni { gap: 2vmin; margin-top: 1vmin; }
+  #menu.centrato button.casella { width: 15vmin; height: 15vmin; padding: 0; }
+  #menu.centrato .scheda { width: 62%; padding: 1.8vmin 3.2vmin; font-size: 3vmin; gap: 3.2vmin; margin-bottom: 1.6vmin; }
+  #menu.centrato .scheda canvas { height: 21vmin; }
+  #menu.centrato .scheda h2 { font-size: 4.2vmin; }
+  #menu.centrato .elenco { width: 82%; max-width: 82%; padding: 3vmin 4vmin 3.4vmin; margin-bottom: 0; }
+  #menu.centrato .elenco h2 { font-size: 5vmin; margin-bottom: 2.4vmin; }
+  #menu.centrato .elenco li { font-size: min(3.5vmin, 1.95vw); margin: 1.6vmin 0; }
+  #menu.centrato .testo:not(.elenco):not(.scheda) { width: 82%; margin-bottom: 0; font-size: 3vmin; }
+  #menu.centrato .tabella { font-size: min(2.7vmin, 1.5vw); }
+  #menu.centrato .tabella td { padding: 1.4vmin 1vmin; }
+  /* REGOLE e COMANDI: un elenco puntato, una riga per voce */
+  #menu .elenco { width: 74%; max-width: 74%; padding: 2.2vmin 3vmin 2.4vmin; }
+  #menu .elenco h2 { margin: 0 0 1.6vmin; padding-bottom: 1vmin; border-bottom: .3vmin solid var(--sangue); letter-spacing: .5vmin; }
+  #menu .elenco ul { margin: 0; padding-left: 3.4vmin; text-align: left; }
+  #menu .elenco li { margin: 1.1vmin 0; font-size: min(2.7vmin, 1.55vw); line-height: 1.3; overflow-wrap: anywhere; }   /* il testo si rimpicciolisce con la finestra e, se proprio non ci sta, va a capo invece di uscire */
+  #menu .elenco li::marker { color: #d02a22; font-size: 2.6vmin; }
+  #menu .elenco b { color: #ee5a46; letter-spacing: .15vmin; text-shadow: 0 .2vmin .5vmin #000; }
 </style>
 </head>
 <body>
 <div id="gioco"></div>
+<div id="menu">
+  <div class="pagina attiva" id="pag-menu">
+    <button id="btn-gioca">GIOCA</button>
+    <button id="btn-regole">REGOLE</button>
+    <button id="btn-comandi">COMANDI</button>
+    <button id="btn-record">STATISTICHE</button>
+    <button id="btn-esci">ESCI</button>
+  </div>
+  <div class="pagina" id="pag-difficolta">
+    <p class="etichetta">SCEGLI LA DIFFICOLTÀ</p>
+    <div id="diff-bottoni" style="display:contents"></div>
+    <p class="info" id="diff-info"></p>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-personaggio">
+    <p class="etichetta">SCEGLI IL PERSONAGGIO</p>
+    <div class="testo scheda">
+      <canvas id="pers-anteprima"></canvas>
+      <div><h2 id="pers-nome"></h2><ul id="pers-info"></ul></div>
+    </div>
+    <div id="pers-bottoni"></div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-pausa">
+    <h1>PAUSA</h1>
+    <button id="btn-riprendi">RIPRENDI</button>
+    <button id="btn-regole-p">REGOLE</button>
+    <button id="btn-comandi-p">COMANDI</button>
+    <button id="btn-stat-p">STATISTICHE</button>
+    <button id="btn-menu-p">MENU PRINCIPALE</button>
+  </div>
+  <div class="pagina" id="pag-fine">
+    <h1>GAME OVER</h1>
+    <p class="nuovo-record" id="fine-record" style="display:none; margin:0 0 2vmin; font-size:4vmin; text-align:center">NUOVO RECORD!</p>
+    <button id="btn-rigioca">RIGIOCA</button>
+    <button id="btn-stat">STATISTICHE</button>
+    <button id="btn-menu-f">MENU PRINCIPALE</button>
+  </div>
+  <div class="pagina" id="pag-record">
+    <div class="testo" id="record-tab" style="text-align:center"></div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-stat">
+    <div class="testo" id="fine-stat" style="text-align:center"><h2>STATISTICHE</h2></div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-regole">
+    <div class="testo elenco">
+      <h2>REGOLE</h2>
+      <ul>
+        <li>Gli zombie arrivano dai bordi e ti inseguono.</li>
+        <li>L'arma spara da sola al nemico più vicino.</li>
+        <li>Raccogli le gocce di sangue: ogni livello ti rende più forte.</li>
+        <li>Ogni zombie ucciso vale punti, e anche ogni secondo vivo.</li>
+        <li>Evita le fiamme sul terreno: bruciano, poi spariscono.</li>
+        <li>Se la vita finisce è game over: resisti più che puoi!</li>
+      </ul>
+    </div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-comandi">
+    <div class="testo elenco">
+      <h2>COMANDI</h2>
+      <ul>
+        <li><b>FRECCE</b> o <b>W A S D</b>: muovi l'eroe e scegli nei menu</li>
+        <li><b>INVIO</b> o <b>SPAZIO</b>: entra nel menu selezionato (anche per rigiocare)</li>
+        <li><b>MOUSE</b>: clic sui bottoni</li>
+        <li><b>P</b>: pausa e riprendi la partita (anche con <b>BACKSPACE</b> in pausa)</li>
+        <li><b>BACKSPACE</b>: torna indietro nei menu</li>
+        <li>L'arma non si comanda: spara da sola.</li>
+      </ul>
+    </div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+</div>
 <script>
 
 // ╔══════════════════════════════════════════════════════════════════╗
@@ -87,7 +225,29 @@
 // ║                                                                  ║
 // ╚══════════════════════════════════════════════════════════════════╝
 
-var TITOLO = 'BAHAMUT QUEST'           // MODIFICA 1   il titolo (menu e scheda del browser)
+var NOME_GIOCO = 'Zombie Survivors'     // il nome del gioco (scheda del browser)
+var TITOLO = String.raw`
+            ▒███████▒ ▒█████   ███▄ ▄███▓ ▄▄▄▄    ██▓▓█████                 
+            ▒ ▒ ▒ ▄▀░▒██▒  ██▒▓██▒▀█▀ ██▒▓█████▄ ▓██▒▓█   ▀                 
+            ░ ▒ ▄▀▒░ ▒██░  ██▒▓██    ▓██░▒██▒ ▄██▒██▒▒███                   
+              ▄▀▒   ░▒██   ██░▒██    ▒██ ▒██░█▀  ░██░▒▓█  ▄                 
+            ▒███████▒░ ████▓▒░▒██▒   ░██▒░▓█  ▀█▓░██░░▒████▒                
+            ░▒▒ ▓░▒░▒░ ▒░▒░▒░ ░ ▒░   ░  ░░▒▓███▀▒░▓  ░░ ▒░ ░                
+            ░░▒ ▒ ░ ▒  ░ ▒ ▒░ ░  ░      ░▒░▒   ░  ▒ ░ ░ ░  ░                
+            ░ ░ ░ ░ ░░ ░ ░ ▒  ░      ░    ░    ░  ▒ ░   ░                   
+              ░ ░        ░ ░         ░    ░       ░     ░  ░                
+            ░                                  ░                            
+  ██████  █    ██  ██▀███   ██▒   █▓ ██▓ ██▒   █▓ ▒█████   ██▀███    ██████ 
+▒██    ▒  ██  ▓██▒▓██ ▒ ██▒▓██░   █▒▓██▒▓██░   █▒▒██▒  ██▒▓██ ▒ ██▒▒██    ▒ 
+░ ▓██▄   ▓██  ▒██░▓██ ░▄█ ▒ ▓██  █▒░▒██▒ ▓██  █▒░▒██░  ██▒▓██ ░▄█ ▒░ ▓██▄   
+  ▒   ██▒▓▓█  ░██░▒██▀▀█▄    ▒██ █░░░██░  ▒██ █░░▒██   ██░▒██▀▀█▄    ▒   ██▒
+▒██████▒▒▒▒█████▓ ░██▓ ▒██▒   ▒▀█░  ░██░   ▒▀█░  ░ ████▓▒░░██▓ ▒██▒▒██████▒▒
+▒ ▒▓▒ ▒ ░░▒▓▒ ▒ ▒ ░ ▒▓ ░▒▓░   ░ ▐░  ░▓     ░ ▐░  ░ ▒░▒░▒░ ░ ▒▓ ░▒▓░▒ ▒▓▒ ▒ ░
+░ ░▒  ░ ░░░▒░ ░ ░   ░▒ ░ ▒░   ░ ░░   ▒ ░   ░ ░░    ░ ▒ ▒░   ░▒ ░ ▒░░ ░▒  ░ ░
+░  ░  ░   ░░░ ░ ░   ░░   ░      ░░   ▒ ░     ░░  ░ ░ ░ ▒    ░░   ░ ░  ░  ░  
+      ░     ░        ░           ░   ░        ░      ░ ░     ░           ░  
+                                ░            ░
+`     // MODIFICA 1   il titolo del menu: ASCII art "Zombie Survivors" (per un titolo normale basta una scritta tra apici)
 //   Anche in ASCII art: generala su https://patorjk.com/software/taag/ e incollala così:
 //   var TITOLO = String.raw`
 //    ____   ____ ___    _    __  __ _____
@@ -97,7 +257,7 @@ var TITOLO = 'BAHAMUT QUEST'           // MODIFICA 1   il titolo (menu e scheda 
 //   |____/ \____|___/_/   \_\_|  |_|_____|
 //   `
 
-var FONT = 'Almendra SC'        // MODIFICA 2   il font dei testi. Senza internet funzionano:
+var FONT = 'Special Elite'        // MODIFICA 2   il font dei testi. Senza internet funzionano:
                                 //              'monospace' 'Courier New' 'Arial' 'Georgia'
                                 //              'Impact' 'Comic Sans MS' 'Trebuchet MS' 'Verdana'
 
@@ -105,17 +265,21 @@ var FONT = 'Almendra SC'        // MODIFICA 2   il font dei testi. Senza interne
 //   3            un numero da 0 a 5: un colore della tavolozza (GREEN qui sotto)
 //   '#ff4400'    un colore esadecimale, tra apici
 //   'gold'       un nome inglese, tra apici: 'red' 'gold' 'hotpink' 'cyan' 'orange' 'white' ...
-var COLORE_EROE = 'grey'             // MODIFICA 3   il corpo dell'eroe (il carattere # della sua mappa)
-var COLORE_EROE_2 = 'yellow'           // MODIFICA 3   gli occhi dell'eroe (il carattere o della sua mappa)
-var COLORE_NEMICO = 'green'           // MODIFICA 4   il corpo dei nemici (#)
-var COLORE_NEMICO_2 = 'black'         // MODIFICA 4   gli occhi dei nemici (o)
-var COLORE_GIGANTE = COLORE_NEMICO     //              il corpo del Gyaptus, il kyactus gigante (di solito come i nemici)
-var COLORE_GIGANTE_2 = COLORE_NEMICO_2 //              i suoi occhi, baffi e bocca
-var COLORE_SFONDO = '#94664B'           // MODIFICA 5   il pavimento
+var COLORE_EROE = '#9ab45a'             // MODIFICA 3   il corpo dell'eroe (il carattere # della sua mappa)
+var COLORE_EROE_2 = '#14140f'           // MODIFICA 3   gli occhi dell'eroe (il carattere o della sua mappa)
+var COLORE_NEMICO = '#98a487'           // MODIFICA 4   il corpo dei nemici (#)
+var COLORE_NEMICO_2 = '#14140f'         // MODIFICA 4   gli occhi dei nemici (o)
+var COLORE_SFONDO = '#1f1d1a'           // MODIFICA 5   il pavimento
 var COLORE_GRIGLIA = 'yellow'          // MODIFICA 5   i puntini sul pavimento
-var COLORE_COLPO = 'pink'            //              i colpi dell'arma
-var COLORE_GEMMA = 'green'            //              le gemme
-var COLORE_TESTO = 'pink'            //              le scritte
+var COLORE_COLPO = '#ffd84a'            //              i colpi dell'arma
+var COLORE_GEMMA = '#b01616'          //              le gocce di sangue (e la barra dell'esperienza in cima)
+var COLORE_GEMMA_2 = '#ff8080'        //              il riflesso sulla goccia
+var COLORE_TESTO = '#d9c9a3'         //              le scritte (color osso, come carta vecchia)
+var COLORE_HUD = '#c8261f'            //              il tempo e gli avvisi in partita (rosso sangue acceso, con il contorno nero)
+var COLORE_VITA_ALTA = '#39ff14'     //              la barra della vita: con tanta vita (verde acceso)
+var COLORE_VITA_MEDIA = '#ff8c00'    //              a metà (arancione)
+var COLORE_VITA_BASSA = '#e01010'    //              in pericolo (rosso)
+var COLORE_SANGUE = '#a01616'        //              bordi e selezione dei menu, e il titolo (rosso sangue)
 var GREEN = false                //              tavolozza: true = verde del corso, false = colorata
                                 //              0 nero, 1 scuro, 2 medio, 3 acceso, 4 chiaro, 5 bianco
 
@@ -127,110 +291,256 @@ var NEMICI_MAX = 200            // MODIFICA 7   quanti nemici, al massimo, sullo
 var NEMICI_OGNI = 1             // MODIFICA 7   ogni quanti secondi ne arriva un gruppo dai bordi
 var VELOCITA_NEMICI = 75        // MODIFICA 7   quanto corrono
 var VITA_NEMICI = 3             // MODIFICA 7   i loro punti vita
-var ONDATA_GIGANTE = 8          //              a quale ondata arriva il Gyaptus (una volta a partita)
-var VITA_GIGANTE = 40           //              i suoi punti vita: serve un sacco di colpi
 var ONDATA_SECONDI = 25         //              ogni quanti secondi arriva un'ondata nuova: gruppi più grandi, nemici più veloci
 
+var ARMA_CADENZA_MAX = 10         //              il massimo di colpi al secondo che gli upgrade possono dare
 var ARMA_CADENZA = 3            // MODIFICA 8   quanti colpi al secondo
+// LE FIAMME SUL TERRENO: compaiono a caso, restano ferme e bruciano chi le tocca. Quando ti colpiscono spariscono.
+var FUOCHI_MAX = 5               //              quante fiamme possono esserci insieme
+var FUOCO_OGNI_MIN = 3           //              ne compare una ogni tanto: tra questi due numeri di secondi
+var FUOCO_OGNI_MAX = 6
+var FUOCO_DANNO = 1              //              punti vita che toglie la fiamma
+var FUOCO_DISTANZA = 140         //              non compaiono mai più vicine di così all'eroe (pixel)
+var FUOCO_DURATA = 12            //              dopo quanti secondi (da quando brucia) la fiamma si spegne da sola
+var FUOCO_AVVISO = 0.8           //              all'inizio la fiamma è trasparente e non brucia: secondi di avviso
 var ARMA_DANNO = 1              // MODIFICA 8   quanti punti vita toglie un colpo
 var VELOCITA_COLPO = 500        //              quanto vola un colpo
 
-var GEMME_PRIMO_LIVELLO = 5     //              quante gemme servono per il livello 2 (poi sempre di più)
+var GEMME_PRIMO_LIVELLO = 4     //              quante gemme servono per il livello 2 (poi sempre di più)
 var CALAMITA = 100               //              da quanti pixel le gemme volano verso l'eroe
 var PUNTI_NEMICO = 10           //              i punti per ogni nemico eliminato (e ogni secondo vivo vale 1 punto)
+
+// LE DIFFICOLTÀ (si scelgono dopo GIOCA). Ogni numero MOLTIPLICA il valore normale qui sopra: 1 = uguale, 0.5 = la metà.
+//   vita         la vita dell'eroe (VITA_EROE)             ogni       ogni quanto arriva un gruppo (NEMICI_OGNI): più basso = più zombie
+//   velocita     la corsa degli zombie (VELOCITA_NEMICI)    resistenza i punti vita degli zombie (VITA_NEMICI)
+//   ondata       ogni quanto cresce l'ondata (ONDATA_SECONDI): più basso = si diventa più difficile prima
+//   punti        i punti per ogni zombie (PUNTI_NEMICO)
+// Ogni difficoltà ha anche il suo RECORD. Aggiungi una riga e compare un bottone nuovo nel menu.
+var DIFFICOLTA = [
+  { id: 'facile',    nome: 'FACILE',    vita: 1.4, ogni: 1.3,  velocita: 0.9,  resistenza: 0.67, ondata: 1.2,  punti: 0.7, info: 'PIÙ VITA, ZOMBIE LENTI E DEBOLI. PUNTI X0,7' },
+  { id: 'normale',   nome: 'NORMALE',   vita: 1,   ogni: 0.95, velocita: 1.05, resistenza: 1,    ondata: 0.95, punti: 1,   info: 'UNA SFIDA VERA: SERVE MUOVERSI BENE' },
+  { id: 'manicomio', nome: 'MANICOMIO', vita: 0.7, ogni: 0.85, velocita: 1.2,  resistenza: 1,    ondata: 0.8,  punti: 1.5, info: 'MENO VITA, ZOMBIE VELOCI, ONDATE RAPIDE. PUNTI X1,5' },
+  { id: 'follia',    nome: 'FOLLIA',    vita: 0.5, ogni: 0.75, velocita: 1.3,  resistenza: 1,    ondata: 0.7,  punti: 2,   info: 'UNA FOLLA VELOCISSIMA, POCHISSIMA VITA. PUNTI X2' },
+]
+
+// I PERSONAGGI (si scelgono dopo la difficoltà). Per ora ce n'è uno solo. Per aggiungerne un altro:
+// una riga qui (nome e descrizione, con \n per andare a capo) e i suoi disegni (vedi creaEroe()).
+var PERSONAGGI = [
+  // prefisso = il nome dei suoi disegni; vita = moltiplicatore dei punti vita (1 = normale); perfora = quanti nemici in più attraversa il colpo; dannoUp = quanto aggiunge l'upgrade POTENZA ARMA MIGLIORATA (se manca, è uguale a danno); cadenza = colpi al secondo (cadenzaMax: il massimo con gli upgrade); danno = vita tolta da un colpo; canna = lunghezza dell'arma (pixel); dispersione = quanto sbanda il colpo (radianti); area = raggio dell'esplosione, solo per il lanciagranate (pixel)
+  { id: 'cristiano', prefisso: 'hero', vita: 1.2, cadenza: 1, cadenzaMax: 6, danno: 3, dannoUp: 1, perfora: 2, canna: 9, dispersione: 0, nome: 'CRISTIANO CAMPOROSSO', info: 'FUCILE: COLPO FORTE CHE FORA I NEMICI\nVITA ALTA\nSPARA LENTO' },
+  { id: 'giuliana', prefisso: 'giu', vita: 0.85, cadenza: 7, cadenzaMax: 18, danno: 0.5, dannoUp: 0.5, canna: 6, dispersione: 0.16, nome: 'GIULIANA VALENTINO', info: 'MITRAGLIATRICE: TANTI COLPI DEBOLI\nVITA BASSA\nSPARA VELOCE MA SBANDA UN PO\'' },
+  { id: 'leone', prefisso: 'leo', vita: 1, cadenza: 3, cadenzaMax: 10, danno: 1, canna: 7, dispersione: 0, nome: 'LEONE CHENNEDIO', info: 'PISTOLA: COLPI MEDI E PRECISI\nVITA NORMALE\nSENZA DIFETTI' },
+  { id: 'chiara', prefisso: 'chi', vita: 0.7, cadenza: 0.3, cadenzaMax: 1.2, danno: 10, dannoUp: 3, area: 150, canna: 7, dispersione: 0, nome: 'CHIARA CAMPOROSSO', info: 'LANCIAGRANATE: ESPLOSIONE AD AREA\nVITA MOLTO BASSA\nSPARA LENTISSIMO' },
+]
 
 // MODIFICA 9   GLI SPRITE: disegnateli voi, un carattere per pixel.
 //   #  primo colore      o  secondo colore      .  trasparente
 //   Ogni riga tra apici e con la virgola in fondo, tutte lunghe uguali.
 //   Ogni pixel della mappa sullo schermo diventa un quadratino di 3 pixel.
-var SPRITE_EROE = [
-  '..#..............#..',
-  '..##............##..',
-  '...##.########.##...',
-  '....############....',
-  '....#oo######oo#....',
-  '...##############...',
-  '....#.########.#....',
-  '#...############...#',
-  '##.##############.##',
-  '###.#####oo#####.###',
-  '#.###.###oo###.###.#',
-  '.#.###.##oo##.###.#.',
-  '..#..##########..#..',
-  '....############....',
-  '.....##########.....',
-  '....##.######.##....',
-  '...###..####..###...',
-  '...o.o...##...o.o...',
+// IL PROTAGONISTA È UN POLIZIOTTO DEL CORPO SPECIALE (tipo S.T.A.R.S.) con la pistola. Niente elmo: si vedono i
+// capelli, corti, castano scuro e un po' sparati in alto come quelli di Chris Redfield nei primi Resident Evil (ai lati si vedono le orecchie). Come per gli zombie, qui c'è solo il CORPO: il braccio con la pistola lo disegna il gioco, puntato sul
+// nemico più vicino (vedi creaEroe()). I caratteri della mappa:
+//   a  capelli    #  pelle    s  pelle in ombra (barba)    o  occhi    v  giubbotto tattico nero    y  distintivo
+//   c  divisa blu scuro (maniche e maglia)    l  cintura e tasche    p  pantaloni    q  pantaloni in ombra    b  anfibi
+// I colori sono in PALETTE_EROE. Le animazioni (camminata e corsa) cambiano solo le GAMBE e l'altezza del corpo:
+// le righe 0-13 della mappa sono il busto, le ultime 4 le gambe da fermo. Vedi FOTOGRAMMI_EROE in creaEroe().
+var PIXEL_EROE = 4              // quanto è grosso un pixel del soldato
+var PALETTE_EROE = { a: '#2e1d12', '#': '#e0b088', s: '#b88a62', c: '#7d8c52', k: '#5c6a3a', v: '#1c2026', y: '#e8c84a', l: '#3b3b40', p: '#68764a', q: '#4a5634', b: '#101012', g: '#101012', z: '#3a3d47', w: '#b4bac6', n: '#6a4a28' }
+var SPRITE_SOLDATO = [
+  '............',
+  '...a.aa.a...',
+  '...aaaaaa...',
+  '...a####a...',
+  '..s######s..',
+  '...#o##o#...',
+  '...s####s...',
+  '...##ss##...',
+  '....s##s....',
+  '..vccccccv..',
+  '..vvccccvv..',
+  '..vvvyvvvv..',
+  '..vlvvvvlv..',
+  '..llllllll..',
+  '..ppq..qpp..',
+  '.pppq..qppp.',
+  '.bbbb..bbbb.',
+  '.bbbb..bbbb.',
 ]
-var SPRITE_NEMICO = [          // un kyactus (Cactuar): i nemici si specchiano in continuazione, braccia e gambe in corsa
-  '....#..#..#.....',
-  '.....#.#.#......',
-  '.....#####......',
-  '....#######.....',
-  '.##.#o###o#.....',
-  '.##.#######.....',
-  '.##.###o###.....',
-  '.##.###o#######.',
-  '.##.#######..##.',
-  '.##########..##.',
-  '....#######.....',
-  '....#######.....',
-  '....#######.....',
-  '....#######.....',
-  '.##########.....',
-  '.##.#######.....',
-  '.##.....##......',
-  '.##......#####..',
-  '.........#####..',
+
+// GIULIANA VALENTINO: stesso corpo del poliziotto, ma con cappello militare (h = cappello, f = visiera), capelli castano chiaro
+// ai lati del viso (a) e la divisa blu. Il disegno è come quello di sopra: le ultime 4 righe (gambe) le cambia il gioco.
+var PALETTE_GIULIANA = { a: '#8f6a40', '#': '#e8bc9a', s: '#b98c68', c: '#3f69b0', k: '#2c4c88', v: '#1b2a4a', y: '#e8c84a', l: '#2b2b33', p: '#2a3a63', q: '#1c2848', b: '#101012', g: '#101012', z: '#2a2a30', w: '#9aa0ac', n: '#7a5a2e', h: '#25396a', f: '#10172e' }
+var SPRITE_GIULIANA = [
+  '....hhhh....',
+  '...hhhhhh...',
+  '..hhhyyhhh..',
+  '..affffffa..',
+  '..a######a..',
+  '..a#o##o#a..',
+  '..a######a..',
+  '..a##ss##a..',
+  '..aa.##.aa..',
+  '..vccccccv..',
+  '..vvccccvv..',
+  '..vvvyvvvv..',
+  '..vlvvvvlv..',
+  '..llllllll..',
+  '..ppq..qpp..',
+  '.pppq..qppp.',
+  '.bbbb..bbbb.',
+  '.bbbb..bbbb.',
 ]
-var SPRITE_GIGANTE = [         // il Gyaptus: un kyactus gigante coi baffi
-  '........#....#....#.......',
-  '.........#...#...#........',
-  '..........######..........',
-  '.........########.........',
-  '........##########........',
-  '........##########........',
-  '........##oo##oo##...###..',
-  '........##oo##oo##...###..',
-  '........##########...###..',
-  '........##########...###..',
-  '........#o######o#...###..',
-  '........##oo##oo##...###..',
-  '..##########oo##########..',
-  '..##########oo##########..',
-  '..##########oo##########..',
-  '..###...####oo####........',
-  '..###...##########........',
-  '..###...##########........',
-  '..###...##########........',
-  '..###...##########........',
-  '..###...##########........',
-  '...#######..######........',
-  '...#######..######........',
-  '...#######..######........',
-  '...###......######........',
-  '...###......######........',
-  '...###......######........',
-  '...###......######........',
-  '...###......###########...',
-  '...###......###########...',
-  '............###########...',
+
+// LEONE CHENNEDIO: un poliziotto normale, senza cappello: capelli biondo scuro ordinati, divisa blu con giubbotto blu notte.
+var PALETTE_LEONE = { a: '#8a6a30', '#': '#e0b088', s: '#b88a62', o: '#14140f', c: '#3a5fa0', k: '#2a4680', v: '#1d2c52', y: '#e8c84a', l: '#2b2b33', p: '#22335e', q: '#16213f', b: '#101012', g: '#101012', z: '#2a2a30', w: '#b4bac6', n: '#6a4a28' }
+var SPRITE_LEONE = [
+  '............',
+  '...aaaaaa...',
+  '..aaaaaaaa..',
+  '..aa####aa..',
+  '..s######s..',
+  '...#o##o#...',
+  '...s####s...',
+  '...##ss##...',
+  '....s##s....',
+  '..vccccccv..',
+  '..vvccccvv..',
+  '..vvvyvvvv..',
+  '..vlvvvvlv..',
+  '..llllllll..',
+  '..ppq..qpp..',
+  '.pppq..qppp.',
+  '.bbbb..bbbb.',
+  '.bbbb..bbbb.',
+]
+
+// LA FIAMMA: 3 disegni che si alternano. r = rosso, a = arancione, y = giallo, w = bianco caldo (il cuore della fiamma)
+var COLORI_FIAMMA = { r: '#c8261f', a: '#ff8c1a', y: '#ffd84a', w: '#fff6c8' }
+var SPRITE_FIAMMA = [
+  ['....r.....', '....rr....', '...rrar...', '..rrraar..', '..rraaarr.', '.rraayaarr', '.rraayyarr', 'rraayyyaar', 'rraayywaar', 'rraayyyaar', '.rrraaarr.', '..rrrrrr..'],
+  ['.....r....', '....rr....', '....rar...', '..rrraar..', '..rraaarr.', '.rraayaarr', '.rraayyarr', 'rraayyyaar', 'rraayywaar', 'rraayyyaar', '.rrraaarr.', '..rrrrrr..'],
+  ['...r......', '...rr.....', '...rar....', '..rraarr..', '..rraaarr.', '.rraayaarr', '.rraayyarr', 'rraayyyaar', 'rraayywaar', 'rraayyyaar', '.rrraaarr.', '..rrrrrr..'],
+]
+
+// CHIARA CAMPOROSSO: studentessa di 19 anni. capelli rosso scuro (a) legati a coda di cavallo lunga dietro la testa (v = l'elastico) con due ciocche ai lati del viso, giacca rossa (v, k = ombra) aperta sopra una canottiera
+// nera (c), jeans (p, q) e scarpe da ginnastica bianche (b). Le braccia sono le maniche della giacca: manica 'v', manicaO 'k'.
+var PALETTE_CHIARA = { a: '#6b1a1a', '#': '#f0c8a8', s: '#c89a78', c: '#17171b', v: '#b02a2e', k: '#7c1a20', p: '#3d5f93', q: '#2b4570', b: '#e6e6e6', g: '#cfa27f', z: '#2a2a30', w: '#9aa0ac', m: '#4f5f3a', manica: 'v', manicaO: 'k', piediPiccoli: true }
+var SPRITE_CHIARA = [
+  '....aaaa....',
+  '...aaaaaa...',
+  '..aaaaaaaa..',
+  '..aa####aa..',
+  '..a######a..',
+  '..a#o##o#a..',
+  '..a######a..',
+  '..a##ss##a..',
+  '..a.s##s.a..',
+  '..vv#cc#vv..',
+  '..vvccccvv..',
+  '..vvccccvv..',
+  '..vvccccvv..',
+  '..vvccccvv..',
+  '..ppq..qpp..',
+  '.pppq..qppp.',
+  '.bbbb..bbbb.',
+  '.bbbb..bbbb.',
+]
+// I NEMICI SONO ZOMBIE: scheletrici, pallidi, con gli occhi vuoti che brillano, la bocca aperta coi denti,
+// la pelle marcia a chiazze, i capelli arruffati e i vestiti stracciati. Hanno pixel più grossi di quelli
+// dell'eroe (PIXEL_ZOMBIE). Qui c'è solo il CORPO: le braccia le disegna il gioco, puntate verso l'eroe
+// (vedi creaZombie()). I caratteri della mappa:
+//   #  pelle      s  pelle in ombra    r  pelle marcia (chiazze)    o  scuro: occhi, bocca, scarpe    a  capelli
+//   y  occhio che brilla    t  denti    c  maglietta    k  maglietta in ombra    p  pantaloni    q  pantaloni in ombra
+// I colori cambiano da zombie a zombie: vedi VARIANTI qui sotto. Per far camminare gli zombie servono DUE disegni:
+//   SPRITE_NEMICO     passo largo (gambe aperte)
+//   SPRITE_NEMICO_2   gambe quasi unite, il corpo un pixel più in alto
+// Il gioco li alterna e sembra che camminino: vedi chaseHero().
+var PIXEL_ZOMBIE = 4            // quanto è grosso un pixel degli zombie (l'eroe: 3). Più alto = più pixelato
+
+// LE VARIANTI: ogni zombie che nasce ne pesca una a caso. Cambiano sesso, pelle, capelli e vestiti.
+//   sesso   'm' o 'f' (le donne hanno i capelli lunghi e la gonna al posto dei pantaloni)
+//   pelle   quale colore di pelle (vedi PELLI)      capelli   il colore dei capelli
+//   c, k    maglietta e la sua ombra                p, q     pantaloni (o gonna) e la loro ombra
+var PELLI = {
+  pallida: { '#': '#98a487', s: '#7a866b', r: '#6d7a50' },
+  olivastra: { '#': '#8f9a6a', s: '#727d52', r: '#5e6a40' },
+  cenere: { '#': '#a8aca0', s: '#868a80', r: '#74806a' },
+  spenta: { '#': '#9a8e72', s: '#7c7258', r: '#6a7050' },
+  scura: { '#': '#6e7a60', s: '#566248', r: '#4a5a3c' },
+}
+var VARIANTI = [
+  { sesso: 'm', pelle: 'pallida', capelli: '#16161a', c: '#6a6f7a', k: '#4a4e58', p: '#3a3631', q: '#1f1c19' },   // maglietta grigia, pantaloni scuri
+  { sesso: 'm', pelle: 'olivastra', capelli: '#5a3a22', c: '#c8c8c0', k: '#9a9a94', p: '#2f4a72', q: '#1f3350' },  // maglietta bianca e jeans
+  { sesso: 'm', pelle: 'spenta', capelli: '#c9a24a', c: '#4a5a3a', k: '#33402a', p: '#3a3f2a', q: '#262a1c' },      // giubbotto militare
+  { sesso: 'm', pelle: 'cenere', capelli: '#d8d8d0', c: '#dcdde2', k: '#aaaeb8', p: '#4a6a7a', q: '#33505e' },       // vecchio col camice bianco
+  { sesso: 'm', pelle: 'scura', capelli: '#9a4a2a', c: '#b8641e', k: '#8a4614', p: '#3a3a3a', q: '#242424' },        // operaio arancione
+  { sesso: 'm', pelle: 'pallida', capelli: '#1a1a20', c: '#2f4a7a', k: '#22365a', p: '#1f2a44', q: '#141c30' },      // poliziotto
+  { sesso: 'f', pelle: 'cenere', capelli: '#16161a', c: '#2a2a30', k: '#1a1a1f', p: '#2a2a30', q: '#1a1a1f' },       // vestito nero
+  { sesso: 'f', pelle: 'pallida', capelli: '#d6b85a', c: '#cfd6dc', k: '#a4acb4', p: '#cfd6dc', q: '#a4acb4' },       // camicia da notte chiara
+  { sesso: 'f', pelle: 'spenta', capelli: '#5a3a22', c: '#a8963c', k: '#80722a', p: '#2f4a72', q: '#1f3350' },       // maglia gialla e gonna di jeans
+  { sesso: 'f', pelle: 'olivastra', capelli: '#a8452a', c: '#3a5a7a', k: '#284058', p: '#3a5a7a', q: '#284058' },    // vestito blu
+  { sesso: 'f', pelle: 'scura', capelli: '#9a9a96', c: '#8a9ab0', k: '#66768c', p: '#8a9ab0', q: '#66768c' },        // vestaglia azzurra
+  { sesso: 'f', pelle: 'pallida', capelli: '#1a1a20', c: '#2f4a7a', k: '#22365a', p: '#1f2a44', q: '#141c30' },      // poliziotta
+]
+var SPRITE_NEMICO = [
+  '............',
+  '...a.aa.a...',
+  '..aaaaaaaa..',
+  '..a######a..',
+  '...#rr###...',
+  '...oy##yo...',
+  '...s####s...',
+  '...#otto#...',
+  '....s##s....',
+  '..kccccccc..',
+  '..ccc##ccc..',
+  '..cckcccck..',
+  '..cc#cc#cc..',
+  '..qppppppq..',
+  '..ppq..qpp..',
+  '.pppq..qppp.',
+  '.oooo..oooo.',
+  '.oooo..oooo.',
+]
+var SPRITE_NEMICO_2 = [
+  '...a.aa.a...',
+  '..aaaaaaaa..',
+  '..a######a..',
+  '...#rr###...',
+  '...oy##yo...',
+  '...s####s...',
+  '...#otto#...',
+  '....s##s....',
+  '..kccccccc..',
+  '..ccc##ccc..',
+  '..cckcccck..',
+  '..cc#cc#cc..',
+  '..qppppppq..',
+  '..ppqppqpp..',
+  '..ppq..qpp..',
+  '..ppq..qpp..',
+  '..ooo..ooo..',
+  '..ooo..ooo..',
 ]
 var SPRITE_COLPO = [
   '####',
   '####',
 ]
-var SPRITE_GEMMA = [
+var SPRITE_GEMMA = [          // l'esperienza è una goccia di sangue (# rosso, o riflesso chiaro)
   '..#..',
+  '.###.',
   '.###.',
   '#####',
+  '#o###',
+  '#o###',
   '.###.',
-  '..#..',
 ]
 
+// I SUONI sono HORROR e li crea la sezione 2 (cerca 'I SUONI HORROR': SFX, drone, gemiti...). Qui restano solo
+// l'interruttore e il volume. Le melodie SUONO_... qui sotto non si usano più (erano le vecchie note a 8 bit).
 // I SUONI: le note si scrivono come 'C-5' (do), 'D-5' (re), 'E-5' (mi) ... il numero è l'ottava
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
+var VOLUME_MUSICA = 2.5          // MODIFICA 10  quanto è forte la musica di sottofondo (il drone): 1 = com'era prima, più alto = più forte
 var VOLUME = 0.5                // MODIFICA 10  da 0 (muto) a 1 (massimo)
 var ONDA = 'sawtooth'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
 var SUONO_START = ['C-5', 'E-5', 'G-5', 'C-6']       // MODIFICA 10  la melodia di inizio partita
@@ -269,11 +579,11 @@ var hero, enemies, bullets, gems, sparks   // l'eroe e i tre gruppi, più le sci
 var gameState = 'menu'          // la macchina a stati del gioco: 'menu', 'play', 'gameover'
 var survived = 0                // i secondi di questa partita: il timer in alto
 var wave = 1                    // l'ondata attuale
-var giantArrived = false        // il Gyaptus è già arrivato in questa partita?
 var spawnTimer = 0              // quanto manca al prossimo gruppo di nemici
 var fireTimer = 0               // quanto manca al prossimo colpo
 var hurtTimer = 0               // per quanto l'eroe è ancora intoccabile dopo una ferita
 var life = VITA_EROE
+var vitaMax = VITA_EROE         // la vita massima del personaggio scelto (VITA_EROE per la sua "vita" in PERSONAGGI)
 var heroSpeed = VELOCITA_EROE, fireRate = ARMA_CADENZA, damage = ARMA_DANNO   // gli upgrade cambiano questi tre
 var kills = 0, xp = 0, level = 1, xpNeeded = GEMME_PRIMO_LIVELLO
 var bestScore = 0
@@ -288,26 +598,20 @@ function updateWaves(dt) {
   spawnTimer = spawnTimer - dt
   if (spawnTimer <= 0) {
     spawnTimer = NEMICI_OGNI
-    for (var i = 0; i < wave; i++) spawnEnemy()   // ondata 1: uno alla volta. Ondata 5: cinque alla volta.
-  }
-  // Alla ondata ONDATA_GIGANTE arriva il Gyaptus, una volta sola (se è nato, giantArrived diventa true)
-  if (wave >= ONDATA_GIGANTE && !giantArrived && gameState === 'play') {
-    if (spawnEnemy(true)) {
-      giantArrived = true
-      showPopup('ARRIVA IL GYAPTUS!')
-    }
+    var gruppo = 1 + Math.floor((wave - 1) * 0.8)   // ondata 1: uno, ondata 3: due, ondata 6: cinque, ondata 11: nove (cresce piano, come i poteri dell'eroe)
+    for (var i = 0; i < gruppo; i++) spawnEnemy()
   }
 }
 
 function enemySpeed() {
-  return VELOCITA_NEMICI + (wave - 1) * 5         // 5 pixel al secondo in più a ogni ondata
+  return VELOCITA_NEMICI + (wave - 1) * 7         // 7 pixel al secondo in più a ogni ondata
 }
 
 // Un nemico nasce appena fuori da un bordo a caso, sopra, sotto, a sinistra o a destra.
-// Se big è true nasce il Gyaptus: più grande, più lento, con tanta vita. Restituisce il nemico (o null).
-function spawnEnemy(big) {
+// Restituisce il nemico (o null se sono già NEMICI_MAX).
+function spawnEnemy() {
   var x, y, side = Phaser.Math.Between(0, 3)
-  var margin = big ? 70 : 24                      // il gigante nasce più lontano, perché è grosso
+  var margin = 24
   if (side === 0) { x = Phaser.Math.Between(0, WIDTH); y = -margin }
   if (side === 1) { x = Phaser.Math.Between(0, WIDTH); y = HEIGHT + margin }
   if (side === 2) { x = -margin; y = Phaser.Math.Between(0, HEIGHT) }
@@ -316,14 +620,15 @@ function spawnEnemy(big) {
   var enemy = enemies.get(x, y)                   // uno sprite spento dal gruppo. null = sono già NEMICI_MAX
   if (!enemy) return null
   enemy.enableBody(true, x, y, true, true)        // lo riaccende in quel punto
-  enemy.setTexture(big ? 'giant' : 'enemy')       // gli sprite si riusano: ogni volta si rimette l'immagine giusta
-  enemy.body.setSize(enemy.width * (big ? 0.7 : 1), enemy.height * (big ? 0.8 : 1))   // e la scatola di collisione
-  enemy.big = big === true
+  enemy.variante = Math.floor(Math.random() * VARIANTI.length)   // quale zombie è: sesso, capelli, vestiti
+  enemy.setTexture('enemy_' + enemy.variante + '_2_0')       // gli sprite si riusano: ogni volta si rimette l'immagine giusta
+  enemy.body.setSize(8 * PIXEL_ZOMBIE, 14 * PIXEL_ZOMBIE, true)   // la scatola di collisione è quella del corpo (12x18 pixel), senza braccia
   enemy.clearTint()
-  enemy.setDepth(big ? 3 : 2)
-  enemy.life = big ? VITA_GIGANTE : VITA_NEMICI + Math.floor((wave - 1) / 3)   // ogni tre ondate, un punto vita in più
+  enemy.setDepth(2)
+  enemy.life = VITA_NEMICI + Math.floor((wave - 1) / 3)   // ogni tre ondate, un punto vita in più
   enemy.flash = 0
   // Ogni nemico punta un punto vicino all'eroe, non proprio lui: così non finiscono tutti uno sopra l'altro.
+  enemy.ritmo = 0.85 + Math.random() * 0.5      // ogni zombie ha la sua corsa: i più rapidi (fino a +30%) arrivano prima degli altri e colgono di sorpresa
   enemy.aimX = Phaser.Math.Between(-20, 20)
   enemy.aimY = Phaser.Math.Between(-20, 20)
   return enemy
@@ -338,8 +643,14 @@ function chaseHero(dt) {
   for (var i = 0; i < list.length; i++) {
     var enemy = list[i]
     if (!enemy.active) continue                   // spento: si salta
-    scene.physics.moveTo(enemy, hero.x + enemy.aimX, hero.y + enemy.aimY, enemy.big ? enemySpeed() * 0.6 : enemySpeed())   // il gigante è più lento
-    enemy.flipX = Math.floor((scene.time.now + i * 37) / 140) % 2 === 0   // si specchia: le zampe camminano
+    scene.physics.moveTo(enemy, hero.x + enemy.aimX, hero.y + enemy.aimY, enemySpeed() * enemy.ritmo)
+    // L'ANIMAZIONE: ogni 170 millesimi cambia fotogramma (passo largo / gambe dritte).
+    // Ogni zombie ha un +i*53 diverso: non camminano tutti a tempo come soldatini.
+    var passo = Math.floor((scene.time.now + i * 53) / 170) % 2
+    var dir = Math.round(Math.atan2(hero.y - enemy.y, hero.x - enemy.x) / (Math.PI / 4))   // verso dove sta l'eroe: 0..7 (a destra, giù-destra, giù, ...)
+    dir = (dir + 8) % 8
+    enemy.setTexture('enemy_' + enemy.variante + '_' + dir + '_' + passo)               // il disegno con le braccia puntate lì
+    enemy.flipX = false
     if (enemy.flash > 0) {                        // appena colpito resta bianco per un attimo
       enemy.flash = enemy.flash - dt
       if (enemy.flash <= 0) enemy.clearTint()
@@ -371,13 +682,75 @@ function updateWeapon(dt) {
   var target = nearestEnemy()
   if (!target) return
   fireTimer = 1 / fireRate
-  var bullet = bullets.get(hero.x, hero.y)
+  var P = personaggioAttivo()
+  var da = Math.round(Phaser.Math.Angle.BetweenPoints(hero, target) / (Math.PI / 4)) * (Math.PI / 4)   // la direzione dell'arma (una delle 8)
+  var mx = hero.x + (3 + P.canna * Math.cos(da)) * PIXEL_EROE, my = hero.y + P.canna * Math.sin(da) * PIXEL_EROE   // la punta della canna
+  if (P.area) { lanciaGranata(P, target, mx, my); return }     // il lanciagranate non spara proiettili normali
+  var bullet = bullets.get(mx, my)
   if (!bullet) return
-  bullet.enableBody(true, hero.x, hero.y, true, true)
+  bullet.enableBody(true, mx, my, true, true)
+  var lampo = scene.add.rectangle(mx, my, 7, 7, 0xfff2a0).setDepth(5)      // il lampo dello sparo: sparisce subito
+  scene.time.delayedCall(50, function () { lampo.destroy() })
   bullet.setDepth(4)
-  scene.physics.moveToObject(bullet, target, VELOCITA_COLPO)
-  bullet.rotation = Phaser.Math.Angle.BetweenPoints(hero, target)
-  playSound(SUONO_SPARO, 5, 0.3)
+  bullet.forza = P.perfora || 0; bullet.colpiti = []                            // quanti nemici può ancora attraversare (il fucile) e quali ha già colpito
+  var ang = Phaser.Math.Angle.Between(mx, my, target.x, target.y) + (Math.random() - 0.5) * P.dispersione   // la mitragliatrice sbanda un po'
+  scene.physics.velocityFromRotation(ang, VELOCITA_COLPO, bullet.body.velocity)
+  bullet.rotation = ang
+  sfx('sparo')
+}
+
+// ------------------------------------------------------------
+// LE GRANATE (arma di Chiara): vanno verso il nemico più vicino e scoppiano quando ne toccano uno o arrivano nel punto.
+// L'esplosione colpisce TUTTI i nemici dentro il raggio P.area. Le granate sono una lista (array) che si aggiorna a ogni giro.
+// ------------------------------------------------------------
+var VELOCITA_GRANATA = 330
+var granate = []
+
+function lanciaGranata(P, target, mx, my) {
+  var ang = Phaser.Math.Angle.Between(mx, my, target.x, target.y)
+  var spr = scene.add.image(mx, my, 'granata').setDepth(4)
+  granate.push({ spr: spr, vx: Math.cos(ang) * VELOCITA_GRANATA, vy: Math.sin(ang) * VELOCITA_GRANATA,
+    resta: Phaser.Math.Distance.Between(mx, my, target.x, target.y), area: P.area, danno: damage })
+  var lampo = scene.add.rectangle(mx, my, 9, 9, 0xfff2a0).setDepth(5)
+  scene.time.delayedCall(60, function () { lampo.destroy() })
+  sfx('lancio')
+}
+
+function updateGranate(dt) {
+  var list = enemies.getChildren()
+  for (var i = granate.length - 1; i >= 0; i--) {
+    var g = granate[i]
+    g.spr.x = g.spr.x + g.vx * dt; g.spr.y = g.spr.y + g.vy * dt
+    g.spr.rotation = g.spr.rotation + 12 * dt
+    g.resta = g.resta - VELOCITA_GRANATA * dt
+    var scoppia = g.resta <= 0
+    for (var k = 0; k < list.length && !scoppia; k++) {                  // tocca un nemico? scoppia subito
+      if (list[k].active && Phaser.Math.Distance.Between(g.spr.x, g.spr.y, list[k].x, list[k].y) < 16) scoppia = true
+    }
+    if (scoppia) { granate.splice(i, 1); esplodi(g) }
+  }
+}
+
+function esplodi(g) {
+  var x = g.spr.x, y = g.spr.y
+  g.spr.destroy()
+  var fuori = scene.add.circle(x, y, g.area * 0.35, 0xff8c1a, 0.85).setDepth(5)             // la palla di fuoco: cresce e svanisce
+  var dentro = scene.add.circle(x, y, g.area * 0.18, 0xfff6c8, 1).setDepth(5)
+  scene.tweens.add({ targets: fuori, scale: 2.9, alpha: 0, duration: 330, onComplete: function () { fuori.destroy() } })
+  scene.tweens.add({ targets: dentro, scale: 3.4, alpha: 0, duration: 220, onComplete: function () { dentro.destroy() } })
+  sparks.explode(26, x, y)
+  scene.cameras.main.shake(90, 0.004)
+  sfx('esplosione')
+  var list = enemies.getChildren()
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i]
+    if (e.active && Phaser.Math.Distance.Between(x, y, e.x, e.y) <= g.area) colpisciNemico(e, g.danno)
+  }
+}
+
+function svuotaGranate() {                        // all'inizio e alla fine della partita
+  for (var i = 0; i < granate.length; i++) granate[i].spr.destroy()
+  granate = []
 }
 
 // I colpi che escono dallo schermo si spengono: tornano nel gruppo, pronti per il prossimo sparo.
@@ -397,38 +770,40 @@ function updateBullets() {
 // Un colpo tocca un nemico
 function bulletHitsEnemy(bullet, enemy) {
   if (!bullet.active || !enemy.active) return
-  bullet.disableBody(true, true)
-  enemy.life = enemy.life - damage
+  if (bullet.colpiti && bullet.colpiti.indexOf(enemy) >= 0) return          // lo stesso nemico non si colpisce due volte con lo stesso colpo
+  if (bullet.forza > 0) { bullet.forza = bullet.forza - 1; bullet.colpiti.push(enemy) }   // il colpo del fucile continua
+  else bullet.disableBody(true, true)
+  colpisciNemico(enemy, damage)
+}
+
+function colpisciNemico(enemy, danno) {             // toglie vita a un nemico (usata dai proiettili e dalle esplosioni)
+  enemy.life = enemy.life - danno
   if (enemy.life <= 0) {
     killEnemy(enemy)
   } else {
     enemy.setTintFill(colorNumber(5))             // lampo bianco
     enemy.flash = 0.07
+    sfx('colpito')
   }
 }
 
 function killEnemy(enemy) {
   enemy.disableBody(true, true)
   sparks.explode(8, enemy.x, enemy.y)
-  playSound(SUONO_NEMICO, 5, 0.5)
+  sfx('morto')
   if (gameState !== 'play') return                // nel menu è solo una dimostrazione
   kills = kills + 1
-  var howMany = enemy.big ? 12 : 1                // il Gyaptus lascia dodici gemme
-  for (var g = 0; g < howMany; g++) {
-    var gx = enemy.x + (enemy.big ? Phaser.Math.Between(-40, 40) : 0)
-    var gy = enemy.y + (enemy.big ? Phaser.Math.Between(-40, 40) : 0)
-    var gem = gems.get(gx, gy)                    // lascia una gemma
-    if (gem) {
-      gem.enableBody(true, gx, gy, true, true)
-      gem.setDepth(1)
-    }
+  var gem = gems.get(enemy.x, enemy.y)            // lascia una gemma
+  if (gem) {
+    gem.enableBody(true, enemy.x, enemy.y, true, true)
+    gem.setDepth(1)
   }
 }
 
 // L'eroe tocca una gemma
 function heroTakesGem(heroSprite, gem) {
   gem.disableBody(true, true)
-  playSound(SUONO_GEMMA, 4, 0.4)
+  sfx('goccia')
   xp = xp + 1
   if (xp >= xpNeeded) levelUp()
   updateHud()
@@ -437,10 +812,62 @@ function heroTakesGem(heroSprite, gem) {
 // L'eroe tocca un nemico: perde un punto vita, poi per un secondo è intoccabile
 function enemyHitsHero(heroSprite, enemy) {
   if (gameState !== 'play' || hurtTimer > 0) return
-  hurtTimer = 1
-  life = life - (enemy.big ? 2 : 1)              // il Gyaptus fa il doppio del male
+  hurtTimer = 0.6                                // dopo una ferita si è intoccabili solo mezzo secondo: in mezzo alla folla la vita finisce in fretta
+  life = life - 1
   scene.cameras.main.shake(140, 0.008)
-  playSound(SUONO_FERITA, 14, 1)
+  sfx('ferita')
+  updateHud()
+  if (life <= 0) endGame()
+}
+
+// ------------------------------------------------------------
+// LE FIAMME: ogni tanto ne compare una in un punto a caso, lontano dall'eroe. All'inizio è trasparente (avviso) poi brucia.
+// Se l'eroe la tocca perde vita e la fiamma sparisce. Gli zombie e i colpi ci passano attraverso.
+// ------------------------------------------------------------
+var fires, fuocoTimer = 4
+function nuovoFuocoTimer() { return FUOCO_OGNI_MIN + Math.random() * (FUOCO_OGNI_MAX - FUOCO_OGNI_MIN) }
+
+function spawnFuoco() {
+  if (fires.countActive(true) >= FUOCHI_MAX) return
+  var x, y
+  for (var prove = 0; prove < 25; prove++) {                    // si prova a caso finché il punto è abbastanza lontano dall'eroe
+    x = 40 + Math.random() * (WIDTH - 80); y = 80 + Math.random() * (HEIGHT - 120)
+    if (Phaser.Math.Distance.Between(x, y, hero.x, hero.y) >= FUOCO_DISTANZA) break
+  }
+  var fire = fires.get(x, y)
+  if (!fire) return
+  fire.enableBody(true, x, y, true, true)
+  fire.setDepth(1).setAlpha(0.3)
+  fire.body.setSize(20, 24, true)
+  fire.nasce = FUOCO_AVVISO
+  fire.vita = FUOCO_DURATA
+}
+
+function updateFuochi(time, dt) {
+  fuocoTimer = fuocoTimer - dt
+  if (fuocoTimer <= 0) { fuocoTimer = nuovoFuocoTimer(); spawnFuoco() }
+  var list = fires.getChildren()
+  for (var i = 0; i < list.length; i++) {
+    var fire = list[i]
+    if (!fire.active) continue
+    fire.setTexture('fiamma_' + (Math.floor(time / 110) + i) % 3)    // le 3 immagini a turno: la fiamma ondeggia
+    if (fire.nasce > 0) { fire.nasce = fire.nasce - dt; fire.alpha = 0.25 + 0.2 * (Math.floor(time / 90) % 2) }   // avviso: lampeggia piano
+    else {
+      fire.vita = fire.vita - dt
+      if (fire.vita <= 0) { fire.disableBody(true, true); continue }                       // si è spenta
+      fire.alpha = fire.vita < 2 ? 0.35 + 0.4 * (Math.floor(time / 100) % 2) : 1           // negli ultimi 2 secondi lampeggia: sta per spegnersi
+    }
+  }
+}
+
+function heroTouchesFire(heroSprite, fire) {
+  if (gameState !== 'play' || hurtTimer > 0 || fire.nasce > 0) return   // se sei intoccabile ci passi dentro e la fiamma resta
+  fire.disableBody(true, true)
+  sparks.explode(14, fire.x, fire.y)
+  hurtTimer = 0.6
+  life = life - FUOCO_DANNO
+  scene.cameras.main.shake(140, 0.008)
+  sfx('fuoco')
   updateHud()
   if (life <= 0) endGame()
 }
@@ -458,19 +885,19 @@ function updateGems() {
 // ------------------------------------------------------------
 // IL LIVELLO: quando le gemme bastano sali, e l'upgrade arriva da solo, a turno dalla lista.
 // ------------------------------------------------------------
-var UPGRADES = ['ARMA PIÙ VELOCE', 'COLPI PIÙ FORTI', 'EROE PIÙ VELOCE', 'UN PUNTO VITA']
+var UPGRADES = ['CADENZA ARMA MIGLIORATA', 'POTENZA ARMA MIGLIORATA', 'VELOCITÀ MIGLIORATA', 'VITA RECUPERATA']
 
 function levelUp() {
   xp = 0
   level = level + 1
-  xpNeeded = xpNeeded + 3                         // il prossimo livello costa 3 gemme in più
+  xpNeeded = xpNeeded + 2                         // il prossimo livello costa 2 gemme in più
   var upgrade = UPGRADES[(level - 2) % UPGRADES.length]
-  if (upgrade === 'ARMA PIÙ VELOCE') fireRate = fireRate * 1.35
-  if (upgrade === 'COLPI PIÙ FORTI') damage = damage + 1
-  if (upgrade === 'EROE PIÙ VELOCE') heroSpeed = heroSpeed + 25
-  if (upgrade === 'UN PUNTO VITA') life = Math.min(VITA_EROE, life + 1)
-  showPopup('LIVELLO ' + level + ': ' + upgrade)
-  playMelody(SUONO_LIVELLO, 5)
+  if (upgrade === 'CADENZA ARMA MIGLIORATA') fireRate = Math.min(personaggioAttivo().cadenzaMax || ARMA_CADENZA_MAX, fireRate * 1.35)
+  if (upgrade === 'POTENZA ARMA MIGLIORATA') damage = damage + (personaggioAttivo().dannoUp || personaggioAttivo().danno || 1)       // ogni upgrade aggiunge un altro "danno base" del personaggio
+  if (upgrade === 'VELOCITÀ MIGLIORATA') heroSpeed = heroSpeed + 25
+  if (upgrade === 'VITA RECUPERATA') life = Math.min(vitaMax, life + 1)
+  showPopup('LIVELLO: ' + level + ' - ' + upgrade)
+  sfx('livello')
 }
 
 // ------------------------------------------------------------
@@ -484,25 +911,44 @@ function moveHero() {
   if (keys.DOWN.isDown || keys.S.isDown) dy = 1
   hero.setVelocity(dx, dy)
   hero.body.velocity.normalize().scale(heroSpeed)  // in diagonale non deve andare più veloce
-  if (dx !== 0) hero.flipX = dx < 0
-  // Mentre cammina dondola
-  hero.angle = (dx !== 0 || dy !== 0) ? Math.sin(scene.time.now / 60) * 7 : 0
+  // il disegno (passi e direzione della pistola) lo sceglie updateHeroSprite()
 }
 
 // ------------------------------------------------------------
 // LA MACCHINA A STATI DEL GIOCO: menu, play, gameover
 // ------------------------------------------------------------
+function personaggioAttivo() {                    // la riga di PERSONAGGI del personaggio scelto
+  for (var i = 0; i < PERSONAGGI.length; i++) if (PERSONAGGI[i].id === personaggioScelto) return PERSONAGGI[i]
+  return PERSONAGGI[0]
+}
+
 function startGame() {
-  clearGroup(enemies); clearGroup(bullets); clearGroup(gems)
-  hero.setPosition(WIDTH / 2, HEIGHT / 2).setAlpha(1).setVisible(true)
-  survived = 0; wave = 1; giantArrived = false; spawnTimer = 0; fireTimer = 0; hurtTimer = 0
-  life = VITA_EROE; heroSpeed = VELOCITA_EROE; fireRate = ARMA_CADENZA; damage = ARMA_DANNO
+  clearGroup(enemies); clearGroup(bullets); clearGroup(gems); clearGroup(fires); fuocoTimer = nuovoFuocoTimer(); svuotaGranate()
+  hero.setPosition(WIDTH / 2, HEIGHT / 2).setAlpha(1).setVisible(true).setRotation(0).setScale(1).clearTint()
+  survived = 0; wave = 1; spawnTimer = 0; fireTimer = 0; hurtTimer = 0
+  vitaMax = Math.max(1, Math.round(VITA_EROE * (personaggioAttivo().vita || 1)))
+  life = vitaMax; heroSpeed = VELOCITA_EROE; fireRate = personaggioAttivo().cadenza || ARMA_CADENZA; damage = personaggioAttivo().danno || ARMA_DANNO
+  hero.setTexture(personaggioAttivo().prefisso + '_2_0')
   kills = 0; xp = 0; level = 1; xpNeeded = GEMME_PRIMO_LIVELLO
   scene.physics.resume()
   gameState = 'play'
   showScreen('play')
   updateHud()
-  playMelody(SUONO_START, 6)
+  sfx('inizio'); livelloAmbiente(0.2); ondataSentita = 1; tGemito = 3; tBattito = 0
+}
+
+// LA MORTE: l'eroe cade in avanti, verso dove guardava, e resta disteso a faccia in giù (da sopra si vede la schiena).
+function animaMorte() {
+  hero.setAlpha(1)
+  var verso = Phaser.Math.Angle.Wrap(heroDir * Math.PI / 4 + Math.PI / 2)          // la testa punta dove guardava
+  var cambiato = false
+  return scene.tweens.add({
+    targets: hero, rotation: verso, scaleX: 1.08, scaleY: 0.9, duration: 650, ease: 'Quad.easeIn',
+    onUpdate: function (tw) {
+      if (!cambiato && tw.progress > 0.45) { cambiato = true; hero.setTexture(personaggioAttivo().prefisso + '_morto') }   // a metà caduta si vede già la schiena
+    },
+    onComplete: function () { hero.setTint(0xb0b0b0); scene.cameras.main.shake(90, 0.004); sfx('colpito') }   // il tonfo
+  })
 }
 
 function endGame() {
@@ -510,11 +956,15 @@ function endGame() {
   var score = currentScore()
   var isRecord = score > bestScore
   if (isRecord) { bestScore = score; saveBest(bestScore) }
+  salvaStat(difficoltaScelta, { tempo: Math.floor(survived), zombie: kills, livello: level, ondata: wave })   // i record di questa difficoltà
   scene.physics.pause()                           // tutto fermo
+  svuotaGranate()
   sparks.explode(30, hero.x, hero.y)
-  hero.setVisible(false)
+  animaMorte()
   showScreen('gameover', isRecord)
-  playMelody(SUONO_FINE, 9)
+  ui.title.setVisible(false); ui.line1.setVisible(false); ui.line2.setVisible(false); ui.start.setVisible(false); ui.dim.setVisible(false)   // le scritte del game over ora sono nel menu HTML
+  scene.time.delayedCall(1500, function () { if (gameState === 'gameover') apriFine(isRecord) })   // prima si vede cadere l'eroe, poi compare il menu
+  sfx('fine'); livelloAmbiente(0.05)
 }
 
 function currentScore() {
@@ -531,41 +981,1244 @@ function updateDemo(dt) {
 }
 
 // ------------------------------------------------------------
+// LO SFONDO (tema Resident Evil): una città di notte, infestata dagli zombie, in pixel art vista dall'alto.
+// Si vede solo il TERRENO (niente auto, lampioni o palazzi: i personaggi ci camminano sopra): un incrocio
+// di asfalto con le strisce pedonali scolorite, i marciapiedi a lastroni, tombini, crepe,
+// rifiuti sparsi e le luci da terreno (faretti nel marciapiede, catarifrangenti).
+// Si disegna una volta sola, a inizio gioco, su un canvas piccolo (320x180 pixel): ogni pixel
+// diventa un quadratino di PIXEL x PIXEL, come gli sprite. Il caso è "finto" (un seme fisso):
+// lo sfondo è sempre uguale, a ogni avvio.
+// ------------------------------------------------------------
+var SEME_TERRENO = 666           // cambialo e la città cambia: crepe e rifiuti in altri punti
+
+// ------------------------------------------------------------
+// LO SFONDO DEL MENU PRINCIPALE: una foresta distrutta di notte e, all'orizzonte, ai due lati, una città in fiamme
+// assediata dagli zombie. È tutto pixel art disegnata dal codice (320x180 pixel, ognuno ingrandito 3 volte), sempre uguale
+// a ogni avvio (il "seme" del caso è fisso). Le fiamme e le braci sono in 3 immagini separate che si alternano: sfarfallano.
+// I pezzi, dal fondo in avanti: cielo con bagliore e fumo -> colline lontane -> le due città -> alberi lontani e nebbia
+// -> terreno con il sentiero -> zombie all'assedio -> alberi vicini -> alberi sul davanti ai bordi -> bordi scuri.
+// ------------------------------------------------------------
+var SF_L = 320, SF_A = 180, SF_ORIZZONTE = 104
+var sfondoMenu = null, fiammeMenu = null, fiammeMenuN = 0
+
+function creaSfondoMenu() {
+  var W = SF_L, H = SF_A, OR = SF_ORIZZONTE
+  var seme = 20260101
+  function rnd() { seme = (seme + 0x6D2B79F5) | 0; var t = Math.imul(seme ^ (seme >>> 15), 1 | seme); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  var buf = new Uint8ClampedArray(W * H * 4), cur = buf
+  var cache = {}
+  function rgb(h) { var c = cache[h]; if (!c) { c = [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; cache[h] = c } return c }
+  function px(x, y, h) {
+    x = Math.round(x); y = Math.round(y)
+    if (x < 0 || y < 0 || x >= W || y >= H) return
+    var c = rgb(h), i = (y * W + x) * 4
+    cur[i] = c[0]; cur[i + 1] = c[1]; cur[i + 2] = c[2]; cur[i + 3] = 255
+  }
+  function rect(x, y, w, h, c) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) px(x + i, y + j, c) }
+  function linea(x0, y0, x1, y1, c, sp) {                       // una linea di pixel (Bresenham) con un pennello quadrato spesso sp
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1)
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy
+    for (var n = 0; n < 400; n++) {
+      rect(x0, y0, sp, sp, c)
+      if (x0 === x1 && y0 === y1) break
+      var e2 = 2 * err
+      if (e2 >= dy) { err += dy; x0 += sx }
+      if (e2 <= dx) { err += dx; y0 += sy }
+    }
+  }
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+  function dither(rampa, v, x, y) {                              // sceglie il colore della rampa: i toni intermedi si alternano a scacchiera (come nei vecchi giochi)
+    v = Math.max(0, Math.min(1, v)) * (rampa.length - 1)
+    var i = Math.floor(v), f = v - i
+    if (f > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16) i++
+    return rampa[Math.min(rampa.length - 1, i)]
+  }
+  function hash(x, y) { var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n) }
+  function vnoise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf)
+    var a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1)
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+  }
+  function fbm(x, y) { return vnoise(x, y) * 0.5 + vnoise(x * 2, y * 2) * 0.3 + vnoise(x * 4, y * 4) * 0.2 }
+
+  var CENTRI = [42, 278]                                         // dove brillano le due città
+  function bagliore(x) { return Math.max(Math.max(0, 1 - Math.abs(x - CENTRI[0]) / 105), Math.max(0, 1 - Math.abs(x - CENTRI[1]) / 105)) }
+
+  // ---- 1. IL CIELO: nero-viola in alto, rosso e arancio vicino alle città, con il fumo che sale
+  var RAMPA_CIELO = ['#05040a', '#0b0612', '#150918', '#240c1b', '#3d1118', '#671911', '#a02a0e', '#d95a17', '#ff9a30']
+  for (var y = 0; y < OR + 14; y++) for (var x = 0; x < W; x++) {
+    var t = y / OR
+    var g = bagliore(x), vy = Math.max(0, 1 - Math.abs(y - (OR - 4)) / 120)
+    var v = 0.03 + 0.14 * t * t + Math.pow(g, 1.15) * Math.pow(vy, 0.75) * 0.98      // il bagliore delle città è più forte in basso e vicino a loro
+    var fumo = fbm(x / 20 + (x > 160 ? 9 : 0), y / 9 + 2)
+    v -= fumo * 0.32 * g * (1 - t * 0.5)                        // il fumo scuro sopra le città
+    px(x, y, dither(RAMPA_CIELO, v, x, y))
+  }
+  for (var s = 0; s < 90; s++) {                                 // stelle (poche, dove il cielo è scuro)
+    var sx = Math.floor(rnd() * W), sy = Math.floor(rnd() * 62)
+    if (bagliore(sx) < 0.35) px(sx, sy, rnd() < 0.3 ? '#cfc6dc' : '#7a6f8e')
+  }
+
+  // ---- 2. LE COLLINE LONTANE al centro
+  function cima(x) { return 94 + Math.sin(x / 23) * 5 + Math.sin(x / 9 + 1) * 2.5 + Math.sin(x / 61) * 4 }
+  for (var hx = 0; hx < W; hx++) for (var hy = Math.round(cima(hx)); hy < OR + 6; hy++) px(hx, hy, hy < cima(hx) + 2 ? '#2a1318' : '#170b15')
+
+  // ---- 3. LE DUE CITTÀ IN FIAMME (ognuna è una fila di palazzi con il tetto sbriciolato, finestre accese e incendi)
+  var fuochi = []                                                // dove nascono le fiamme: { x, y, s }
+  function citta(x0, x1, cx) {
+    var x = x0
+    while (x < x1) {
+      var w = 7 + Math.floor(rnd() * 9)
+      var vicino = Math.max(0, 1 - Math.abs(x + w / 2 - cx) / 58)
+      var h = Math.round(12 + vicino * 30 + rnd() * 14 + (rnd() < 0.14 ? 16 : 0))
+      var yt = OR + 4 - h
+      var tipo = rnd()
+      for (var bx = 0; bx < w; bx++) {
+        var taglio = rnd() < 0.3 ? Math.floor(rnd() * 5) : 0       // tetto spezzato
+        for (var by = yt + taglio + (tipo < 0.25 ? Math.floor(bx / 2) % 3 : 0); by < OR + 6; by++) {
+          var lato = bx < w / 2 ? '#0c0710' : '#150b17'
+          px(x + bx, by, lato)
+        }
+        var verso = (cx - x) > 0 ? 1 : -1                           // il bordo rivolto al bagliore prende un filo di luce
+        if (bx === (verso > 0 ? w - 1 : 0)) for (var ry = yt + 2; ry < OR + 4; ry += 1) if (rnd() < 0.7) px(x + bx, ry, '#4a1c12')
+      }
+      for (var wy = yt + 4; wy < OR; wy += 4) for (var wx = x + 2; wx < x + w - 1; wx += 3) {   // finestre
+        var r = rnd()
+        if (r < 0.2) { px(wx, wy, '#ffb23a'); px(wx, wy + 1, '#ff8a22') }
+        else if (r < 0.28) { rect(wx, wy, 2, 2, '#ff5a16'); if (rnd() < 0.5) fuochi.push({ x: wx + 1, y: wy + 2, s: 2 + Math.floor(rnd() * 3) }) }
+        else if (r < 0.6) px(wx, wy, '#1c0f1f')
+      }
+      if (tipo > 0.82) { var ax = x + Math.floor(w / 2); linea(ax, yt, ax, yt - 6 - Math.floor(rnd() * 6), '#0c0710', 1) }   // antenna
+      if (rnd() < 0.5) fuochi.push({ x: x + 1 + Math.floor(rnd() * (w - 2)), y: yt + 1, s: 3 + Math.floor(rnd() * 5) })      // incendio sul tetto
+      if (rnd() < 0.2) fuochi.push({ x: x + 2 + Math.floor(rnd() * (w - 3)), y: OR + 3, s: 3 + Math.floor(rnd() * 3) })      // incendio alla base
+      x += w + (rnd() < 0.2 ? 1 : 0)
+    }
+  }
+  citta(0, 100, CENTRI[0]); citta(220, 320, CENTRI[1])
+
+  // ---- 4. IL MURO DELL'ASSEDIO (un muro sbrecciato davanti a ogni città) e gli zombie ammassati contro il muro
+  function muro(xa, xb) {
+    for (var mx = xa; mx < xb; mx++) {
+      var alto = 5 + (Math.floor(mx / 3) % 2) + (rnd() < 0.08 ? -2 : 0)
+      for (var my = OR + 6 - alto; my < OR + 8; my++) px(mx, my, my === OR + 6 - alto ? '#3a2326' : (mx % 6 === 0 ? '#120a0f' : '#1b1015'))
+    }
+  }
+  muro(58, 104); muro(216, 262)
+  fuochi.push({ x: 66, y: OR + 2, s: 4 }, { x: 96, y: OR + 2, s: 5 }, { x: 226, y: OR + 2, s: 5 }, { x: 254, y: OR + 2, s: 4 })   // barricate che bruciano
+
+  // ---- 5. ALBERI MORTI (rami che si biforcano) e nebbia
+  function ramo(x, y, ang, lung, sp, col, prof) {
+    var x1 = x + Math.cos(ang) * lung, y1 = y + Math.sin(ang) * lung
+    linea(x, y, x1, y1, col, sp)
+    if (prof <= 0 || lung < 3) return
+    var n = 1 + (rnd() < 0.55 ? 1 : 0)
+    for (var i = 0; i < n; i++) ramo(x1, y1, ang + (rnd() - 0.5) * 1.7, lung * (0.55 + rnd() * 0.25), Math.max(1, sp - 1), col, prof - 1)
+  }
+  function albero(x, yb, h, sp, col, rotto) {
+    var segm = 4, xx = x, yy = yb, ang = -Math.PI / 2 + (rnd() - 0.5) * 0.25, lung = h / segm
+    for (var s2 = 0; s2 < segm; s2++) {
+      var nx = xx + Math.cos(ang) * lung, ny = yy + Math.sin(ang) * lung
+      linea(xx, yy, nx, ny, col, s2 < 2 ? sp : Math.max(1, sp - 1))
+      xx = nx; yy = ny; ang += (rnd() - 0.5) * 0.35
+      if (s2 >= 1 && (!rotto || s2 < segm - 1) && rnd() < 0.85) ramo(xx, yy, -Math.PI / 2 + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.7), lung * (0.9 + rnd() * 0.5), Math.max(1, sp - 1), col, 2)
+    }
+    if (!rotto) ramo(xx, yy, -Math.PI / 2 + (rnd() - 0.5) * 0.5, lung * 0.9, 1, col, 2)
+    rect(Math.round(x) - sp, yb - 1, sp * 3, 2, col)
+  }
+  // Gli alberi NON bruciati: pini a piani sovrapposti e querce tonde, verde scurissimo, con un filo di luce arancione dal lato della città più vicina.
+  function pino(x, yb, h, larg, scuro, chiaro) {
+    x = Math.round(x); yb = Math.round(yb)
+    var tronco = Math.max(2, Math.round(h * 0.16)), chioma = h - tronco, piani = 3 + (h > 28 ? 1 : 0) + (h > 40 ? 1 : 0), ph = chioma / piani
+    rect(x - (larg > 9 ? 1 : 0), yb - tronco, larg > 9 ? 2 : 1, tronco, '#1b110b')
+    var luce = x < 160 ? -1 : 1                                  // da che parte è il bagliore
+    for (var r = 0; r < chioma; r++) {
+      var p = Math.floor(r / ph), dentro = (r - p * ph) / ph    // dentro: 0 in cima al piano, 1 in fondo
+      var mezza = larg * (0.18 + 0.82 * (p + 1) / piani) * (0.3 + 0.7 * dentro) / 2
+      var y = yb - h + r
+      for (var dx = -Math.round(mezza); dx <= Math.round(mezza); dx++) {
+        if (Math.abs(dx) >= Math.round(mezza) - 0 && rnd() < 0.35) continue          // bordo irregolare
+        var bordoLuce = dx * luce >= Math.round(mezza) - 1 && rnd() < 0.7
+        px(x + dx, y, bordoLuce ? '#5a3a1a' : (dx * luce > 0 ? chiaro : scuro))
+      }
+    }
+  }
+  function quercia(x, yb, h, scuro, chiaro) {
+    x = Math.round(x); yb = Math.round(yb)
+    var tr = Math.round(h * 0.4), R = Math.round(h * 0.34), cy = yb - tr - Math.round(R * 0.6)
+    rect(x - 1, yb - tr, 2, tr, '#1b110b')
+    var luce = x < 160 ? -1 : 1
+    for (var yy = -R; yy <= R; yy++) for (var xx = -R; xx <= R; xx++) {
+      var d = Math.sqrt(xx * xx + yy * yy * 1.25)
+      if (d > R - 0.5 + (hash(xx + x, yy + cy) - 0.5) * 2.2) continue
+      px(x + xx, cy + yy, (xx * luce > R * 0.45 && rnd() < 0.7) ? '#5a3a1a' : (xx * luce > 0 ? chiaro : scuro))
+    }
+  }
+  var k
+  for (k = 0; k < 34; k++) albero(72 + rnd() * 176, OR + 1 + rnd() * 3, 13 + rnd() * 13, 1, '#1c0d18', rnd() < 0.3)   // alberi lontani
+  for (var fy = OR - 10; fy < OR + 10; fy++) for (var fx = 0; fx < W; fx++) {                                      // la nebbia bassa
+    var fn = fbm(fx / 15, fy / 3.2 + 40)
+    var sogliaF = 0.62 + Math.abs(fy - (OR + 1)) * 0.035
+    if (fn > sogliaF) px(fx, fy, fn > sogliaF + 0.07 ? '#43262d' : '#2f1b24')
+  }
+
+  // ---- 6. IL TERRENO: terra nera e cenere, illuminata di arancio vicino alle città, con il sentiero che va verso l'orizzonte
+  var RAMPA_TERRA = ['#070405', '#0f0809', '#180e0f', '#241615', '#3a2018', '#5c2c14', '#8c3d12', '#bd5518']
+  for (var gy = OR + 6; gy < H; gy++) for (var gx = 0; gx < W; gx++) {
+    var tg = (gy - OR) / (H - OR)
+    var vg = 0.16 + 0.34 * (1 - tg) + 0.16 * fbm(gx / 9, gy / 5) + bagliore(gx) * Math.pow(1 - tg, 2.8) * 0.42
+    var mezza = 2 + tg * 44
+    var dSent = Math.abs(gx - (160 + Math.sin(gy / 14) * 9 * (1 - tg))) - mezza
+    if (dSent < 0) vg += 0.15 + 0.05 * hash(gx, gy)                                     // il sentiero è più chiaro
+    else if (dSent < 2) vg -= 0.08
+    var cl = dither(RAMPA_TERRA, vg, gx, gy)
+    px(gx, gy, cl)
+  }
+  for (k = 0; k < 260; k++) { var sx2 = Math.floor(rnd() * W), sy2 = OR + 8 + Math.floor(rnd() * (H - OR - 8)); px(sx2, sy2, rnd() < 0.5 ? '#050304' : '#33201b') }   // sassi e cenere
+  for (k = 0; k < 22; k++) {                                                              // crepe nel terreno
+    var cx0 = 40 + rnd() * 240, cy0 = OR + 14 + rnd() * 55, la = rnd() * 6.28
+    for (var cs = 0; cs < 9; cs++) { px(cx0, cy0, '#080405'); cx0 += Math.cos(la); cy0 += Math.sin(la) * 0.5; la += (rnd() - 0.5) * 1.2 }
+  }
+  // ciuffi d'erba sul prato: colori della terra, un po' bruciacchiati (punte nere e arsicce); più grandi verso il basso
+  var ERBA = ['#241615', '#3a2018', '#4a2a16', '#3a2a18'], ERBA_BRUCIATA = ['#070405', '#0f0809', '#180e0f']
+  for (k = 0; k < 1100; k++) {
+    var gx0 = Math.floor(rnd() * W), gy0 = OR + 6 + Math.floor(Math.pow(rnd(), 0.7) * (H - OR - 6)), gh = 1 + Math.floor((gy0 - OR) / 22 + rnd() * 2)
+    var gtg = (gy0 - OR) / (H - OR), gcen = 160 + Math.sin(gy0 / 14) * 9 * (1 - gtg)            // stesso calcolo del sentiero del terreno
+    if (Math.abs(gx0 - gcen) < 2 + gtg * 44 + 4) continue                                       // niente erba sul sentiero (con un po' di margine)
+    for (var gl = 0; gl < 3; gl++) { var gxx = gx0 + gl - 1, gaa = gh - (gl === 1 ? 0 : 1); for (var gk = 0; gk < gaa; gk++) px(gxx + (rnd() < 0.3 ? 1 : 0), gy0 - gk, (gk === gaa - 1 && rnd() < 0.6) ? ERBA_BRUCIATA[Math.floor(rnd() * 3)] : ERBA[Math.floor(rnd() * ERBA.length)]) }
+  }
+
+  // ---- 7. GLI ZOMBIE ALL'ASSEDIO: tanti, piccoli, con le braccia alzate verso il muro (sagome scure con la testa verde pallida)
+  var ZOMBI_P = ['#.#', '.#.', '.#.', '#.#']
+  var ZOMBI_G = ['#...#', '#.#.#', '.###.', '..#..', '..#..', '.#.#.', '.#.#.']
+  function zombi(x, y, grande) {
+    var sp = grande ? ZOMBI_G : ZOMBI_P
+    for (var j = 0; j < sp.length; j++) for (var i = 0; i < sp[j].length; i++) if (sp[j][i] === '#') px(x + i, y + j, '#09080a')
+    if (grande) px(x + 2, y + 1, rnd() < 0.5 ? '#7a9360' : '#5f7a4e')
+    else if (rnd() < 0.45) px(x + 1, y + 1, '#4f6444')
+  }
+  function folla(xa, xb, n) {
+    for (var z = 0; z < n; z++) {
+      var zy = OR + 4 + Math.floor(Math.pow(rnd(), 1.5) * 20)
+      var zx = xa + Math.floor(rnd() * (xb - xa))
+      zombi(zx, zy, zy > OR + 11)
+    }
+  }
+
+  // ---- 8. ALBERI VICINI (al centro) e sul DAVANTI ai bordi, neri come il carbone
+  for (k = 0; k < 13; k++) { var tx = 52 + rnd() * 216; if (Math.abs(tx - 160) > 18) albero(tx, OR + 14 + rnd() * 26, 30 + rnd() * 24, 2, '#0a050c', rnd() < 0.35) }
+  albero(16, H - 3, 128, 6, '#040205', false); albero(40, H - 1, 80, 4, '#050306', true)
+  albero(304, H - 3, 132, 6, '#040205', false); albero(282, H - 1, 74, 4, '#050306', true)
+  rect(0, H - 10, 22, 10, '#040205'); rect(298, H - 10, 22, 10, '#040205')
+  for (k = 0; k < 90; k++) { var ex = Math.floor(rnd() * W), eh = 2 + Math.floor(rnd() * 5); linea(ex, H - 1, ex + (rnd() - 0.5) * 3, H - 1 - eh, '#050306', 1) }   // erba secca davanti
+  linea(52, H - 4, 96, H - 7, '#0a050c', 3); linea(236, H - 6, 270, H - 3, '#0a050c', 3)      // due tronchi caduti
+  rect(96, H - 8, 3, 4, '#0a050c'); rect(268, H - 4, 3, 4, '#0a050c')                          // i monconi
+
+  // ---- 9. BORDI SCURI (come una vignetta), per far risaltare il logo e i bottoni
+  for (var vy = 0; vy < H; vy++) for (var vx = 0; vx < W; vx++) {
+    var q = Math.pow((vx - 160) / 190, 2) + Math.pow((vy - 92) / 128, 2)
+    if (q > 0.5) {
+      var liv = (q - 0.5) * 1.5, b = BAYER[(vy & 3) * 4 + (vx & 3)] / 16
+      var fa = liv > b ? (liv > b + 0.5 ? 0.42 : 0.68) : 1
+      if (fa < 1) { var i4 = (vy * W + vx) * 4; buf[i4] *= fa; buf[i4 + 1] *= fa; buf[i4 + 2] *= fa }
+    }
+  }
+
+  // ---- le immagini: lo sfondo e 3 immagini di fiamme (cambiano a ogni giro per sfarfallare)
+  var tex = scene.textures.createCanvas('sfondo_menu', W, H)
+  tex.getContext().putImageData(new ImageData(buf, W, H), 0, 0); tex.refresh()
+  for (var fr = 0; fr < 3; fr++) {
+    cur = new Uint8ClampedArray(W * H * 4)
+    for (var fi = 0; fi < fuochi.length; fi++) {
+      var f = fuochi[fi], fw = f.s, fh = Math.round(f.s * (1 + rnd() * 1.1))
+      for (var dx = -fw; dx <= fw; dx++) {
+        var rr = Math.abs(dx) / (fw + 0.5), ch = Math.round(fh * (1 - Math.pow(rr, 1.4)) * (0.6 + rnd() * 0.4))
+        for (var kk = 0; kk < ch; kk++) {
+          var rel = kk / Math.max(1, ch)
+          px(f.x + dx, f.y - kk, rel < 0.28 ? '#fff0a0' : (rel < 0.55 ? '#ffc02e' : (rel < 0.82 ? '#ff7a1c' : '#c8301a')))
+        }
+      }
+    }
+    for (var em = 0; em < 34; em++) {                                                      // braci che salgono
+      var fo = fuochi[Math.floor(rnd() * fuochi.length)]
+      px(fo.x + (rnd() - 0.5) * 24, fo.y - 6 - rnd() * 46, rnd() < 0.6 ? '#ffb040' : '#ff6a20')
+    }
+    var tf = scene.textures.createCanvas('fiamme_menu_' + fr, W, H)
+    tf.getContext().putImageData(new ImageData(cur, W, H), 0, 0); tf.refresh()
+  }
+  cur = buf
+  sfondoMenu = scene.add.image(0, 0, 'sfondo_menu').setOrigin(0, 0).setScale(3).setDepth(8).setVisible(false)
+  fiammeMenu = scene.add.image(0, 0, 'fiamme_menu_0').setOrigin(0, 0).setScale(3).setDepth(9).setVisible(false)
+}
+
+function mostraSfondoMenu(si) {                   // lo sfondo si vede solo nella pagina principale del menu
+  if (sfondoMenu) { sfondoMenu.setVisible(si); fiammeMenu.setVisible(si) }
+}
+function animaSfondoMenu(time) {                  // le fiamme cambiano immagine ogni ~150 millesimi
+  if (!fiammeMenu || !fiammeMenu.visible) return
+  var n = Math.floor(time / 150) % 3
+  if (n !== fiammeMenuN) { fiammeMenuN = n; fiammeMenu.setTexture('fiamme_menu_' + n) }
+}
+
+function creaTerrenoDevastato() {
+  var W = Math.ceil(WIDTH / PIXEL), H = Math.ceil(HEIGHT / PIXEL)
+  var tex = scene.textures.createCanvas('terreno', W, H), c = tex.getContext()
+  var seme = SEME_TERRENO
+  function rnd() {                                // numeri casuali ripetibili (mulberry32)
+    seme = (seme + 0x6D2B79F5) | 0
+    var t = Math.imul(seme ^ (seme >>> 15), 1 | seme)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  function tra(a, b) { return a + rnd() * (b - a) }
+  function px(x, y, colore) { c.fillStyle = colore; c.fillRect(Math.floor(x), Math.floor(y), 1, 1) }
+  function rett(x, y, w, h, colore) { c.fillStyle = colore; c.fillRect(Math.floor(x), Math.floor(y), w, h) }
+  function marca(x, y, w, h, colore) {            // vernice sulla strada: scrostata, con dei pezzetti mancanti
+    c.fillStyle = colore
+    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) if (rnd() > 0.32) c.fillRect(x + xx, y + yy, 1, 1)
+  }
+  function disco(cx, cy, r, colore) {             // un cerchio pieno, a pixel
+    c.fillStyle = colore
+    for (var y = -r; y <= r; y++) for (var x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.5) c.fillRect(Math.floor(cx + x), Math.floor(cy + y), 1, 1)
+  }
+
+  // le tavolozze di notte: tutto è blu scuro
+  var ASFALTO = ['#07090e', '#0d1017', '#131722', '#1a1f2d']
+  var LASTRE = ['#171b29', '#1f2437', '#272d44', '#303752']
+  function tono(pal, v, x, y) {                    // sceglie il colore della tavolozza per il valore v (0..1)
+    return pal[Math.max(0, Math.min(pal.length - 1, Math.round(v * (pal.length - 1))))]   // colori netti, senza puntini
+  }
+  function reticolo(cella) {                       // rumore a blocchi: macchie naturali
+    var gw = Math.ceil(W / cella) + 2, gh = Math.ceil(H / cella) + 2, g = []
+    for (var i = 0; i < gw * gh; i++) g.push(rnd())
+    return function (x, y) {
+      var gx = x / cella, gy = y / cella, ix = Math.floor(gx), iy = Math.floor(gy)
+      var fx = gx - ix, fy = gy - iy
+      fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+      var a = g[iy * gw + ix], b = g[iy * gw + ix + 1], d = g[(iy + 1) * gw + ix], e = g[(iy + 1) * gw + ix + 1]
+      return (a + (b - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy
+    }
+  }
+  var n1 = reticolo(40), n2 = reticolo(12), n3 = reticolo(4)
+  var x, y, i, k, a
+
+  // LA PIANTA: una strada orizzontale e una verticale che si incrociano al centro. Il resto è marciapiede.
+  var YS = 62, YG = 118, XS = 124, XD = 196                    // la strada orizzontale va da YS a YG, quella verticale da XS a XD
+  function strada(x, y) { return (y >= YS && y < YG) || (x >= XS && x < XD) }
+
+  // 1. il suolo: asfalto sporco, marciapiede a lastroni (una fessura ogni 16 e 12 pixel)
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var g = n1(x, y) * 0.5 + n2(x, y) * 0.33 + n3(x, y) * 0.17
+    var dx = (x - W / 2) / (W / 2), dy = (y - H / 2) / (H / 2)
+    g -= (dx * dx + dy * dy) * 0.25
+    var col
+    g = Math.round(g * 12) / 12                                                         // niente sfumature: chiazze a colori netti
+    if (strada(x, y)) {
+      col = tono(ASFALTO, (g - 0.2) * 1.8, x, y)
+      if (!strada(x + 1, y) || !strada(x - 1, y) || !strada(x, y + 1) || !strada(x, y - 1)) col = '#04050a'   // l'ombra del cordolo
+    } else {
+      col = tono(LASTRE, (g - 0.2) * 1.8, x, y)
+      if (x % 16 === 0 || y % 12 === 0) col = '#0e111a'                                  // la fessura tra le lastre
+      if (strada(x + 1, y) || strada(x - 1, y) || strada(x, y + 1) || strada(x, y - 1)) col = '#4a5472'   // il cordolo, chiaro
+    }
+    px(x, y, col)
+  }
+
+  // 2. la segnaletica, scolorita dagli anni (di notte i colori si spengono)
+  var GIALLO = '#7a6c28', BIANCO = '#7e869e'
+  for (x = 0; x < W; x += 18) { if (x + 10 < XS - 2 || x > XD + 2) marca(x, 89, 10, 2, GIALLO) }         // la riga gialla a tratti
+  for (y = 0; y < H; y += 18) { if (y + 10 < YS - 2 || y > YG + 2) marca(159, y, 2, 10, GIALLO) }
+  for (x = 0; x < W; x++) if (!(x >= XS - 14 && x < XD + 14) && rnd() > 0.1) { px(x, YS + 3, BIANCO); px(x, YG - 4, BIANCO) }   // le righe bianche ai lati
+  for (y = 0; y < H; y++) if (!(y >= YS - 14 && y < YG + 14) && rnd() > 0.1) { px(XS + 3, y, BIANCO); px(XD - 4, y, BIANCO) }
+  for (y = YS + 5; y < YG - 6; y += 6) { marca(XS - 22, y, 12, 3, BIANCO); marca(XD + 10, y, 12, 3, BIANCO) }    // strisce pedonali
+  for (x = XS + 5; x < XD - 6; x += 6) { marca(x, YS - 22, 3, 12, BIANCO); marca(x, YG + 10, 3, 12, BIANCO) }
+  marca(XS - 8, YS + 3, 2, 26, BIANCO); marca(XD + 6, YG - 29, 2, 26, BIANCO)                             // le linee di stop
+  marca(XD - 29, YS - 8, 26, 2, BIANCO); marca(XS + 3, YG + 6, 26, 2, BIANCO)
+
+  // 2b. il terreno è a pezzi: l'asfalto e le lastre sono saltati e sotto si vede la terra (chiazze marroni basse, non buchi)
+  var nTerra = reticolo(24), nSassi = reticolo(9)
+  function terraQui(x, y) { return sulTerra[Math.floor(x) + ',' + Math.floor(y)] === true }
+  var sulTerra = {}                                                          // dove c'è la terra: lì le luci non si accendono
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var tv = nTerra(x, y) + (n3(x, y) - 0.5) * 0.18
+    if (tv > 0.72) {
+      sulTerra[x + ',' + y] = true
+      var td = (tv - 0.72) * 4 + (nSassi(x, y) - 0.5) * 0.9
+      px(x, y, td > 0.55 ? '#3a2d20' : (td > 0.2 ? '#2b2118' : '#1d1610'))   // terra a tre toni: più scura al centro
+    } else if (tv > 0.68) px(x, y, '#0c0e14')                                  // il bordo sbriciolato dell'asfalto
+  }
+  // lastre rotte nei marciapiedi: alcune più scure, alcune con la diagonale della spaccatura
+  for (y = 0; y < H - 12; y += 12) for (x = 0; x < W - 16; x += 16) {
+    if (strada(x + 8, y + 6) || rnd() > 0.35) continue
+    if (rnd() < 0.5) rett(x + 1, y + 1, 15, 11, '#0f121b')
+    for (k = 0; k < 12; k++) px(x + 2 + k + Math.floor(rnd() * 2), y + 1 + k, '#06070b')
+  }
+  // macerie: pezzetti di cemento con l'ombra, a gruppi
+  for (i = 0; i < 38; i++) {
+    var gx = tra(6, W - 6), gy = tra(6, H - 6)
+    for (k = 0; k < Math.floor(tra(3, 8)); k++) {
+      var mx = Math.floor(gx + tra(-7, 7)), my = Math.floor(gy + tra(-5, 5)), mw = Math.floor(tra(1, 4))
+      rett(mx, my + 1, mw, 1, '#05060a'); rett(mx, my, mw, 1, ['#5a617a', '#464c61', '#6b7390'][Math.floor(rnd() * 3)])
+    }
+  }
+  // crepe grosse che si diramano, con un bordo chiaro e a volte l'erba che spunta
+  function crepaGrossa(cx, cy, ang, lung) {
+    for (var d = 0; d < lung; d++) {
+      ang += tra(-0.3, 0.3); cx += Math.cos(ang); cy += Math.sin(ang)
+      px(cx + 1, cy + 1, '#2b3146'); px(cx, cy, '#030409')
+      if (rnd() < 0.05) px(cx, cy - 1, '#2f5a2b')
+      if (rnd() < 0.02 && lung - d > 14) crepaGrossa(cx, cy, ang + tra(-1.1, 1.1), (lung - d) * 0.65)
+    }
+  }
+  for (i = 0; i < 14; i++) crepaGrossa(tra(0, W), tra(0, H), tra(0, 6.3), tra(25, 70))
+  // erbacce che spuntano ai bordi delle lastre e dei cordoli
+  for (i = 0; i < 90; i++) {
+    x = Math.floor(tra(1, W - 1)); y = Math.floor(tra(2, H - 1))
+    if (x % 16 > 1 && y % 12 > 1) continue
+    px(x, y, '#2f5a2b'); px(x, y - 1, '#3d6e34'); if (rnd() < 0.5) px(x + 1, y - 1, '#254a24')
+  }
+
+  // 3. tombini, caditoie e crepe
+  function tombino(cx, cy) {
+    for (var ty = -5; ty <= 5; ty++) for (var tx = -5; tx <= 5; tx++) if (terraQui(cx + tx, cy + ty)) return   // sulla terra niente tombino
+    disco(cx, cy, 5, '#05060a'); disco(cx, cy, 4, '#2a3042'); disco(cx, cy, 3, '#1b2030')
+    for (var d = -2; d <= 2; d++) { px(cx + d, cy, '#3a4258'); px(cx, cy + d, '#3a4258') }
+  }
+  tombino(80, 100); tombino(238, 78); tombino(150, 28); tombino(172, 150)
+  for (i = 0; i < 6; i++) {                                                                                   // caditoie sul cordolo
+    var cx2 = Math.floor(tra(20, W - 30)), onTop = rnd() < 0.5
+    var cy2 = onTop ? YS - 3 : YG + 1
+    if (cx2 > XS - 12 && cx2 < XD + 12) continue
+    rett(cx2, cy2, 8, 2, '#04050a'); for (var q = 0; q < 8; q += 2) px(cx2 + q, cy2, '#3a4258')
+  }
+  for (i = 0; i < 16; i++) {                                                                                  // crepe sull'asfalto
+    x = tra(0, W); y = tra(0, H); a = tra(0, 6.3)
+    if (!strada(x, y)) continue
+    for (k = 0; k < tra(14, 50); k++) { a += tra(-0.35, 0.35); x += Math.cos(a); y += Math.sin(a); px(x, y, '#030409'); if (rnd() < 0.4) px(x + 1, y + 1, '#222838') }
+  }
+
+  // 4. rifiuti sparsi a terra: fogli, vetri rotti che luccicano, bossoli, sacchetti, macchie di bruciato
+  for (i = 0; i < 26; i++) { x = tra(4, W - 6); y = tra(4, H - 6); px(x, y, '#a8adbd'); px(x + 1, y, '#7c8296'); if (rnd() < 0.4) px(x, y + 1, '#7c8296') }   // carta
+  for (i = 0; i < 40; i++) px(tra(2, W - 2), tra(2, H - 2), rnd() < 0.5 ? '#9fd0ff' : '#cfe8ff')                                                         // vetri
+  for (i = 0; i < 18; i++) { x = tra(4, W - 6); y = tra(4, H - 6); px(x, y, '#b89a3a'); px(x + 1, y, '#8a7228') }                                          // bossoli
+  for (i = 0; i < 12; i++) { x = Math.floor(tra(4, W - 8)); y = Math.floor(tra(4, H - 6)); rett(x, y + 1, 5, 1, '#04050a'); rett(x, y, 4, 2, '#161a24'); px(x + 1, y, '#2e3547') }   // sacchetti neri
+  for (i = 0; i < 4; i++) {                                                                                  // segni di freni
+    x = tra(20, W - 20); y = tra(YS + 4, YG - 8); a = tra(-0.2, 0.2)
+    if (strada(x, y) === false) continue
+    for (k = 0; k < tra(30, 70); k++) { px(x + k, y + k * a, '#04050a'); px(x + k, y + 4 + k * a, '#04050a') }
+  }
+
+  // 5. luci da terreno: faretti incassati nel marciapiede e catarifrangenti sulla strada.
+  //    Sono piatti, a colori netti: un quadratino luminoso con un alone piccolo e scuro intorno.
+  function faretto(cx, cy) {
+    for (var fy = -2; fy <= 2; fy++) for (var fx = -2; fx <= 2; fx++) if (terraQui(cx + fx, cy + fy)) return   // sulla terra niente luce
+    rett(cx - 2, cy - 1, 5, 3, '#4d4a3a'); rett(cx - 1, cy - 2, 3, 5, '#4d4a3a')    // l'alone (un quadrato con gli angoli tagliati)
+    rett(cx - 1, cy - 1, 3, 3, '#f2e2a0'); px(cx, cy, '#fffbe0')                      // la luce
+  }
+  for (x = 16; x < W; x += 32) {                                                    // lungo i cordoli orizzontali
+    if (x > XS - 10 && x < XD + 10) continue
+    faretto(x, YS - 5); faretto(x, YG + 4)
+  }
+  for (y = 12; y < H; y += 24) {                                                    // lungo i cordoli verticali
+    if (y > YS - 10 && y < YG + 10) continue
+    faretto(XS - 5, y); faretto(XD + 4, y)
+  }
+  for (x = 6; x < W; x += 12) {                                                     // catarifrangenti sulle righe della strada
+    if (x > XS - 14 && x < XD + 14) continue
+    if (!terraQui(x, YS + 3)) px(x, YS + 3, '#d7ecff')
+    if (!terraQui(x, YG - 4)) px(x, YG - 4, '#d7ecff')
+    if (!terraQui(x + 5, 90)) px(x + 5, 90, '#ffe27a')
+  }
+  for (y = 6; y < H; y += 12) {
+    if (y > YS - 14 && y < YG + 14) continue
+    if (!terraQui(XS + 3, y)) px(XS + 3, y, '#d7ecff')
+    if (!terraQui(XD - 4, y)) px(XD - 4, y, '#d7ecff')
+    if (!terraQui(160, y + 5)) px(160, y + 5, '#ffe27a')
+  }
+
+  tex.refresh()
+  scene.add.image(0, 0, 'terreno').setOrigin(0, 0).setScale(PIXEL).setDepth(0)   // ogni pixel diventa un quadratino di PIXEL pixel
+}
+
+// ------------------------------------------------------------
 // create(): Phaser la chiama una volta sola, all'inizio. Prepara tutto.
 // ------------------------------------------------------------
+// ------------------------------------------------------------
+// GLI ZOMBIE CON LE BRACCIA VERSO L'EROE: si preparano 16 disegni per ogni tipo (8 direzioni x 2 passi).
+// Per ognuno si parte dal corpo senza braccia, e le braccia si disegnano a pixel nella direzione giusta:
+// manica (c) per i primi pixel, poi la pelle (#). Se l'eroe è sopra, le braccia vanno DIETRO la testa.
+// Nomi: 'enemy_3_0' = zombie, direzione 3, primo passo. 
+// ------------------------------------------------------------
+// ------------------------------------------------------------
+// IL POLIZIOTTO: 8 direzioni x 2 passi. Il braccio destro è teso verso il nemico e tiene la pistola; il sinistro
+// penzola. Maniche della divisa (c), guanto (g), pistola nera (z) con la parte alta chiara (w).
+// Nomi: 'hero_3_1' = direzione 3, secondo passo.
+// ------------------------------------------------------------
+// I FOTOGRAMMI: ognuno ha le 4 righe delle gambe, di quanto sale il corpo (dy: 0 o -1), e quanto è lungo il
+// braccio sinistro che penzola (sx: si muove al contrario delle gambe, come quando si cammina davvero).
+//   0        fermo
+//   1 2 3 4  camminata: passo con la sinistra, gambe dritte (corpo su di 1), passo con la destra, gambe dritte
+var GAMBE_DRITTE = ['..ppq..qpp..', '..ppq..qpp..', '..bbb..bbb..', '..bbb..bbb..']
+var FOTOGRAMMI_EROE = [
+  { legs: ['..ppq..qpp..', '.pppq..qppp.', '.bbbb..bbbb.', '.bbbb..bbbb.'], dy: 0, sx: 3 },                       // 0 fermo
+  { legs: ['..ppq..qpp..', '.pppq...qpp.', '.bbbb...bbb.', '.bbbb.......'], dy: 0, sx: 2 },                       // 1 passo sinistro
+  { legs: ['..ppq..qpp..', '..ppq..qpp..', '..ppq..qpp..', '..bbb..bbb..', '..bbb..bbb..'], dy: -1, sx: 3 },    // 2 gambe dritte
+  { legs: ['..ppq..qpp..', '.ppq...qppp.', '.bbb...bbbb.', '.......bbbb.'], dy: 0, sx: 4 },                       // 3 passo destro
+  { legs: ['..ppq..qpp..', '..ppq..qpp..', '..ppq..qpp..', '..bbb..bbb..', '..bbb..bbb..'], dy: -1, sx: 3 },    // 4 gambe dritte
+]
+
+// L'eroe morto, visto da sopra e a faccia in giù: si vede la nuca (solo capelli) e la schiena, braccia lungo i fianchi.
+var SPRITE_MORTO = [
+  '............',
+  '...aaaaaa...',
+  '..aaaaaaaa..',
+  '..aaaaaaaa..',
+  '.saaaaaaaas.',
+  '..aaaaaaaa..',
+  '..aaaaaaaa..',
+  '...aaaaaa...',
+  '....s##s....',
+  '.ccvvvvvvcc.',
+  '.kcvvvvvvck.',
+  '.kcvvvvvvck.',
+  '.#cvvvvvvc#.',
+  '..cvllllvc..',
+  '..llllllll..',
+  '..pppqqppp..',
+  '..pppqqppp..',
+  '..bbb..bbb..',
+  '..bbb..bbb..',
+]
+
+var SPRITE_MORTO_GIU = SPRITE_MORTO.map(function (r, i) {      // Giuliana morta: dalla schiena si vede il cappello sopra i capelli
+  return i === 1 ? '...hhhhhh...' : i === 2 || i === 3 ? '..hhhhhhhh..' : i === 4 ? '.shhhhhhhhs.' : r
+})
+
+// Chiara vista da dietro (quando mira verso l'alto): la coda di cavallo scende sulla schiena. Sono le righe 0-13 del busto.
+var SPRITE_CHIARA_DIETRO = [
+  '............',
+  '...aaaaaa...',
+  '..aaaaaaaa..',
+  '..aaaaaaaa..',
+  '..saaaaaas..',
+  '..aaaaaaaa..',
+  '..aaaaaaaa..',
+  '...aaaaaa...',
+  '..a.avva.a..',
+  '..vvvaavvv..',
+  '..vvvaavvv..',
+  '..vvvaavvv..',
+  '..vvvaavvv..',
+  '..vvvaavvv..',
+]
+var SPRITE_MORTO_CHIARA = SPRITE_MORTO.map(function (r, i) {      // Chiara morta, di schiena: capelli rossi, giacca rossa, jeans
+  var righe = { 8: '....saas....', 9: '.vvvvaavvvv.', 10: '.kvvvaavvvk.', 11: '.kvvvaavvvk.', 12: '.#vvvaavvv#.', 13: '..vvvaavvv..', 14: '..vvvvvvvv..' }
+  return righe[i] || r
+})
+
+// Gli altri personaggi visti da dietro (quando mirano verso l'alto): nuca e schiena al posto di faccia e petto. Righe 0-13 del busto.
+var SPRITE_SOLDATO_DIETRO = [
+  '............', '...a.aa.a...', '...aaaaaa...', '...aaaaaa...', '..saaaaaas..', '...aaaaaa...', '...aaaaaa...', '...aaaaaa...',
+  '....s##s....', '..vvvvvvvv..', '..vvvvvvvv..', '..vvvvvvvv..', '..vvvvvvvv..', '..llllllll..',
+]
+var SPRITE_GIULIANA_DIETRO = [
+  '....hhhh....', '...hhhhhh...', '..hhhhhhhh..', '..hhhhhhhh..', '..aaaaaaaa..', '..aaaaaaaa..', '..aaaaaaaa..', '..aaaaaaaa..',
+  '..aa.##.aa..', '..vvvvvvvv..', '..vvvvvvvv..', '..vvvvvvvv..', '..vvvvvvvv..', '..llllllll..',
+]
+var SPRITE_LEONE_DIETRO = [
+  '............', '...aaaaaa...', '..aaaaaaaa..', '..aaaaaaaa..', '..saaaaaas..', '...aaaaaa...', '...aaaaaa...', '...aaaaaa...',
+  '....s##s....', '..vvvvvvvv..', '..vvvvvvvv..', '..vvvvvvvv..', '..vvvvvvvv..', '..llllllll..',
+]
+
+function creaEroe() {
+  creaPersonaggio('hero', SPRITE_SOLDATO, SPRITE_MORTO, PALETTE_EROE, 'fucile', SPRITE_SOLDATO_DIETRO)             // Cristiano
+  creaPersonaggio('leo', SPRITE_LEONE, SPRITE_MORTO, PALETTE_LEONE, 'pistola', SPRITE_LEONE_DIETRO)               // Leone
+  creaPersonaggio('chi', SPRITE_CHIARA, SPRITE_MORTO_CHIARA, PALETTE_CHIARA, 'lanciagranate', SPRITE_CHIARA_DIETRO)   // Chiara
+  creaPersonaggio('giu', SPRITE_GIULIANA, SPRITE_MORTO_GIU, PALETTE_GIULIANA, 'mitra', SPRITE_GIULIANA_DIETRO)       // Giuliana
+}
+
+// Prepara tutti i disegni di un personaggio: prefisso = il nome dei disegni (es. 'giu_3_1'), arma = 'pistola', 'mitra', 'fucile' o 'lanciagranate'
+function piediStretti(riga) {                    // 'bbbb' (scarpa larga 4) diventa 'bbb': si toglie il pixel esterno, la riga resta lunga uguale
+  return riga.replace(/b{4}/g, function (m, pos) { return pos < 6 ? '.bbb' : 'bbb.' })
+}
+
+function creaPersonaggio(pre, SPRITE_SOLDATO, SPRITE_MORTO, PALETTE_EROE, arma, DIETRO) {   // DIETRO: il busto visto da dietro, per quando mira verso l'alto (se manca si vede sempre il davanti)
+  var Mm = 7, righeMorto = []                       // stessa tela degli altri disegni, così resta al centro
+  for (var ym = 0; ym < SPRITE_MORTO.length + Mm * 2; ym++) {
+    var rm = ''
+    for (var xm = 0; xm < SPRITE_MORTO[0].length + Mm * 2; xm++) {
+      var yy = ym - Mm, xx = xm - Mm
+      rm += (yy >= 0 && yy < SPRITE_MORTO.length && xx >= 0 && xx < SPRITE_MORTO[0].length) ? SPRITE_MORTO[yy][xx] : '.'
+    }
+    righeMorto.push(rm)
+  }
+  makeTexture(pre + '_morto', righeMorto, '#e0b088', COLORE_EROE_2, PALETTE_EROE, PIXEL_EROE)
+  var M = 7
+  var busto = SPRITE_SOLDATO.slice(0, 14)
+  for (var f = 0; f < FOTOGRAMMI_EROE.length; f++) for (var d = 0; d < 8; d++) {
+    var F = FOTOGRAMMI_EROE[f]
+    var gambe = PALETTE_EROE.piediPiccoli ? F.legs.map(piediStretti) : F.legs        // piediPiccoli: scarpe larghe 3 pixel invece di 4
+    var rows = (DIETRO && Math.sin(d * Math.PI / 4) < -0.1 ? DIETRO : busto).concat(gambe)
+    var W = rows[0].length + M * 2, H = SPRITE_SOLDATO.length + M * 2     // la tela è sempre uguale: il soldato non "salta" cambiando fotogramma
+    var sy = 9 + F.dy                                                       // la riga delle spalle sale insieme al corpo
+    var grid = []
+    for (var y = 0; y < H; y++) { grid.push([]); for (var x = 0; x < W; x++) grid[y].push('.') }
+    var dx = Math.cos(d * Math.PI / 4), dy = Math.sin(d * Math.PI / 4)
+    function metti(x, y, ch) { if (y >= 0 && y < H && x >= 0 && x < W) grid[y][x] = ch }
+    function corpo() {
+      for (var y = 0; y < rows.length; y++) for (var x = 0; x < rows[y].length; x++) if (rows[y][x] !== '.') metti(x + M, y + M + F.dy, rows[y][x])
+    }
+    function braccia() {
+      for (var i = 1; i <= F.sx; i++) {                                                           // il braccio sinistro che penzola
+        metti(2 + M, sy + M + i, i === F.sx ? 'g' : (PALETTE_EROE.manica || 'c'))
+        if (i < F.sx) metti(1 + M, sy + M + i, PALETTE_EROE.manicaO || 'k')
+      }
+      var orizz = Math.abs(dx) >= Math.abs(dy)
+      var mitra = arma === 'mitra'                                                                 // la mitragliatrice è corta e più larga della pistola
+      var lanc = arma === 'lanciagranate'                                                          // il lanciagranate: corto e grosso, con il tamburo verde militare
+      var fucile = arma === 'fucile'                                                               // il fucile è lungo: calcio e guardamano marroni, canna scura
+      for (var t = 0; t <= (mitra || lanc ? 6 : (fucile ? 9 : 7)); t++) {                                                // il braccio destro con l'arma
+        var ax = Math.round(9 + M + dx * t), ay = Math.round(sy + M + dy * t)
+        var ch = t < 3 ? (PALETTE_EROE.manica || 'c') : (t === 3 ? 'g' : (lanc ? (t === 6 ? 'w' : (t > 3 ? 'm' : 'z')) : mitra ? (t === 6 ? 'w' : 'z') : (fucile ? (t <= 6 ? 'n' : (t === 9 ? 'w' : 'z')) : ((t === 5 || t === 6) ? 'w' : 'z'))))
+        metti(ax, ay, ch)
+        if (mitra && t === 4) {                                                                  // il caricatore: una linguetta marrone che esce di lato
+          metti(ax + (orizz ? 0 : 2), ay + (orizz ? 2 : 0), 'n'); metti(ax + (orizz ? 0 : 3), ay + (orizz ? 3 : 0), 'n')
+          metti(ax + (orizz ? 1 : 2), ay + (orizz ? 2 : 1), 'n')
+        }
+        if (lanc && (t === 4 || t === 5)) metti(ax + (orizz ? 0 : 2), ay + (orizz ? 2 : 0), 'm')   // il tamburo è più largo
+        if (t < (fucile ? 7 : 6) || mitra || lanc) metti(ax + (orizz ? 0 : 1), ay + (orizz ? 1 : 0), t < 3 ? (PALETTE_EROE.manicaO || 'k') : ch)
+      }
+    }
+    if (dy < -0.1) { braccia(); corpo() } else { corpo(); braccia() }                               // sopra: il braccio va dietro la testa
+    makeTexture(pre + '_' + d + '_' + f, grid.map(function (r) { return r.join('') }), '#e0b088', COLORE_EROE_2, PALETTE_EROE, PIXEL_EROE)
+  }
+}
+
+// ------------------------------------------------------------
+// I SUONI HORROR. Non sono file: si sintetizzano con Web Audio, partendo da due mattoncini:
+//   suono({...})   un'onda (seno, dente di sega...) che scende o sale di tono: ruggiti, tonfi, campane
+//   rumore(...)    del fruscio filtrato: spari, passi, schizzi, vento
+// Tutto passa da un "bus" con un riverbero lungo (come una stanza vuota e grande), che dà l'eco inquietante.
+// Sopra a tutto c'è un'ambiente (drone grave + vento) sempre acceso, e ogni tanto un gemito lontano.
+// Il volume generale è VOLUME, e SUONI_ATTIVI = false li spegne tutti.
+// ------------------------------------------------------------
+var horror = { bus: null, master: null, rumore: null, drone: null, ultimo: {} }
+
+function horrorBus() {                            // la catena audio: ingresso -> (secco + riverbero) -> volume -> uscita
+  if (!ac || SUONI_ATTIVI === false) return null
+  if (!horror.bus) {
+    horror.master = ac.createGain(); horror.master.connect(ac.destination)
+    var secco = ac.createGain(); secco.connect(horror.master)
+    var lung = Math.floor(ac.sampleRate * 2.8), buf = ac.createBuffer(2, lung, ac.sampleRate)
+    for (var c = 0; c < 2; c++) { var d = buf.getChannelData(c); for (var i = 0; i < lung; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / lung, 2.6) }
+    var eco = ac.createConvolver(); eco.buffer = buf
+    var bagnato = ac.createGain(); bagnato.gain.value = 0.5; eco.connect(bagnato); bagnato.connect(horror.master)
+    horror.bus = ac.createGain(); horror.bus.connect(secco); horror.bus.connect(eco)
+    var rb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), rd = rb.getChannelData(0)
+    for (var k = 0; k < rd.length; k++) rd[k] = Math.random() * 2 - 1
+    horror.rumore = rb
+  }
+  horror.master.gain.value = Math.max(0, Math.min(1, VOLUME)) * 1.5
+  return horror.bus
+}
+
+function suono(o) {                               // un'onda: tipo, f0 (da), f1 (a), dur, vol, ritardo, filtro (taglia gli acuti), vib [velocità, ampiezza]
+  var bus = horrorBus(); if (!bus) return
+  var t = ac.currentTime + (o.ritardo || 0), dur = o.dur
+  var osc = ac.createOscillator(); osc.type = o.tipo || 'sine'
+  osc.frequency.setValueAtTime(o.f0, t)
+  if (o.f1) osc.frequency.exponentialRampToValueAtTime(o.f1, t + dur)
+  var g = ac.createGain()
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.attacco || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  var nodo = osc
+  if (o.filtro) { var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.filtro; osc.connect(f); nodo = f }
+  nodo.connect(g); g.connect(bus)
+  if (o.vib) {                                    // il tremolio della voce (vibrato)
+    var lfo = ac.createOscillator(), lg = ac.createGain()
+    lfo.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; lfo.connect(lg); lg.connect(osc.frequency)
+    lfo.start(t); lfo.stop(t + dur + 0.05)
+  }
+  osc.start(t); osc.stop(t + dur + 0.05)
+}
+
+function rumore(dur, vol, freq, tipo, ritardo, q) {   // fruscio filtrato: tipo 'lowpass' (cupo), 'highpass' (sibilo), 'bandpass' (una banda)
+  var bus = horrorBus(); if (!bus) return
+  var t = ac.currentTime + (ritardo || 0)
+  var src = ac.createBufferSource(); src.buffer = horror.rumore; src.loop = true
+  var f = ac.createBiquadFilter(); f.type = tipo; f.frequency.value = freq; f.Q.value = q || 0.7
+  var g = ac.createGain()
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  src.connect(f); f.connect(g); g.connect(bus)
+  src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05)
+}
+
+// Gli effetti, uno per evento. Si chiamano con sfx('nome'). Ognuno ha un tempo minimo tra due volte (con 100 zombie non satura).
+var SFX = {
+  sparo: function () {                            // lo sparo, attutito: un colpo cupo e corto, senza lo schiocco acuto che dava fastidio
+    rumore(0.12, 0.28, 1300, 'lowpass'); rumore(0.3, 0.2, 420, 'lowpass')
+    suono({ f0: 140, f1: 45, dur: 0.22, vol: 0.4 })
+  },
+  colpito: function () { rumore(0.09, 0.4, 1500, 'bandpass'); suono({ f0: 220, f1: 110, dur: 0.08, vol: 0.2, tipo: 'square', filtro: 900 }) },
+  morto: function () {                            // lo zombie cade: schizzo bagnato + ultimo gemito
+    rumore(0.28, 0.7, 500, 'lowpass'); rumore(0.12, 0.35, 1800, 'bandpass', 0.02)
+    suono({ f0: 150, f1: 45, dur: 0.22, vol: 0.55 })
+    suono({ tipo: 'sawtooth', f0: 110, f1: 50, dur: 0.55, vol: 0.18, filtro: 500, vib: [7, 8] })
+  },
+  goccia: function () { suono({ f0: 800, f1: 260, dur: 0.14, vol: 0.5 }); suono({ f0: 1500, f1: 520, dur: 0.07, vol: 0.18, ritardo: 0.012 }) },   // una goccia che cade
+  ferita: function () {                           // l'eroe è colpito: urto, sibilo e un acuto stonato
+    rumore(0.3, 0.9, 1100, 'bandpass'); suono({ f0: 90, f1: 38, dur: 0.45, vol: 0.9 })
+    suono({ tipo: 'sawtooth', f0: 720, f1: 170, dur: 0.38, vol: 0.3, filtro: 2200 }); suono({ tipo: 'sawtooth', f0: 760, f1: 180, dur: 0.38, vol: 0.2, filtro: 2200 })
+  },
+  lancio: function () { rumore(0.14, 0.6, 500, 'lowpass'); suono({ f0: 210, f1: 80, dur: 0.18, vol: 0.55 }) },   // il "tonk" del lanciagranate
+  esplosione: function () {                       // lo scoppio: botto grave, boato e frammenti
+    suono({ f0: 130, f1: 32, dur: 0.8, vol: 1 }); rumore(0.7, 1, 650, 'lowpass'); rumore(0.3, 0.55, 2600, 'bandpass', 0.02, 1.2)
+  },
+  fuoco: function () {                            // l'eroe si brucia: crepitio, sbuffo e un tonfo
+    rumore(0.45, 0.8, 3000, 'highpass'); rumore(0.35, 0.7, 900, 'bandpass', 0.04, 2)
+    suono({ f0: 95, f1: 40, dur: 0.4, vol: 0.8 }); suono({ tipo: 'sawtooth', f0: 520, f1: 140, dur: 0.3, vol: 0.2, filtro: 1800 })
+  },
+  livello: function () {                          // sali di livello: accordo minore su una campana grave
+    suono({ f0: 110, dur: 3, vol: 0.6 }); suono({ f0: 220.5, dur: 2.2, vol: 0.25 })
+    suono({ tipo: 'triangle', f0: 130.8, dur: 1.8, vol: 0.3, filtro: 900 }); suono({ tipo: 'triangle', f0: 155.6, dur: 1.8, vol: 0.3, filtro: 900, ritardo: 0.12 })
+    suono({ tipo: 'triangle', f0: 196, dur: 1.8, vol: 0.3, filtro: 900, ritardo: 0.24 })
+    rumore(1.4, 0.15, 900, 'bandpass', 0, 2)
+  },
+  inizio: function () {                           // inizia la partita: un colpo grave e due note stonate
+    suono({ f0: 75, f1: 28, dur: 1.4, vol: 0.9 }); rumore(0.9, 0.4, 300, 'lowpass')
+    suono({ tipo: 'sawtooth', f0: 98, dur: 1.6, vol: 0.16, filtro: 600 }); suono({ tipo: 'sawtooth', f0: 103.8, dur: 1.6, vol: 0.16, filtro: 600 })
+  },
+  fine: function () {                             // game over: un lungo lamento che scende e quattro note tristi
+    suono({ tipo: 'sawtooth', f0: 120, f1: 32, dur: 3.2, vol: 0.4, filtro: 420, vib: [5, 7], attacco: 0.3 })
+    var note = [293, 277, 261, 196]
+    for (var i = 0; i < note.length; i++) suono({ f0: note[i], dur: 1.6, vol: 0.22, ritardo: 0.5 + i * 0.9 })
+    rumore(2.5, 0.25, 250, 'lowpass')
+  },
+  ondata: function () { suono({ f0: 65.4, dur: 3, vol: 0.5 }); suono({ f0: 98, dur: 2.5, vol: 0.25, ritardo: 0.05 }); rumore(1.4, 0.25, 450, 'lowpass') },   // un gong lontano a ogni nuova ondata
+  passo: function () { rumore(0.1, 0.4, 260, 'lowpass'); suono({ f0: 75, f1: 45, dur: 0.09, vol: 0.4 }) },
+  battito: function () { suono({ f0: 62, f1: 40, dur: 0.14, vol: 0.9 }); suono({ f0: 56, f1: 38, dur: 0.16, vol: 0.7, ritardo: 0.19 }) },   // il cuore, quando hai poca vita
+  menuMuovi: function () { rumore(0.05, 0.22, 4000, 'highpass'); suono({ f0: 210, f1: 150, dur: 0.06, vol: 0.14 }) },
+  menuConferma: function () { suono({ f0: 95, f1: 48, dur: 0.4, vol: 0.7 }); rumore(0.28, 0.35, 1800, 'bandpass', 0, 3); suono({ tipo: 'sawtooth', f0: 420, f1: 190, dur: 0.16, vol: 0.12, filtro: 1500 }) },
+  menuIndietro: function () { suono({ f0: 70, f1: 40, dur: 0.3, vol: 0.55 }); rumore(0.15, 0.25, 900, 'lowpass') },
+  gemito: function (v) {                          // il gemito di uno zombie. v (0..1) è quanto è vicino: più vicino, più forte
+    var f = 75 + Math.random() * 45, dur = 0.9 + Math.random() * 0.7
+    suono({ tipo: 'sawtooth', f0: f, f1: f * 0.62, dur: dur, vol: 0.3 * v, filtro: 430, vib: [5 + Math.random() * 3, 9], attacco: 0.2 })
+    rumore(dur * 0.8, 0.12 * v, 650 + Math.random() * 250, 'bandpass', 0.05, 3)
+  },
+  lontano: function () {                          // nel buio: un gemito lontano o un colpo metallico
+    if (Math.random() < 0.6) SFX.gemito(0.35)
+    else { rumore(0.25, 0.18, 900, 'bandpass', 0, 4); suono({ f0: 233, dur: 1.4, vol: 0.1 }); suono({ f0: 349, dur: 1, vol: 0.05 }) }
+  },
+}
+var SFX_ATTESA = { sparo: 40, colpito: 45, morto: 60, goccia: 40, ferita: 150, fuoco: 150, esplosione: 60, lancio: 150, passo: 120, menuMuovi: 40, gemito: 250 }   // millesimi minimi tra due volte
+
+function sfx(nome, a) {
+  if (!ac || SUONI_ATTIVI === false || !SFX[nome]) return
+  if (gameState === 'menu' && (nome === 'sparo' || nome === 'colpito' || nome === 'morto' || nome === 'goccia' || nome === 'passo' || nome === 'esplosione' || nome === 'lancio')) return   // nel menu la dimostrazione è muta: si sente solo l'ambiente
+  var ora = performance.now()
+  if (ora - (horror.ultimo[nome] || 0) < (SFX_ATTESA[nome] || 0)) return
+  horror.ultimo[nome] = ora
+  SFX[nome](a)
+}
+
+// L'AMBIENTE: un drone grave (due onde appena stonate che "battono") filtrato da un respiro lentissimo, più il vento.
+function avviaAmbiente() {
+  var bus = horrorBus(); if (!bus || horror.drone) return
+  var out = ac.createGain(); out.gain.value = 0.0001; out.connect(bus)
+  var filtro = ac.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 170; filtro.connect(out)
+  var f = [41.2, 41.9, 61.7]
+  for (var i = 0; i < f.length; i++) { var o = ac.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f[i]; o.connect(filtro); o.start() }
+  var lfo = ac.createOscillator(), lg = ac.createGain()
+  lfo.frequency.value = 0.07; lg.gain.value = 90; lfo.connect(lg); lg.connect(filtro.frequency); lfo.start()          // il respiro: il suono si apre e si chiude piano
+  var vento = ac.createBufferSource(); vento.buffer = horror.rumore; vento.loop = true
+  var vf = ac.createBiquadFilter(); vf.type = 'bandpass'; vf.frequency.value = 450; vf.Q.value = 0.9
+  var vg = ac.createGain(); vg.gain.value = 0.05
+  var vl = ac.createOscillator(), vlg = ac.createGain(); vl.frequency.value = 0.11; vlg.gain.value = 0.035; vl.connect(vlg); vlg.connect(vg.gain); vl.start()
+  vento.connect(vf); vf.connect(vg); vg.connect(out); vento.start()
+  horror.drone = out
+  setTimeout(pianoSuona, 2500)                                                       // dopo un attimo entra il pianoforte
+  setInterval(function () { if (horror.drone && Math.random() < 0.7) sfx('lontano') }, 9000)
+}
+// IL PIANOFORTE STONATO: poche note lente, con lunghe pause, su un pianoforte che non viene accordato da anni.
+//   - ogni nota è "stonata": un po' calante (di solito) e con un tremolio lento dell'intonazione
+//   - la melodia è in minore, con seconde minori e un tritono, e non risolve mai (finisce sempre in aria)
+//   - ogni tanto una nota ne trascina un'altra, mezzo tono sopra: l'accordo storto
+// FRASI: le note in Hz (0 = una pausa). Do3=131, La3=220, Do4=262, Mi4=330, La4=440: cambiale e cambia la melodia.
+var FRASI = [
+  [220, 262, 330, 440, 415, 0],                  // La Do Mi La Sol# (non risolve)
+  [349, 330, 311, 330, 0, 247],                  // Fa Mi Re# Mi ... Si
+  [294, 349, 220, 233, 0, 0],                    // Re Fa La La# (la seconda minore)
+  [330, 330, 311, 0, 262, 247, 220],             // Mi Mi Re# ... Do Si La
+]
+var piano = { frase: 0, nota: 0, vol: 0.7 }
+var VOLUME_PIANO = 1             // MODIFICA 10  quanto è forte il pianoforte (0 = spento, 2 = il doppio)
+
+function pianoNota(freq, vol, ritardo) {
+  var bus = horrorBus(); if (!bus) return
+  var t = ac.currentTime + (ritardo || 0)
+  var cents = (Math.random() * 2 - 1) * 26 - 12                                      // stonata, di solito verso il basso
+  var parziali = [[1, 1, 3.4], [2, 0.38, 2.2], [3, 0.2, 1.3], [4, 0.09, 0.8], [5.01, 0.05, 0.5]]   // [multiplo, ampiezza, durata]: più armoniche = suono di corde
+  var wow = ac.createOscillator(), wowg = ac.createGain()                            // il tremolio lento dell'intonazione
+  wow.frequency.value = 0.35 + Math.random() * 0.4; wowg.gain.value = 9; wow.connect(wowg); wow.start(t); wow.stop(t + 3.6)
+  for (var i = 0; i < parziali.length; i++) {
+    var pa = parziali[i], osc = ac.createOscillator(), g = ac.createGain()
+    osc.type = 'sine'; osc.frequency.value = freq * pa[0]; osc.detune.value = cents
+    wowg.connect(osc.detune)
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32 * vol * pa[1], t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + pa[2])
+    osc.connect(g); g.connect(bus); osc.start(t); osc.stop(t + pa[2] + 0.05)
+  }
+  rumore(0.05, 0.06 * vol, 2600, 'bandpass', ritardo || 0, 1.5)                      // il tonfo del martelletto sulla corda
+}
+
+function pianoSuona() {                                                              // una nota per volta, a ritmo libero (rubato)
+  if (horror.bus && SUONI_ATTIVI !== false && VOLUME_PIANO > 0) {
+    var f = FRASI[piano.frase][piano.nota]
+    if (f) {
+      var v = piano.vol * VOLUME_PIANO
+      pianoNota(f, v)
+      if (Math.random() < 0.22) pianoNota(f * 1.0595, v * 0.55, 0.02)                // l'accordo storto: mezzo tono sopra
+    }
+  }
+  piano.nota = piano.nota + 1
+  var attesa = 1000 + Math.random() * 900
+  if (piano.nota >= FRASI[piano.frase].length) {                                     // finita la frase: pausa lunga, poi la successiva
+    piano.nota = 0; piano.frase = (piano.frase + 1) % FRASI.length
+    attesa = 4500 + Math.random() * 4500
+  }
+  setTimeout(pianoSuona, attesa)
+}
+
+function livelloAmbiente(v) {                     // quanto è forte l'ambiente: menu piano, partita più teso, game over quasi muto
+  if (!horror.drone) return
+  horror.drone.gain.cancelScheduledValues(ac.currentTime)
+  horror.drone.gain.linearRampToValueAtTime(v * VOLUME_MUSICA, ac.currentTime + 1.2)
+  piano.vol = Math.min(1, v * 5)                    // il pianoforte segue lo stesso livello: forte nel menu e in partita, piano al game over
+}
+function accendiSuoni() { unlockAudio(); avviaAmbiente(); livelloAmbiente(gameState === 'play' ? 0.2 : (gameState === 'gameover' ? 0.05 : 0.14)) }
+addEventListener('keydown', accendiSuoni)
+addEventListener('pointerdown', accendiSuoni)
+
+// Suoni che dipendono dal tempo: gemiti degli zombie, battito del cuore, gong a ogni ondata.
+var tGemito = 3, tBattito = 0, ondataSentita = 1
+function suoniContinui(dt) {
+  if (gameState !== 'play') return
+  var vivi = enemies.countActive()
+  if (vivi > 0) {
+    tGemito = tGemito - dt
+    if (tGemito <= 0) {
+      tGemito = Phaser.Math.FloatBetween(1.6, 4.5) / (1 + Math.min(1, vivi / 40))     // più zombie, più gemiti
+      var vicino = nearestEnemy()
+      var dist = vicino ? Phaser.Math.Distance.BetweenPoints(hero, vicino) : 600
+      sfx('gemito', Math.max(0.2, 1 - dist / 520))                                    // più sono lontani, più è piano
+    }
+  }
+  if (life <= 3) {                                                                     // poca vita: il cuore batte
+    tBattito = tBattito - dt
+    if (tBattito <= 0) { tBattito = 0.8; sfx('battito') }
+  }
+  if (wave > ondataSentita) { ondataSentita = wave; sfx('ondata') }
+}
+
+var heroDir = 2                                    // verso dove punta il soldato (0..7), all'inizio verso il basso
+function updateHeroSprite(time) {                  // sceglie il disegno giusto: direzione della pistola e passo
+  if (gameState === 'gameover') return             // da morto il disegno lo decide animaMorte()
+  var target = gameState === 'gameover' ? null : nearestEnemy()
+  if (target) heroDir = (Math.round(Phaser.Math.Angle.BetweenPoints(hero, target) / (Math.PI / 4)) + 8) % 8   // guarda il nemico più vicino
+  else if (hero.body.velocity.length() > 10) heroDir = (Math.round(Math.atan2(hero.body.velocity.y, hero.body.velocity.x) / (Math.PI / 4)) + 8) % 8   // altrimenti dove cammina
+  // ATTENZIONE: si usa la lunghezza della velocità, non hero.body.speed (dopo moveHero body.speed vale 1 per via di setVelocity)
+  var fotogramma = 0                                                                                    // fermo
+  if (hero.body.velocity.length() > 10) fotogramma = 1 + Math.floor(time / 140) % 4                     // cammina: ciclo 1..4
+  if (fotogramma !== heroFoto && (fotogramma === 1 || fotogramma === 3)) sfx('passo')     // un passo ogni volta che un piede tocca terra
+  heroFoto = fotogramma
+  hero.setTexture(personaggioAttivo().prefisso + '_' + heroDir + '_' + fotogramma)
+}
+var heroFoto = 0
+
+// Il corpo da donna: capelli lunghi che scendono ai lati del viso, e una gonna che si allarga (gambe nude sotto).
+function inDonna(rows, passoDritto) {
+  var r = rows.slice()
+  function metti(y, x, ch) { r[y] = r[y].slice(0, x) + ch + r[y].slice(x + 1) }
+  for (var y = 4; y <= 8; y++) { metti(y, 2, 'a'); metti(y, 9, 'a') }             // i capelli lunghi
+  var gonna = [r.length - 5, r.length - 4, r.length - 3]                           // le tre righe sotto la vita
+  r[gonna[0]] = '.pppppppppp.'
+  r[gonna[1]] = '..s#....#s..'
+  r[gonna[2]] = '..s#....#s..'
+  if (!passoDritto) { r[gonna[0]] = '.pppppppppp.' }
+  return r
+}
+
+function creaZombie() {
+  var M = 6, LUNG = 6                              // M: margine intorno al corpo, per le braccia. LUNG: quanto sono lunghe
+  function disegna(rows, spalla, d) {              // il corpo + le braccia nella direzione d (0..7)
+    var W = rows[0].length + M * 2, H = rows.length + M * 2
+    var grid = []
+    for (var y = 0; y < H; y++) { grid.push([]); for (var x = 0; x < W; x++) grid[y].push('.') }
+    var dx = Math.cos(d * Math.PI / 4), dy = Math.sin(d * Math.PI / 4)
+    function corpo() {
+      for (var y = 0; y < rows.length; y++) for (var x = 0; x < rows[y].length; x++) if (rows[y][x] !== '.') grid[y + M][x + M] = rows[y][x]
+    }
+    function braccia() {
+      var punti = [[2, spalla], [9, spalla]]                                      // la spalla sinistra e quella destra
+      for (var b = 0; b < 2; b++) for (var t = 0; t <= LUNG; t++) {
+        var ax = Math.round(punti[b][0] + M + dx * t), ay = Math.round(punti[b][1] + M + dy * t)
+        for (var g = 0; g < 2; g++) {                                              // spesse 2 pixel: il secondo pixel è in ombra
+          var ch = t < 2 ? (g ? 'k' : 'c') : (g ? 's' : '#')
+          var gx = ax + (Math.abs(dy) > Math.abs(dx) ? g : 0), gy = ay + (Math.abs(dy) > Math.abs(dx) ? 0 : g)
+          if (gy >= 0 && gy < H && gx >= 0 && gx < W) grid[gy][gx] = ch
+        }
+      }
+    }
+    if (dy < -0.1) { braccia(); corpo() } else { corpo(); braccia() }               // sopra: braccia dietro. Altrimenti davanti.
+    return grid.map(function (r) { return r.join('') })
+  }
+  for (var v = 0; v < VARIANTI.length; v++) {
+    var V = VARIANTI[v], pelle = PELLI[V.pelle]
+    var colori = { a: V.capelli, c: V.c, k: V.k, p: V.p, q: V.q, s: pelle.s, r: pelle.r, y: '#e6e29a', t: '#d9d5c0' }
+    var corpi = V.sesso === 'f' ? [inDonna(SPRITE_NEMICO, false), inDonna(SPRITE_NEMICO_2, true)] : [SPRITE_NEMICO, SPRITE_NEMICO_2]
+    for (var f = 0; f < 2; f++) for (var d = 0; d < 8; d++)
+      makeTexture('enemy_' + v + '_' + d + '_' + f, disegna(corpi[f], f === 0 ? 9 : 8, d), pelle['#'], COLORE_NEMICO_2, colori, PIXEL_ZOMBIE)
+  }
+}
+
 function create() {
   scene = this
   setupScreen()                                   // la grandezza dello schermo e il mondo della fisica (è nel motore)
   makeTextures()                                  // dalle mappe di MODIFICA 9 alle immagini (è nel motore)
-  makeTexture('giant', SPRITE_GIGANTE, COLORE_GIGANTE, COLORE_GIGANTE_2)   // l'immagine del Gyaptus
+  creaZombie()                                    // gli zombie, in 8 direzioni x 2 passi
+  creaEroe()                                      // il soldato, in 8 direzioni x 2 passi
   this.add.image(0, 0, 'floor').setOrigin(0, 0)
+  creaTerrenoDevastato()                          // il terreno devastato, sopra il pavimento di base
+  creaSfondoMenu()                                // lo sfondo del menu principale (foresta distrutta e città in fiamme)
   keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,ENTER,SPACE')
   this.input.keyboard.on('keydown-ENTER', pressStart)   // INVIO, spazio o un clic fanno partire la partita
   this.input.keyboard.on('keydown-SPACE', pressStart)
   this.input.on('pointerdown', pressStart)
 
   // L'eroe: uno sprite con la fisica, che non può uscire dallo schermo
-  hero = this.physics.add.sprite(WIDTH / 2, HEIGHT * 0.72, 'hero').setDepth(3)
+  hero = this.physics.add.sprite(WIDTH / 2, HEIGHT * 0.72, 'hero_2_0').setDepth(3)
   hero.setCollideWorldBounds(true)
-  hero.body.setSize(hero.width * 0.6, hero.height * 0.7)   // la scatola di collisione è più piccola del disegno
+  hero.body.setSize(7 * PIXEL_EROE, 13 * PIXEL_EROE, true)   // la scatola di collisione è quella del corpo, senza braccio e pistola
 
   // I gruppi: maxSize è il numero massimo di sprite di quel gruppo
-  enemies = this.physics.add.group({ defaultKey: 'enemy', maxSize: NEMICI_MAX })
+  enemies = this.physics.add.group({ defaultKey: 'enemy_0_2_0', maxSize: NEMICI_MAX })
   bullets = this.physics.add.group({ defaultKey: 'bullet', maxSize: 60 })
   gems = this.physics.add.group({ defaultKey: 'gem', maxSize: 150 })
+  fires = this.physics.add.group({ defaultKey: 'fiamma_0', maxSize: 10, allowGravity: false, immovable: true })
   sparks = this.add.particles(0, 0, 'spark', { speed: { min: 40, max: 170 }, lifespan: 320, scale: { start: 1, end: 0 }, emitting: false }).setDepth(5)
 
   // Gli overlap: se questi due si toccano, chiama questa funzione
   this.physics.add.overlap(bullets, enemies, bulletHitsEnemy)
   this.physics.add.overlap(hero, gems, heroTakesGem)
   this.physics.add.overlap(hero, enemies, enemyHitsHero)
+  this.physics.add.overlap(hero, fires, heroTouchesFire)
 
   bestScore = loadBest()
   makeHud()                                       // le scritte (sono nel motore)
+  preparaMenu()                                   // mostra il menu principale
+}
+
+// ------------------------------------------------------------
+// IL MENU PRINCIPALE: Gioca, Regole, Comandi, Esci.
+// I bottoni sono HTML (div#menu in alto) e stanno sopra il gioco.
+// menuAperto è true finché il menu è visibile: in quel momento INVIO e clic non fanno partire la partita.
+// ------------------------------------------------------------
+var menuAperto = true
+
+// Ogni pagina ricorda quale bottone era selezionato quando ne sei uscito: tornando indietro (BACKSPACE o TORNA AL MENU)
+// la selezione ricompare lì (es. entri in COMANDI, torni e COMANDI è ancora selezionato). Si azzera quando il menu si apre da capo.
+var memoriaSel = {}
+function mostraPagina(nome) {                     // una sola pagina del menu alla volta
+  var corrente = document.querySelector('#menu .pagina.attiva')
+  if (corrente) memoriaSel[corrente.id] = selezionato
+  var tornando = nome === ritorno && memoriaSel['pag-' + nome] !== undefined     // si torna alla pagina da cui si era partiti
+  var pagine = document.querySelectorAll('#menu .pagina')
+  for (var i = 0; i < pagine.length; i++) pagine[i].classList.toggle('attiva', pagine[i].id === 'pag-' + nome)
+  mostraSfondoMenu(gameState === 'menu')      // lo sfondo con la foresta e le città in fiamme: in tutte le pagine del menu iniziale (non in pausa né a fine partita)
+  document.getElementById('menu').classList.toggle('centrato', ['difficolta', 'personaggio', 'regole', 'comandi', 'record'].indexOf(nome) >= 0)
+  if (gameState === 'menu' && ui && ui.title) ui.title.setVisible(nome === 'menu')   // il logo si vede solo nella pagina principale, non nei menu che si aprono da lì
+  if (nome === 'difficolta') ritorno = 'menu'                // da ogni pagina si torna a quella da cui si è arrivati: difficoltà -> menu, personaggio -> difficoltà
+  if (nome === 'personaggio') ritorno = 'difficolta'
+  if (nome === 'personaggio') animaAnteprima()
+  if (tornando && memoriaSel['pag-' + nome] >= 0) selezionaBottone(memoriaSel['pag-' + nome])
+  else selezionaBottone(nome === 'menu' || nome === 'pausa' || nome === 'fine' ? 0 : (nome === 'difficolta' ? 1 : (nome === 'personaggio' ? 0 : -1)))      // nelle altre pagine il bottone si riempie solo se lo selezioni
+}
+
+// La selezione: il bottone evidenziato. Si muove con le frecce (o W S) e col mouse; INVIO o SPAZIO lo premono.
+var selezionato = 0
+function bottoniVisibili() { return document.querySelectorAll('#menu .pagina.attiva button') }
+function selezionaBottone(n, suona) {
+  var lista = bottoniVisibili()
+  if (lista.length === 0) return
+  if (suona && n !== selezionato) sfx('menuMuovi')
+  selezionato = n < 0 ? -1 : n % lista.length       // -1 = nessuno selezionato
+  for (var i = 0; i < lista.length; i++) lista[i].classList.toggle('sel', i === selezionato)
+  if (lista[selezionato] && lista[selezionato].dataset.pers !== undefined) mostraScheda(+lista[selezionato].dataset.pers)   // nella pagina dei personaggi, la scheda di quello selezionato
+  var info = document.getElementById('diff-info')                            // nella pagina della difficoltà, la descrizione di quella selezionata
+  if (info && lista[selezionato] && lista[selezionato].dataset.info) info.textContent = lista[selezionato].dataset.info
+}
+function passo(lista, da, verso) {                  // il prossimo bottone con le frecce, saltando "TORNA AL MENU" (verso: 1 avanti, -1 indietro)
+  var n = da
+  for (var t = 0; t < lista.length; t++) {
+    n = (n + verso + lista.length) % lista.length
+    if (!lista[n].classList.contains('indietro')) return n
+  }
+  return da
+}
+addEventListener('keydown', function (e) {
+  if (!menuAperto && !inPausa && !inFine) return
+  var lista = bottoniVisibili()
+  if (lista.length === 0) return
+  var k = e.key
+  var paginaAttiva = document.querySelector('#menu .pagina.attiva').id
+  if (k === 'Backspace' && paginaAttiva === 'pag-pausa') riprendi()      // nella pagina principale della pausa, BACKSPACE toglie la pausa
+  else if (k === 'Backspace' && paginaAttiva !== 'pag-menu' && paginaAttiva !== 'pag-pausa' && paginaAttiva !== 'pag-fine') { sfx('menuIndietro'); mostraPagina(ritorno) }
+  else if (k === 'ArrowDown' || k === 'ArrowRight' || k === 's' || k === 'S' || k === 'd' || k === 'D') selezionaBottone(passo(lista, selezionato, 1), true)
+  else if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'w' || k === 'W' || k === 'a' || k === 'A') selezionaBottone(passo(lista, Math.max(0, selezionato), -1), true)   // oltre il primo si torna all'ultimo, e viceversa
+  else if (k === 'Enter' || k === ' ') {
+    var scelto = lista[Math.max(0, selezionato)]
+    if (!scelto.classList.contains('indietro')) scelto.click()      // INVIO e SPAZIO servono solo per ENTRARE nei menu: per tornare indietro c'è BACKSPACE (o il mouse)
+  }
+  else return
+  e.preventDefault()
+})
+
+function apriMenu() {                             // torna al menu: il gioco gira da solo sullo sfondo
+  menuAperto = true; inFine = false; inPausa = false; memoriaSel = {}
+  document.getElementById('menu').classList.remove('pausa', 'fine')
+  clearGroup(enemies); clearGroup(bullets); clearGroup(gems); clearGroup(fires); svuotaGranate()
+  hero.setPosition(WIDTH / 2, HEIGHT * 0.72).setAlpha(1).setVisible(true).setRotation(0).setScale(1).clearTint()
+  spawnTimer = 0; fireTimer = 0
+  scene.physics.resume()
+  gameState = 'menu'
   showScreen('menu')
+  ui.line1.setText(''); ui.line2.setText(''); ui.start.setText('')   // il menu HTML sostituisce queste scritte
+  mostraPagina('menu')
+  document.getElementById('menu').classList.add('aperto')
+  livelloAmbiente(0.14)
+}
+
+// ------------------------------------------------------------
+// LA PAUSA: il tasto P durante la partita ferma tutto (fisica e update) e apre questo menu. P di nuovo riprende.
+// inPausa è true finché la pausa è aperta; update() la controlla e non fa niente. Anche se cambi scheda o finestra
+// la partita si mette in pausa da sola. "ritorno" è la pagina a cui torna TORNA AL MENU (menu principale o pausa).
+// ------------------------------------------------------------
+var inPausa = false, ritorno = 'menu'
+var inFine = false                                // true mentre c'è il menu del game over
+
+function apriPausa() {
+  inPausa = true; memoriaSel = {}
+  scene.physics.pause()
+  livelloAmbiente(0.07)                           // la musica si abbassa
+  sfx('menuIndietro')
+  document.getElementById('menu').classList.add('aperto', 'pausa')
+  mostraPagina('pausa')
+}
+
+function riprendi() {
+  inPausa = false
+  scene.physics.resume()
+  livelloAmbiente(0.2)
+  sfx('menuConferma')
+  document.getElementById('menu').classList.remove('aperto', 'pausa')
+}
+
+function dallaPausaAlMenu() {                     // bottone MENU PRINCIPALE della pausa: la partita si abbandona
+  inPausa = false
+  document.getElementById('menu').classList.remove('pausa')
+  sfx('menuConferma')
+  apriMenu()
+}
+
+// ------------------------------------------------------------
+// IL MENU DEL GAME OVER: compare quando la vita finisce, con le statistiche della partita e due bottoni.
+// ------------------------------------------------------------
+function riempiRecord() {                         // la tabella dei record migliori, una riga per difficoltà
+  var h = '<h2>STATISTICHE</h2><table class="tabella"><tr><th>DIFFICOLTÀ</th><th>PUNTI</th><th>TEMPO</th><th>ZOMBIE</th><th>LIVELLO</th><th>ONDATA</th><th>PARTITE</th></tr>'
+  for (var i = 0; i < DIFFICOLTA.length; i++) {
+    var id = DIFFICOLTA[i].id, st = caricaStat(id), punti = 0
+    try { punti = +localStorage.getItem(chiaveRecord(id)) || 0 } catch (e) {}
+    h += '<tr><td>' + DIFFICOLTA[i].nome + '</td><td>' + punti + '</td><td>' + formatTime(st.tempo) + '</td><td>' + st.zombie + '</td><td>' + st.livello + '</td><td>' + st.ondata + '</td><td>' + st.partite + '</td></tr>'
+  }
+  document.getElementById('record-tab').innerHTML = h + '</table>'
+}
+
+function riempiStatistiche(isRecord) {          // scrive le statistiche della partita nella pagina STATISTICHE (serve al game over e alla pausa)
+  var stat = document.getElementById('fine-stat')
+  stat.innerHTML = '<h2>STATISTICHE</h2>'                                 // le statistiche sono in una pagina a parte (bottone STATISTICHE)
+  var righe = [
+    'DIFFICOLTÀ: ' + trovaDifficolta(difficoltaScelta).nome,
+    'SOPRAVVISSUTO: ' + formatTime(Math.floor(survived)),
+    'ZOMBIE ELIMINATI: ' + kills,
+    'LIVELLO: ' + level + '   ONDATA: ' + wave,
+    'PUNTI: ' + currentScore(),
+  ]
+  righe.push(isRecord ? 'NUOVO RECORD!' : 'RECORD: ' + bestScore)
+  for (var i = 0; i < righe.length; i++) {
+    var r = document.createElement('p')
+    r.textContent = righe[i]
+    if (isRecord && i === righe.length - 1) r.className = 'nuovo-record'
+    stat.appendChild(r)
+  }
+}
+
+function apriFine(isRecord) {
+  inFine = true; ritorno = 'fine'; memoriaSel = {}
+  riempiStatistiche(isRecord)
+  document.getElementById('fine-record').style.display = isRecord ? 'block' : 'none'   // il record si vede subito anche nella pagina principale
+  var m = document.getElementById('menu')
+  m.classList.remove('pausa'); m.classList.add('aperto', 'fine')
+  mostraPagina('fine')
+}
+
+function rigioca() {                              // bottone RIGIOCA
+  inFine = false
+  document.getElementById('menu').classList.remove('aperto', 'fine')
+  sfx('menuConferma')
+  startGame()
+}
+
+function dalFineAlMenu() {                        // bottone MENU PRINCIPALE del game over
+  sfx('menuConferma')
+  apriMenu()
+}
+
+addEventListener('blur', function () { if (gameState === 'play' && !menuAperto && !inPausa) apriPausa() })
+
+var difficoltaScelta = 'normale'
+var difficoltaInAttesa = 'normale'               // la difficoltà cliccata, in attesa che si scelga il personaggio
+var personaggioScelto = PERSONAGGI[0].id
+var anteprimaPasso = 0
+
+var LUCCHETTO = '<svg viewBox="0 0 24 24"><path d="M12 1a5 5 0 0 0-5 5v3H5v14h14V9h-2V6a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V6a3 3 0 0 1 3-3zm0 9a2 2 0 0 1 1 3.7V18h-2v-2.3A2 2 0 0 1 12 12z"/></svg>'
+var iconeFatte = false
+function disegnaIcone() {                           // il volto di ogni personaggio sbloccato, ritagliato dal suo disegno
+  var q = PIXEL_EROE
+  for (var i = 0; i < PERSONAGGI.length; i++) {
+    if (PERSONAGGI[i].bloccato) continue
+    var img = scene.textures.get(PERSONAGGI[i].prefisso + '_2_0').getSourceImage()
+    var cv = document.getElementById('icona-' + PERSONAGGI[i].id)
+    cv.width = 12 * q; cv.height = 12 * q
+    var cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false
+    cx.drawImage(img, 7 * q, 7 * q, 12 * q, 12 * q, 0, 0, 12 * q, 12 * q)
+  }
+  iconeFatte = true
+}
+
+var prefissoAnteprima = 'hero'
+function mostraScheda(i) {                        // nome e descrizione del personaggio nella scheda
+  if (!PERSONAGGI[i].bloccato) prefissoAnteprima = PERSONAGGI[i].prefisso
+  document.getElementById('pers-anteprima').style.visibility = PERSONAGGI[i].bloccato ? 'hidden' : 'visible'
+  document.getElementById('pers-nome').textContent = PERSONAGGI[i].nome
+  var elenco = document.getElementById('pers-info')                  // la descrizione: una riga di info = un punto dell'elenco
+  elenco.innerHTML = ''
+  PERSONAGGI[i].info.split('\n').forEach(function (riga) { var li = document.createElement('li'); li.textContent = riga; elenco.appendChild(li) })
+}
+
+function animaAnteprima() {                       // il personaggio nella scheda cammina sul posto (usa i disegni della camminata)
+  var attiva = document.querySelector('#menu .pagina.attiva')
+  if (!attiva || attiva.id !== 'pag-personaggio' || !scene) return
+  if (!iconeFatte) disegnaIcone()
+  var img = scene.textures.get(prefissoAnteprima + '_2_' + (1 + anteprimaPasso % 4)).getSourceImage()
+  anteprimaPasso = anteprimaPasso + 1
+  var cv = document.getElementById('pers-anteprima')
+  var q = PIXEL_EROE                                // si ritaglia il personaggio, senza i margini vuoti intorno
+  cv.width = 16 * q; cv.height = 19 * q
+  var cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false
+  cx.drawImage(img, 5 * q, 7 * q, 16 * q, 19 * q, 0, 0, 16 * q, 19 * q)
+}
+var BASE = { vita: VITA_EROE, ogni: NEMICI_OGNI, velocita: VELOCITA_NEMICI, resistenza: VITA_NEMICI, ondata: ONDATA_SECONDI, punti: PUNTI_NEMICO }   // i valori normali, da cui si parte
+
+function trovaDifficolta(id) {
+  for (var i = 0; i < DIFFICOLTA.length; i++) if (DIFFICOLTA[i].id === id) return DIFFICOLTA[i]
+  return DIFFICOLTA[1]
+}
+
+function applicaDifficolta(id) {                  // cambia i numeri del gioco secondo la difficoltà scelta (e il suo record)
+  var d = trovaDifficolta(id)
+  difficoltaScelta = d.id
+  VITA_EROE = Math.max(1, Math.round(BASE.vita * d.vita))
+  NEMICI_OGNI = BASE.ogni * d.ogni
+  VELOCITA_NEMICI = Math.round(BASE.velocita * d.velocita)
+  VITA_NEMICI = Math.max(1, Math.round(BASE.resistenza * d.resistenza))
+  ONDATA_SECONDI = Math.round(BASE.ondata * d.ondata)
+  PUNTI_NEMICO = Math.round(BASE.punti * d.punti)
+  BEST_KEY = 'iudav-survivors-record' + (d.id === 'normale' ? '' : '-' + d.id)   // un record per ogni difficoltà
+  bestScore = loadBest()
+}
+
+function iniziaDalMenu(id) {                      // si arriva qui scegliendo una difficoltà (senza id: l'ultima)
+  applicaDifficolta(id || difficoltaScelta)
+  sfx('menuConferma')
+  menuAperto = false
+  document.getElementById('menu').classList.remove('aperto')
+  startGame()
+}
+
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta ESCI: la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
+function esci() {                                 // bottone ESCI: si torna al sito hub (dopo mezzo secondo, per sentire il suono)
+  sfx('menuConferma'); livelloAmbiente(0.03)
+  setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
+}
+
+function preparaMenu() {
+  var m = document.getElementById('menu')
+  m.style.setProperty('--font', fontFamily())
+  m.style.setProperty('--testo', col(COLORE_TESTO))
+  m.style.setProperty('--sangue', col(COLORE_SANGUE))
+  document.getElementById('btn-gioca').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; mostraPagina('difficolta') }   // GIOCA apre la scelta della difficoltà
+  var contenitore = document.getElementById('diff-bottoni')                                        // un bottone per ogni riga di DIFFICOLTA
+  for (var di = 0; di < DIFFICOLTA.length; di++) {
+    var bd = document.createElement('button')
+    bd.textContent = DIFFICOLTA[di].nome; bd.dataset.info = DIFFICOLTA[di].info
+    bd.onclick = (function (id) { return function () { sfx('menuConferma'); difficoltaInAttesa = id; ritorno = 'difficolta'; mostraPagina('personaggio') } })(DIFFICOLTA[di].id)   // dopo la difficoltà si sceglie il personaggio
+    contenitore.appendChild(bd)
+  }
+  var contPers = document.getElementById('pers-bottoni')                                             // un bottone per ogni riga di PERSONAGGI
+  for (var pi = 0; pi < PERSONAGGI.length; pi++) {
+    var bp = document.createElement('button')
+    bp.className = 'casella'; bp.dataset.pers = pi; bp.title = PERSONAGGI[pi].nome
+    if (PERSONAGGI[pi].bloccato) bp.innerHTML = LUCCHETTO                                           // personaggio bloccato: il lucchetto al posto del volto
+    else { var ic = document.createElement('canvas'); ic.id = 'icona-' + PERSONAGGI[pi].id; bp.appendChild(ic) }
+    bp.onclick = (function (pers) { return function () {
+      if (pers.bloccato) { sfx('menuIndietro'); return }                                          // i bloccati non si possono scegliere
+      personaggioScelto = pers.id; iniziaDalMenu(difficoltaInAttesa)
+    } })(PERSONAGGI[pi])
+    contPers.appendChild(bp)
+  }
+  setInterval(animaAnteprima, 160)
+  document.getElementById('btn-regole').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; mostraPagina('regole') }
+  document.getElementById('btn-record').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; riempiRecord(); mostraPagina('record') }
+  document.getElementById('btn-comandi').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; mostraPagina('comandi') }
+  document.getElementById('btn-riprendi').onclick = riprendi                                          // la pagina della pausa
+  document.getElementById('btn-regole-p').onclick = function () { sfx('menuConferma'); ritorno = 'pausa'; mostraPagina('regole') }
+  document.getElementById('btn-comandi-p').onclick = function () { sfx('menuConferma'); ritorno = 'pausa'; mostraPagina('comandi') }
+  document.getElementById('btn-menu-p').onclick = dallaPausaAlMenu
+  document.getElementById('btn-rigioca').onclick = rigioca                                           // la pagina del game over
+  document.getElementById('btn-menu-f').onclick = dalFineAlMenu
+  document.getElementById('btn-stat-p').onclick = function () { sfx('menuConferma'); riempiStatistiche(false); ritorno = 'pausa'; mostraPagina('stat') }   // le statistiche della partita in corso
+  document.getElementById('btn-stat').onclick = function () { sfx('menuConferma'); mostraPagina('stat') }   // le statistiche (ritorno = 'fine')
+  document.getElementById('btn-esci').onclick = esci
+  // Il mouse sopra un bottone lo seleziona, ma solo se si MUOVE davvero. Se il puntatore sta fermo e cambia la pagina sotto di lui
+  // (per esempio tornando al menu con BACKSPACE) il browser lo "sposta" lo stesso su un altro bottone: lo ignoriamo guardando se le coordinate sono cambiate.
+  var mouseX = -1, mouseY = -1
+  var tutti = document.querySelectorAll('#menu button')
+  for (var j = 0; j < tutti.length; j++) tutti[j].onmousemove = function (e) {
+    if (e.clientX === mouseX && e.clientY === mouseY) return
+    mouseX = e.clientX; mouseY = e.clientY
+    var n = Array.prototype.indexOf.call(bottoniVisibili(), this)
+    if (n !== selezionato) selezionaBottone(n, true)
+  }
+  var indietro = document.querySelectorAll('#menu .indietro')
+  for (var i = 0; i < indietro.length; i++) indietro[i].onclick = function () { sfx('menuIndietro'); mostraPagina(ritorno) }
+  // P: in partita apre la pausa, in pausa riprende (da qualsiasi pagina della pausa)
+  scene.input.keyboard.on('keydown-P', function () {
+    if (menuAperto) return
+    if (inPausa) riprendi()
+    else if (gameState === 'play') apriPausa()
+  })
+  apriMenu()
 }
 
 function pressStart() {
+  if (menuAperto || inFine) return                // col menu aperto si parte solo col bottone GIOCA (o RIGIOCA al game over)
   if (gameState !== 'play') startGame()
 }
 
@@ -574,12 +2227,15 @@ function pressStart() {
 // ------------------------------------------------------------
 function update(time, delta) {
   var dt = Math.min(delta, 50) / 1000             // in secondi. Se il PC rallenta, mai salti enormi
+  animaSfondoMenu(time)
+  if (inPausa) { updateScreens(time, dt); return } // in pausa non si muove niente
 
   if (gameState === 'menu') {
     updateDemo(dt)
     chaseHero(dt)
     updateWeapon(dt)
     updateBullets()
+    updateGranate(dt)
   }
   if (gameState === 'play') {
     moveHero()
@@ -587,13 +2243,17 @@ function update(time, delta) {
     chaseHero(dt)
     updateWeapon(dt)
     updateBullets()
+    updateGranate(dt)
     updateGems()
+    updateFuochi(time, dt)
     if (hurtTimer > 0) {                          // ferito: lampeggia finché è intoccabile
       hurtTimer = hurtTimer - dt
       hero.alpha = hurtTimer > 0 && Math.floor(time / 70) % 2 ? 0.25 : 1
     }
     updateClock()
   }
+  updateHeroSprite(time)
+  suoniContinui(dt)
   updateScreens(time, dt)
 }
 
@@ -678,27 +2338,28 @@ function colorNumber(c) {                                    // Phaser vuole i c
 }
 
 // ---------- le immagini: una mappa di caratteri diventa una texture ----------
-function makeTexture(key, rows, color1, color2) {
+function makeTexture(key, rows, color1, color2, extra, pixSize) {   // pixSize: quanto è grosso un pixel (di solito PIXEL)
+  var q = pixSize || PIXEL   // extra: colori in più, es. { c: '#5a6b86' } per il carattere c
   var longest = 1
   for (var r = 0; r < rows.length; r++) longest = Math.max(longest, rows[r].length)
-  var tex = scene.textures.createCanvas(key, longest * PIXEL, Math.max(1, rows.length) * PIXEL)
+  var tex = scene.textures.createCanvas(key, longest * q, Math.max(1, rows.length) * q)
   var ctx = tex.getContext()
   for (var y = 0; y < rows.length; y++) {
     for (var x = 0; x < rows[y].length; x++) {
       var ch = rows[y][x]
       if (ch === '.' || ch === ' ') continue
-      ctx.fillStyle = col(ch === 'o' ? color2 : color1)
-      ctx.fillRect(x * PIXEL, y * PIXEL, PIXEL, PIXEL)
+      ctx.fillStyle = col(extra && extra[ch] ? extra[ch] : (ch === 'o' ? color2 : color1))
+      ctx.fillRect(x * q, y * q, q, q)
     }
   }
   tex.refresh()
 }
 function makeTextures() {
-  makeTexture('hero', SPRITE_EROE, COLORE_EROE, COLORE_EROE_2)
-  makeTexture('enemy', SPRITE_NEMICO, COLORE_NEMICO, COLORE_NEMICO_2)
   makeTexture('bullet', SPRITE_COLPO, COLORE_COLPO, COLORE_COLPO)
-  makeTexture('gem', SPRITE_GEMMA, COLORE_GEMMA, COLORE_GEMMA)
+  makeTexture('gem', SPRITE_GEMMA, COLORE_GEMMA, COLORE_GEMMA_2)
   makeTexture('spark', ['#'], COLORE_NEMICO, COLORE_NEMICO)
+  makeTexture('granata', ['.mmm.', 'mmmmm', 'mmzmm', 'mmmmm', '.mmm.'], '#5b6b3a', '#5b6b3a', { m: '#5b6b3a', z: '#1e2318' }, 3)
+  for (var fi = 0; fi < SPRITE_FIAMMA.length; fi++) makeTexture('fiamma_' + fi, SPRITE_FIAMMA[fi], '#ff8c1a', '#ff8c1a', COLORI_FIAMMA, 3)
   var floor = scene.textures.createCanvas('floor', WIDTH, HEIGHT), ctx = floor.getContext()
   ctx.fillStyle = col(COLORE_SFONDO); ctx.fillRect(0, 0, WIDTH, HEIGHT)
   ctx.fillStyle = col(COLORE_GRIGLIA)
@@ -725,32 +2386,32 @@ function fontFamily() {
   return '"' + f + '", monospace'
 }
 function label(x, y, size, originX, color) {
-  var t = scene.add.text(x, y, '', { fontFamily: fontFamily(), fontSize: size + 'px', fontStyle: 'bold', color: col(color == null ? COLORE_TESTO : color), align: 'center' })
+  var t = scene.add.text(x, y, '', { fontFamily: fontFamily(), fontSize: size + 'px', fontStyle: 'bold', color: col(color == null ? COLORE_TESTO : color), align: 'center', stroke: '#000', strokeThickness: Math.max(3, size / 6) })
   t.setOrigin(originX, 0.5).setDepth(20).setResolution(2)
   t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
   return t
 }
 function isArt() { return TITOLO.indexOf('\n') >= 0 }                  // true se il titolo è ASCII art
-document.title = isArt() ? 'SCIAME' : TITOLO
+document.title = NOME_GIOCO
 
 var ui = {}, popupTimer = 0, shownSecond = -1
 function makeHud() {
-  // la barra delle gemme, in cima a tutto lo schermo
-  ui.xpBack = scene.add.rectangle(0, 0, WIDTH, 8, colorNumber(1)).setOrigin(0, 0).setDepth(19)
+  // la barra dell'esperienza (rossa), in cima a tutto lo schermo
+  ui.xpBack = scene.add.rectangle(0, 0, WIDTH, 8, colorNumber('#2a0808')).setOrigin(0, 0).setDepth(19)
   ui.xpBar = scene.add.rectangle(0, 0, WIDTH, 8, colorNumber(COLORE_GEMMA)).setOrigin(0, 0).setDepth(20)
   // la vita, in alto a sinistra
   ui.lifeLabel = label(16, 30, 16, 0).setText('VITA')
-  ui.lifeBack = scene.add.rectangle(64, 23, 150, 14, colorNumber(1)).setOrigin(0, 0).setDepth(19)
-  ui.lifeBar = scene.add.rectangle(64, 23, 150, 14, colorNumber(COLORE_EROE)).setOrigin(0, 0).setDepth(20)
+  ui.lifeBack = scene.add.rectangle(64, 23, 150, 14, colorNumber('#2a0808')).setOrigin(0, 0).setDepth(19)
+  ui.lifeBar = scene.add.rectangle(64, 23, 150, 14, colorNumber(COLORE_VITA_ALTA)).setOrigin(0, 0).setDepth(20)
   ui.level = label(16, 52, 16, 0)
-  ui.clock = label(WIDTH / 2, 36, 34, 0.5, COLORE_EROE)
+  ui.clock = label(WIDTH / 2, 36, 34, 0.5, COLORE_HUD)
   ui.score = label(WIDTH - 16, 30, 16, 1)
   ui.best = label(WIDTH - 16, 52, 16, 1)
-  ui.popup = label(WIDTH / 2, 84, 20, 0.5, COLORE_EROE).setVisible(false)
+  ui.popup = label(WIDTH / 2, 84, 20, 0.5, COLORE_HUD).setVisible(false)
   // menu e game over
   ui.dim = scene.add.rectangle(0, 0, WIDTH, HEIGHT, colorNumber(COLORE_SFONDO), 0.72).setOrigin(0, 0).setDepth(18)
   var art = isArt()
-  ui.title = scene.add.text(WIDTH / 2, HEIGHT * 0.26, '', { fontFamily: art ? 'Menlo, Consolas, "Courier New", monospace' : fontFamily(), fontStyle: 'bold', color: col(COLORE_NEMICO), align: 'left' })
+  ui.title = scene.add.text(WIDTH / 2, HEIGHT * 0.26, '', { fontFamily: art ? 'Menlo, Consolas, "Courier New", monospace' : fontFamily(), fontStyle: 'bold', color: col(COLORE_SANGUE), align: 'left' })
   ui.title.setOrigin(0.5, 0.5).setDepth(20).setResolution(2)
   ui.title.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
   ui.line1 = label(WIDTH / 2, HEIGHT * 0.45, 22, 0.5, COLORE_EROE)
@@ -764,17 +2425,19 @@ function setTitle(text, big) {
     var lines = text.replace(/^\s*\n/, '').replace(/\s+$/, '').split('\n'), longest = 1
     for (var i = 0; i < lines.length; i++) longest = Math.max(longest, lines[i].length)
     ui.title.setText(lines.join('\n'))
-    ui.title.setFontSize(Math.min(24, Math.floor(880 / (longest * 0.61))) + 'px')
+    ui.title.setFontSize(Math.min(24, Math.floor(880 / (longest * 0.61)), Math.floor(260 / (lines.length * 1.2))) + 'px')   // deve stare sia in larghezza che in altezza (sopra i bottoni)
   } else {
     ui.title.setFontSize(big + 'px')
   }
 }
 function updateHud() {
   ui.xpBar.scaleX = gameState === 'play' ? xp / xpNeeded : 0
-  ui.lifeBar.scaleX = Math.max(0, life) / VITA_EROE
-  ui.level.setText('LIVELLO ' + level + '  ONDATA ' + wave)
-  ui.score.setText('PUNTI ' + currentScore())
-  ui.best.setText('RECORD ' + bestScore)
+  ui.lifeBar.scaleX = Math.max(0, life) / vitaMax
+  var quota = Math.max(0, life) / vitaMax                                  // il colore della barra cambia con la vita, come nei vecchi Resident Evil: verde, arancione, rosso
+  ui.lifeBar.setFillStyle(colorNumber(quota > 0.6 ? COLORE_VITA_ALTA : (quota > 0.3 ? COLORE_VITA_MEDIA : COLORE_VITA_BASSA)))
+  ui.level.setText('LIVELLO: ' + level + '  ONDATA: ' + wave)
+  ui.score.setText('PUNTI: ' + currentScore())
+  ui.best.setText('RECORD: ' + bestScore)
 }
 function updateClock() {
   var s = Math.floor(survived)
@@ -793,23 +2456,24 @@ function showPopup(text) {
 }
 function showScreen(name, isRecord) {
   var play = name === 'play'
+  if (name !== 'menu') mostraSfondoMenu(false)
   ui.dim.setVisible(!play); ui.title.setVisible(!play); ui.line1.setVisible(!play); ui.line2.setVisible(!play); ui.start.setVisible(!play)
   ui.lifeLabel.setVisible(name !== 'menu'); ui.lifeBack.setVisible(name !== 'menu'); ui.lifeBar.setVisible(name !== 'menu')
-  ui.level.setVisible(name !== 'menu'); ui.clock.setVisible(name !== 'menu'); ui.score.setVisible(name !== 'menu')
+  ui.level.setVisible(name !== 'menu'); ui.clock.setVisible(name !== 'menu'); ui.score.setVisible(name !== 'menu'); ui.best.setVisible(name !== 'menu')
   ui.xpBack.setVisible(name !== 'menu'); ui.xpBar.setVisible(name !== 'menu')
   ui.popup.setVisible(false); shownSecond = -1
   if (name === 'menu') {
     ui.dim.setAlpha(0.12)
     setTitle(TITOLO, 96)
     ui.line1.setText('FRECCE O W A S D PER MUOVERTI')
-    ui.line2.setText("L'ARMA SPARA DA SOLA. RACCOGLI LE GEMME, RESISTI.")
+    ui.line2.setText("L'ARMA SPARA DA SOLA. RACCOGLI LE GOCCE DI SANGUE, RESISTI.")
     ui.start.setText('INVIO PER INIZIARE')
   }
   if (name === 'gameover') {
     ui.dim.setAlpha(0.72)
     setTitle('GAME OVER', 80)
-    ui.line1.setText('SEI DURATO ' + formatTime(Math.floor(survived)) + '   PUNTI ' + currentScore())
-    ui.line2.setText(isRecord ? 'NUOVO RECORD!' : 'RECORD ' + bestScore)
+    ui.line1.setText('SEI DURATO: ' + formatTime(Math.floor(survived)) + '   PUNTI: ' + currentScore())
+    ui.line2.setText(isRecord ? 'NUOVO RECORD!' : 'RECORD: ' + bestScore)
     ui.start.setText('INVIO PER RIGIOCARE')
     updateHud()
   }
@@ -826,6 +2490,20 @@ function updateScreens(time, dt) {
 // ---------- il record resta nel browser ----------
 var BEST_KEY = 'iudav-survivors-record'
 function loadBest() { try { return +localStorage.getItem(BEST_KEY) || 0 } catch (e) { return 0 } }
+// I RECORD DI OGNI DIFFICOLTÀ: per ognuna si ricorda il meglio ottenuto in ogni statistica (e quante partite hai fatto).
+function chiaveRecord(id) { return 'iudav-survivors-record' + (id === 'normale' ? '' : '-' + id) }
+function chiaveStat(id) { return 'iudav-survivors-stat-' + id }
+function caricaStat(id) {
+  var st = { partite: 0, tempo: 0, zombie: 0, livello: 0, ondata: 0 }
+  try { var j = JSON.parse(localStorage.getItem(chiaveStat(id))); if (j) for (var k in st) st[k] = +j[k] || 0 } catch (e) {}
+  return st
+}
+function salvaStat(id, partita) {                    // tiene il valore più alto di ogni statistica
+  var st = caricaStat(id)
+  st.partite = st.partite + 1
+  for (var k in partita) st[k] = Math.max(st[k], partita[k])
+  try { localStorage.setItem(chiaveStat(id), JSON.stringify(st)) } catch (e) {}
+}
 function saveBest(n) { try { localStorage.setItem(BEST_KEY, String(n)) } catch (e) {} }
 
 // ---------- i suoni: onde 8 bit con Web Audio ----------
