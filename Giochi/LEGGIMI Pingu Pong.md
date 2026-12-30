@@ -1,6 +1,6 @@
 # PINGU PONG
 
-Note della patch · 28 dicembre 2026
+Note della patch · Version 1.2
 
 Pong in Phaser, rifatto a tema pinguini: Pingu contro Pinga, su un campo innevato visto dall'alto.
 Il gioco parte da `Giochi/Pingu Pong.html` e si apre con un doppio clic in Chrome. Niente server, niente installazioni.
@@ -26,7 +26,8 @@ Contro il computer, Pinga è il computer. Pingu può usare W / S oppure le frecc
 | Tasto | Cosa fa |
 |---|---|
 | W / S o frecce | ti sposti tra le voci dei menu |
-| INVIO | confermi la voce scelta |
+| Frecce sinistra / destra | nelle Impostazioni, Audio: abbassano o alzano il volume |
+| INVIO o SPAZIO | confermi la voce scelta |
 | BACKSPACE | torni indietro (anche dal menu di fine partita) |
 | 1 e 2 | nel menu "Gioca", scorciatoie: 1 = contro il computer, 2 = due giocatori |
 | P | pausa, e riprendi dalla pausa |
@@ -37,15 +38,20 @@ Contro il computer, Pinga è il computer. Pingu può usare W / S oppure le frecc
 ## Novità
 
 ### Menu
-- **Nuovo menu principale** con quattro voci: **Gioca, Regole, Comandi, Esci**.
-- **Gioca** apre due voci selezionabili: **1vsCPU** e **1vs1**.
+- **Nuovo menu principale** con sei voci: **Gioca, Regole, Comandi, Impostazioni, Riconoscimenti, Esci**.
+- **Gioca** apre due voci selezionabili: **1vsCPU** e **1vs1**. Solo dopo **1vsCPU** compare la scelta della difficoltà: **Facile** (racchetta del computer al 50% della velocità, mira che sbaglia spesso), **Normale** (i valori di `DIFFICOLTA` e `ERRORE_COMPUTER`: 70% e errore 80) e **Difficile** (90% e errore 45: non sbaglia più la mira, lo batti con i tiri storti e la palla che accelera). Con 1vs1 si parte subito.
 - **Regole**: una pagina con un punto per ogni regola. I numeri (punti per vincere, secondi della seconda palla) si leggono dalle impostazioni.
 - **Comandi**: una pagina con l'elenco dei tasti, scritta con Pingu e Pinga.
 - **Esci** riporta al sito (la pagina `Sito Hub/Kyrus.html`) dopo mezzo secondo, il tempo del suono.
-- **Nuovo menu di pausa** (tasto P): **Riprendi, Regole, Comandi, Menu principale**. P e BACKSPACE riprendono subito. Regole e Comandi, aperti dalla pausa, tornano alla pausa.
-- **Nuovo menu di fine partita**: titolo "Vince Pingu!" o "Vince Pinga!", poi **Rivincita** (stessa modalità, punti a zero) e **Menu principale**. Per mezzo secondo i tasti vengono ignorati, così un tasto premuto giocando non sceglie una voce per sbaglio.
+- **Nuovo menu di pausa** (tasto P): **Riprendi, Ricomincia, Regole, Comandi, Impostazioni, Menu principale**. P e BACKSPACE riprendono subito; Ricomincia riparte da 0 - 0 con la stessa modalità. Regole e Comandi, aperti dalla pausa, tornano alla pausa.
+- **Nuovo menu di fine partita**: titolo "Vince Pingu!" o "Vince Pinga!", poi **Rivincita** (stessa modalità, punti a zero), **Cambia difficoltà** (solo contro il computer, riporta alla scelta Facile / Normale / Difficile) e **Menu principale**. Per mezzo secondo i tasti vengono ignorati, così un tasto premuto giocando non sceglie una voce per sbaglio.
+- **Impostazioni** (anche dalla pausa), con due sottomenu: **Audio**, con due selettori da 0 a 10 per gli **effetti** e per la **musica** (si cambiano con le frecce sinistra/destra), e **Schermo**, con lo schermo intero sì/no e **Mostra fisica** sì/no (come il tasto T: mostra i rettangoli che la fisica usa per le collisioni). I volumi restano salvati nel browser. Backspace torna indietro.
+- **Riconoscimenti**: titoli di coda dentro il riquadro, che scorrono dal basso verso l'alto, con il nome del gioco in alto: Kyrus Productions, direzione, produzione, game design, programmazione, Pong (Atari, 1972), Phaser e supporto morale (Marialucia Briamonte, Mattia Esposito, Francesco Di Zenzo). Scorrono piano, per leggere con calma. Backspace per tornare.
+- **Mouse nei menu**: il cursore sceglie la voce (menu principale, Gioca, pausa, fine partita, Impostazioni) e il clic sinistro la conferma. Nell'Audio Effetti e Musica hanno una striscia che si riempie in base al volume (da 0 a 10). Un clic nella metà sinistra della riga abbassa il volume, uno nella metà destra lo alza. Il pulsante in basso a destra si può cliccare.
+- **Il cursore resta sulla voce** da cui si torna indietro: se apri Regole e torni al menu, il cursore è ancora su Regole, non sulla prima voce. Vale per tutti i menu.
+- **Version 1.2** in basso a sinistra nel menu principale: passandoci sopra col mouse si illumina, il clic apre le **Patch notes**, con tutte le versioni (1.2, 1.1, 1.0) una sotto l'altra in un riquadro che scorre. Si scorre con la rotella, trascinando col mouse o con W / S e le frecce; Backspace o il pulsante in basso tornano al menu. Il numero si cambia con `VERSIONE`, il testo sta nella lista `PATCH`.
 - La voce scelta ha ai lati la faccia di Pingu (a sinistra) e quella di Pinga (a destra).
-- In basso a destra, nei menu, c'è la piccola scritta "Backspace: Indietro" con la sua cornice.
+- In basso a destra, nei menu, c'è il pulsante con la sua cornice: **Torna al menu principale** (o **Torna alla pausa** se si arriva dalla pausa, o **Indietro** dentro Audio e Schermo). Si clicca col mouse (passandoci sopra si illumina e si ingrandisce un po'); Backspace fa la stessa cosa.
 - Il logo e il menu sono più in alto. Il menu di pausa e le pagine Regole e Comandi, aperte dalla pausa, sono più in basso, sotto il tabellone dei punti.
 - Il **tabellone dei punti** ha lo stesso riquadro dei menu, in miniatura.
 
@@ -77,6 +83,8 @@ Contro il computer, Pinga è il computer. Pingu può usare W / S oppure le frecc
 | `ERRORE_COMPUTER` | quanto può sbagliare la mira il computer, in pixel (0 = mai) |
 | `COLORE_MENU_BORDO`, `COLORE_MENU_GHIACCIO` | i colori dei riquadri dei menu |
 | `PAGINA_SITO` | dove porta "Esci" |
+| `VERSIONE` | il numero scritto in basso a sinistra nel menu principale |
+| `PATCH` | le patch notes: una voce per versione, con la lista delle novità |
 | `SUONO_MENU_SPOSTA`, `SUONO_MENU_CONFERMA`, `SUONO_INDIETRO`, `SUONO_INIZIO`, `SUONO_SERVIZIO`, `SUONO_SECONDA_PALLA`, `SUONO_PAUSA`, `SUONO_RIPRENDI`, `SUONO_ESCI` | le note dei suoni nuovi |
 | `MUSICA_ATTIVA`, `VOLUME_MUSICA`, `BPM_MUSICA` | musica accesa o spenta, volume e velocità |
 

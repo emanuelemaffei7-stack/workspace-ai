@@ -173,23 +173,123 @@ var scrittaTitolo, scrittaMenu, scrittaPunti, scrittaFine, scrittaPausa   // le 
 var scrittaInfo, scrittaInfoTitolo       // il corpo e il titolo delle pagine Regole, Comandi e Esci
 var scrittaIndietro                      // "INVIO: indietro", in basso a destra
 var corniceMenu                          // il riquadro attorno al menu
+var VERSIONE = '1.2'                    // il numero di versione del gioco
+var scrittaVersione                      // la scritta "Version 1.2" nel menu principale (si clicca: apre le patch notes)
+var versioneSotto = false                // il mouse è sopra la scritta della versione
+var patchContenitore = null, patchAltezza = 0, patchScroll = 0, barraPatch = null, patchYPrima = -1   // la pagina delle patch notes, che scorre
+var PATCH_SOPRA = 102, PATCH_SOTTO = 382   // la finestra dove scorrono le patch notes (sopra il pulsante in basso)
+// Le patch notes: tutte le versioni una sotto l'altra, dalla più recente. La pagina scorre.
+var PATCH = [
+  { v: '1.2', righe: [
+    'Tre difficoltà contro il computer: Facile, Normale, Difficile',
+    '"Cambia difficoltà" a fine partita, sia se vinci sia se perdi',
+    '"Ricomincia" nel menu di pausa',
+    'SPAZIO conferma le voci come INVIO',
+    'Il cursore resta sulla voce da cui si torna indietro',
+    'Impostazioni Audio: la striscia al posto dei numeri',
+    'Il pulsante in basso a destra si illumina col mouse',
+    'Titoli di coda più lenti',
+    'Scritta Version e queste patch notes' ] },
+  { v: '1.1', righe: [
+    'Menu a tema pinguino: principale, pausa, fine partita',
+    'Pingu e Pinga come cursori dei menu e come palle',
+    'Sfondo con igloo e neve che cade, campo innevato',
+    'Regole, Comandi, Impostazioni, Riconoscimenti, Esci',
+    'Musica invernale e suoni nuovi',
+    'Mouse nei menu e pausa con il tasto P',
+    'Una seconda palla arriva dopo ' + SECONDI_SECONDA_PALLA + ' secondi',
+    'Il computer sbaglia la mira e la palla parte più lenta',
+    'Tasto T per vedere la fisica; il font si carica prima' ] },
+  { v: '1.0', righe: [
+    'Il Pong del corso: due racchette e una palla',
+    'Contro il computer o in due, con i tasti 1 e 2',
+    'Il computer insegue la palla',
+    'La palla accelera a ogni colpo',
+    'Suoni a 8 bit generati dal codice',
+    'Dieci modifiche da fare cambiando i valori in cima al file' ] }
+]
+function mostraPatch() {
+  stato = 'patch'
+  scrittaTitolo.setVisible(false)
+  scrittaMenu.setVisible(false)
+  scrittaInfo.setVisible(false)
+  scrittaPausa.setVisible(false)
+  scrittaInfoTitolo.setFontSize('32px').setText('PATCH NOTES').setPosition(LARGHEZZA / 2, 52).setVisible(true)
+  disegnaRiquadro(corniceMenu, 110, PATCH_SOPRA - 12, LARGHEZZA - 220, PATCH_SOTTO - PATCH_SOPRA + 24, 1)
+  corniceMenu.setVisible(true)
+  mettiPuntatori(scrittaInfoTitolo, 0, 'PATCH NOTES')
+  impostaIndietro('Torna al menu principale'); scrittaIndietro.setVisible(true)
+  patchScroll = 0
+  scrollaPatch(0)
+  patchContenitore.setVisible(true)
+  barraPatch.setVisible(true)
+}
+// Sposta la pagina di quanti pixel (positivo = scende) senza uscire dai bordi, e ridisegna la barra di scorrimento
+function scrollaPatch(pixel) {
+  var massimo = Math.max(0, patchAltezza - (PATCH_SOTTO - PATCH_SOPRA))
+  patchScroll = Math.max(0, Math.min(massimo, patchScroll + pixel))
+  patchContenitore.y = PATCH_SOPRA - patchScroll
+  barraPatch.clear()
+  if (massimo > 0) {
+    var alto = PATCH_SOTTO - PATCH_SOPRA, h = Math.max(24, alto * alto / patchAltezza)
+    barraPatch.fillStyle(0x2F8FD8, 1)
+    barraPatch.fillRoundedRect(LARGHEZZA - 134, PATCH_SOPRA + (alto - h) * patchScroll / massimo, 6, h, 3)
+  }
+}
 var corniceIndietro                      // il riquadro attorno a "BACKSPACE: indietro"
 var rete = []                            // i trattini della rete in mezzo al campo
 var campoNeve                            // il campo da gioco innevato visto dall'alto (si vede solo in partita)
 var sfondoMenu                       // lo sfondo innevato con gli igloo (si vede solo nel menu)
 var puntatori = []                     // le due facce di Pingu che stanno ai lati della voce scelta
 var voceMenu = 0                         // quale voce del menu principale è scelta (0 = la prima)
-var VOCI_MENU = ['Gioca', 'Regole', 'Comandi', 'Esci']
+var VOCI_MENU = ['Gioca', 'Regole', 'Comandi', 'Impostazioni', 'Riconoscimenti', 'Esci']
 var voceModalita = 0                     // quale voce del menu Gioca è scelta
 var VOCI_MODALITA = ['1vsCPU', '1vs1']
+// Le tre difficoltà contro il computer: quanto corre la sua racchetta (da 1 a 10) e quanto sbaglia la mira (in pixel).
+// Normale usa i valori di DIFFICOLTA e ERRORE_COMPUTER in alto. Con un errore sopra 50 la palla lo manca: più è alto, più sbaglia.
+var VOCI_DIFFICOLTA = ['Facile', 'Normale', 'Difficile']
+var LIVELLI_CPU = [{ velocita: 5, errore: 110 }, { velocita: DIFFICOLTA, errore: ERRORE_COMPUTER }, { velocita: 9, errore: 45 }]
+var voceDifficolta = 1                   // quale difficoltà è scelta (parte da Normale)
 var voceFine = 0                         // quale voce del menu di fine partita è scelta
-var VOCI_FINE = ['Rivincita', 'Menu principale']
+var VOCI_FINE = ['Rivincita', 'Menu principale']   // contro il computer, in finePartita(), si aggiunge 'Cambia difficoltà'
 var titoloFine = ''                      // il titolo del menu di fine: chi ha vinto
 var fineDa = 0                           // l'istante in cui è finita la partita
 var voceMenuPausa = 0                // quale voce del menu di pausa è scelta
-var VOCI_PAUSA = ['Riprendi', 'Regole', 'Comandi', 'Menu principale']
+var VOCI_PAUSA = ['Riprendi', 'Ricomincia', 'Regole', 'Comandi', 'Impostazioni', 'Menu principale']
 var infoTornaA = 'menu'                  // da dove siamo arrivati a una pagina di testo: 'menu' o 'pausa'
 var corniciPunti                                  // il bordo nero attorno al punteggio
+
+// LE IMPOSTAZIONI del giocatore: i due volumi vanno da 0 a 10 e restano salvati nel browser (localStorage).
+var IMP_KEY = 'pingu-pong-impostazioni'
+var impostazioni = { effetti: Math.round(VOLUME * 10), musica: Math.round(VOLUME_MUSICA * 10) }
+try {
+  var salvate = JSON.parse(localStorage.getItem(IMP_KEY) || '{}')
+  for (var chiave in impostazioni) if (typeof salvate[chiave] === 'number') impostazioni[chiave] = Math.max(0, Math.min(10, Math.round(salvate[chiave])))
+  if (localStorage.getItem(IMP_KEY)) { VOLUME = impostazioni.effetti / 10; VOLUME_MUSICA = impostazioni.musica / 10 }
+} catch (e) {}
+function applicaImpostazioni() {                  // trasforma i cursori (0-10) nei volumi veri e li salva
+  VOLUME = impostazioni.effetti / 10
+  VOLUME_MUSICA = impostazioni.musica / 10
+  try { localStorage.setItem(IMP_KEY, JSON.stringify(impostazioni)) } catch (e) {}
+}
+var impView = 'menu'                              // la pagina delle impostazioni: 'menu' (Audio, Schermo), 'audio' o 'schermo'
+var impRiga = 0                                   // la riga scelta
+var impTornaA = 'menu'                            // da dove si è arrivati: 'menu' o 'pausa'
+
+// I RICONOSCIMENTI: i titoli di coda scorrono dal basso verso l'alto dentro il riquadro.
+var CREDITI = [
+  ['Developed by', ['Kyrus Productions']],
+  ['Game director', ['Emanuele Maffei']],
+  ['Producer', ['Claudio Codice']],
+  ['Game design', ['Emanuele Maffei', 'Claudio Codice']],
+  ['Programming', ['Claudio Codice']],
+  ['Basato su', ['Pong', 'Atari, 1972']],
+  ['Motore', ['Phaser']],
+  ['Supporto morale', ['Marialucia Briamonte', 'Mattia Esposito', 'Francesco Di Zenzo']],
+  ['', ['Grazie per aver giocato!']]
+]
+var creditiContenitore = null, creditiAltezza = 0
+var CREDITI_SOPRA = 102, CREDITI_SOTTO = 382       // la finestra dove scorrono i titoli
 
 
 // ------------------------------------------------------------
@@ -255,7 +355,7 @@ function create() {
   this.physics.world.on('worldbounds', function () { suona(SUONO_MURO) })
 
   // LA TASTIERA: tasti.W, tasti.UP... ognuno sa se è premuto (.isDown)
-  tasti = this.input.keyboard.addKeys('W,S,UP,DOWN,ENTER,ONE,TWO,P,M,T,BACKSPACE')
+  tasti = this.input.keyboard.addKeys('W,S,UP,DOWN,LEFT,RIGHT,ENTER,SPACE,ONE,TWO,P,M,T,BACKSPACE')
 
   // La fisica la disegniamo noi: debug è sempre acceso (così esiste il disegno), ma lo mostriamo solo se serve
   this.physics.world.drawDebug = MOSTRA_FISICA
@@ -275,14 +375,8 @@ function create() {
   // setOrigin(1, 1) = l'angolo in basso a destra della scritta sta sul punto dato: così resta nell'angolo
   corniceIndietro = this.add.graphics().setVisible(false)   // la cornice di "BACKSPACE: indietro" (sta dietro alla scritta)
   scrittaIndietro = this.add.text(LARGHEZZA - 20, ALTEZZA - 18, 'Backspace: Indietro', Object.assign({}, testo, { fontSize: '14px', padding: { x: 6, y: 2 } })).setOrigin(1, 1).setVisible(false)
-  // Il testo di questa scritta non cambia mai, quindi la cornice si disegna una volta sola, qui.
-  var bi = scrittaIndietro.getBounds()
-  corniceIndietro.fillStyle(parseInt(colore(COLORE_SFONDO).slice(1), 16), 1)
-  corniceIndietro.fillRoundedRect(bi.x - 6, bi.y - 4, bi.width + 12, bi.height + 8, 10)
-  corniceIndietro.lineStyle(4, parseInt(colore(COLORE_MENU_BORDO).slice(1), 16), 1)
-  corniceIndietro.strokeRoundedRect(bi.x - 6, bi.y - 4, bi.width + 12, bi.height + 8, 10)
-  corniceIndietro.lineStyle(2, parseInt(colore(COLORE_MENU_GHIACCIO).slice(1), 16), 1)
-  corniceIndietro.strokeRoundedRect(bi.x - 2, bi.y, bi.width + 4, bi.height, 7)
+  impostaIndietro('Torna al menu principale')   // il testo cambia a seconda della pagina: la cornice si ridisegna con lui
+  scrittaVersione = this.add.text(20, ALTEZZA - 18, 'Version ' + VERSIONE, Object.assign({}, testo, { fontSize: '14px', backgroundColor: null, padding: { x: 0, y: 0 } })).setOrigin(0, 1).setVisible(false)   // in basso a sinistra, solo nel menu principale
   scrittaFine = this.add.text(LARGHEZZA / 2, 260, '', Object.assign({}, testo, { fontSize: '32px' })).setOrigin(0.5)
   scrittaPausa = this.add.text(LARGHEZZA / 2, 260,'PAUSA\n\nP: continua la partita\nBACKSPACE: torna al menu principale', Object.assign({}, testo, { fontSize: '32px' })).setOrigin(0.5).setVisible(false)
   scrittaTitolo = creaTitolo(this, testo)
@@ -292,12 +386,51 @@ function create() {
   puntatori = [this.add.image(0, 0, 'palla'), this.add.image(0, 0, 'palla2')]
   puntatori.forEach(function (p) { p.setScale(1.3).setVisible(false) })
 
+  // I titoli di coda: un contenitore di scritte, tagliato da una maschera così si vedono solo dentro il riquadro
+  creditiContenitore = this.add.container(0, CREDITI_SOTTO).setVisible(false)
+  var yc = 0
+  CREDITI.forEach(function (blocco) {
+    if (blocco[0]) { creditiContenitore.add(this.add.text(LARGHEZZA / 2, yc, blocco[0], { fontFamily: fontFamily(), fontStyle: 'bold', fontSize: '17px', color: '#2F8FD8' }).setOrigin(0.5, 0)); yc += 26 }
+    blocco[1].forEach(function (nome) {
+      creditiContenitore.add(this.add.text(LARGHEZZA / 2, yc, nome, { fontFamily: fontFamily(), fontStyle: 'bold', fontSize: '28px', color: colore(COLORE_TESTO) }).setOrigin(0.5, 0)); yc += 38
+    }, this)
+    yc += 26
+  }, this)
+  creditiAltezza = yc
+  var maschera = this.make.graphics({ x: 0, y: 0 }, false)
+  maschera.fillStyle(0xffffff, 1)
+  maschera.fillRect(210, CREDITI_SOPRA, LARGHEZZA - 420, CREDITI_SOTTO - CREDITI_SOPRA)
+  creditiContenitore.setMask(maschera.createGeometryMask())
+
+  // Le patch notes: un contenitore di scritte tagliato da una maschera, come i titoli di coda, ma che si fa scorrere a mano
+  patchContenitore = this.add.container(0, PATCH_SOPRA).setVisible(false)
+  var yp = 0
+  PATCH.forEach(function (p) {
+    patchContenitore.add(this.add.text(150, yp, 'Version ' + p.v, { fontFamily: fontFamily(), fontStyle: 'bold', fontSize: '24px', color: '#2F8FD8' })); yp += 36
+    p.righe.forEach(function (riga) {
+      var t = this.add.text(150, yp, '•  ' + riga, { fontFamily: fontFamily(), fontStyle: 'bold', fontSize: '16px', color: colore(COLORE_TESTO), wordWrap: { width: 480 } })
+      patchContenitore.add(t); yp += t.height + 8
+    }, this)
+    yp += 26
+  }, this)
+  patchAltezza = yp
+  var mascheraPatch = this.make.graphics({ x: 0, y: 0 }, false)
+  mascheraPatch.fillStyle(0xffffff, 1)
+  mascheraPatch.fillRect(130, PATCH_SOPRA, LARGHEZZA - 260, PATCH_SOTTO - PATCH_SOPRA)
+  patchContenitore.setMask(mascheraPatch.createGeometryMask())
+  barraPatch = this.add.graphics().setVisible(false)
+  this.input.on('wheel', function (p, oggetti, dx, dy) { if (stato === 'patch') scrollaPatch(dy * 0.5) })
+
+  scenaGioco = this
+  this.input.on('pointerdown', function (p) { if (p.leftButtonDown()) clicMouse = true })   // un clic sinistro: lo legge mouseNeiMenu()
+
   mostraMenu()
 }
 
 
 // UPDATE: il game loop. Guarda in che stato siamo e fa solo quello che serve.
 function update() {
+  mouseNeiMenu(this)                     // il mouse nei menu: il cursore sceglie la voce, il clic la conferma
   if (!musicaAvviata) avviaMusica()      // la musica parte appena il browser permette l'audio
   else aggiornaVolumeMusica()
 
@@ -322,16 +455,37 @@ function update() {
   if (stato === 'menu') {
     if (premuto(tasti.W) || premuto(tasti.UP)) { voceMenu = (voceMenu + VOCI_MENU.length - 1) % VOCI_MENU.length; disegnaMenu(); suona(SUONO_MENU_SPOSTA) }
     if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceMenu = (voceMenu + 1) % VOCI_MENU.length; disegnaMenu(); suona(SUONO_MENU_SPOSTA) }
-    if (premuto(tasti.ENTER)) scegliVoce()
+    if (conferma()) scegliVoce()
   } else if (stato === 'modalita') {
     if (premuto(tasti.W) || premuto(tasti.UP)) { voceModalita = (voceModalita + VOCI_MODALITA.length - 1) % VOCI_MODALITA.length; disegnaMenuModalita(); suona(SUONO_MENU_SPOSTA) }
     if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceModalita = (voceModalita + 1) % VOCI_MODALITA.length; disegnaMenuModalita(); suona(SUONO_MENU_SPOSTA) }
-    if (premuto(tasti.ONE)) iniziaPartita(this, true)                 // scorciatoie: 1 = contro il computer
+    if (premuto(tasti.ONE)) mostraDifficolta()                        // scorciatoie: 1 = contro il computer (poi si sceglie la difficoltà)
     else if (premuto(tasti.TWO)) iniziaPartita(this, false)           //              2 = due giocatori
-    else if (premuto(tasti.ENTER)) iniziaPartita(this, voceModalita === 0)   // la voce 0 (1vsCPU) è contro il computer
-    else if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); mostraMenu() }
+    else if (conferma()) { if (voceModalita === 0) { suona(SUONO_MENU_CONFERMA); mostraDifficolta() } else iniziaPartita(this, false) }   // la voce 0 (1vsCPU) è contro il computer
+    else if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); mostraMenu(true) }
+  } else if (stato === 'difficolta') {
+    if (premuto(tasti.W) || premuto(tasti.UP)) { voceDifficolta = (voceDifficolta + VOCI_DIFFICOLTA.length - 1) % VOCI_DIFFICOLTA.length; disegnaMenuDifficolta(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceDifficolta = (voceDifficolta + 1) % VOCI_DIFFICOLTA.length; disegnaMenuDifficolta(); suona(SUONO_MENU_SPOSTA) }
+    if (conferma()) iniziaPartita(this, true)
+    else if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); mostraMenu(true) }
   } else if (stato === 'info') {
     if (premuto(tasti.BACKSPACE)) tornaDallInfo()
+  } else if (stato === 'impostazioni') {
+    var nRighe = impRighe().length
+    if (premuto(tasti.W) || premuto(tasti.UP)) { impRiga = (impRiga + nRighe - 1) % nRighe; mostraImpostazioni(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.S) || premuto(tasti.DOWN)) { impRiga = (impRiga + 1) % nRighe; mostraImpostazioni(); suona(SUONO_MENU_SPOSTA) }
+    if (premuto(tasti.LEFT)) cambiaVolume(-1)
+    if (premuto(tasti.RIGHT)) cambiaVolume(1)
+    if (conferma()) impConferma(this)
+    else if (premuto(tasti.BACKSPACE)) impIndietro()
+  } else if (stato === 'patch') {
+    if (tasti.S.isDown || tasti.DOWN.isDown) scrollaPatch(5)                    // W S o frecce: scorrono
+    if (tasti.W.isDown || tasti.UP.isDown) scrollaPatch(-5)
+    if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); mostraMenu(true) }
+  } else if (stato === 'crediti') {
+    creditiContenitore.y -= 0.35                                                   // scorre verso l'alto
+    if (creditiContenitore.y + creditiAltezza < CREDITI_SOPRA) creditiContenitore.y = CREDITI_SOTTO   // finiti: si riparte
+    if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); mostraMenu(true) }
   }
 
   if (stato === 'gioco') {
@@ -345,13 +499,13 @@ function update() {
     if (premuto(tasti.W) || premuto(tasti.UP)) { voceMenuPausa = (voceMenuPausa + VOCI_PAUSA.length - 1) % VOCI_PAUSA.length; disegnaMenuPausa(); suona(SUONO_MENU_SPOSTA) }
     if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceMenuPausa = (voceMenuPausa + 1) % VOCI_PAUSA.length; disegnaMenuPausa(); suona(SUONO_MENU_SPOSTA) }
     if (premuto(tasti.P) || premuto(tasti.BACKSPACE)) { riprendi(this); suona(SUONO_RIPRENDI) }
-    else if (premuto(tasti.ENTER)) scegliVocePausa(this)
+    else if (conferma()) scegliVocePausa(this)
   }
 
   if (stato === 'fine' && Date.now() - fineDa > 700) {   // il primo mezzo secondo i tasti si ignorano: stavi ancora giocando
     if (premuto(tasti.W) || premuto(tasti.UP)) { voceFine = (voceFine + VOCI_FINE.length - 1) % VOCI_FINE.length; disegnaMenuFine(); suona(SUONO_MENU_SPOSTA) }
     if (premuto(tasti.S) || premuto(tasti.DOWN)) { voceFine = (voceFine + 1) % VOCI_FINE.length; disegnaMenuFine(); suona(SUONO_MENU_SPOSTA) }
-    if (premuto(tasti.ENTER)) scegliVoceFine(this)
+    if (conferma()) scegliVoceFine(this)
     else if (premuto(tasti.BACKSPACE)) { suona(SUONO_INDIETRO); scrittaFine.setVisible(false); mostraMenu() }
   }
 }
@@ -378,7 +532,7 @@ function muovi(racchetta, su, giu) {
 // IL COMPUTER è un if: se la palla è più in alto sale, se è più in basso scende.
 // È battibile perché è più lento: la sua velocità dipende da DIFFICOLTA.
 function muoviComputer() {
-  var velocita = VELOCITA_RACCHETTE * DIFFICOLTA / 10
+  var velocita = VELOCITA_RACCHETTE * LIVELLI_CPU[voceDifficolta].velocita / 10
   // se c'è la seconda palla, il computer insegue quella più vicina a lui (la più a destra)
   var bersaglio = (palla2.active && palla2.x > palla.x) ? palla2 : palla
   // TODO(human) 2: fai puntare il computer al posto sbagliato: somma erroreComputer alla posizione della palla.
@@ -398,7 +552,7 @@ function colpita(pallaColpita, racchetta) {
   // TODO(human) 1: se a colpire è la racchetta SINISTRA (la tua), tira a sorte un nuovo errore:
   //   if (racchetta === racchettaSinistra) erroreComputer = Phaser.Math.Between(-ERRORE_COMPUTER, ERRORE_COMPUTER)
   //   Between(a, b) dà un numero a caso tra a e b. Qui può essere negativo (mira troppo in alto) o positivo (troppo in basso).
-  if (racchetta === racchettaSinistra) erroreComputer = Phaser.Math.Between(-ERRORE_COMPUTER, ERRORE_COMPUTER)
+  if (racchetta === racchettaSinistra) erroreComputer = Phaser.Math.Between(-LIVELLI_CPU[voceDifficolta].errore, LIVELLI_CPU[voceDifficolta].errore)
   velocitaPalla = Math.min(velocitaPalla + ACCELERAZIONE, 1500)
   lancia(verso, punto * 45, pallaColpita)                         // al massimo 45 gradi
   suonaPingu()
@@ -419,11 +573,13 @@ function fermaPalla2() {
 }
 
 // La palla al centro, ferma per un attimo, poi parte verso chi deve riceverla
+var timerServizio = null
 function servizio(scena, verso) {
   palla.setPosition(LARGHEZZA / 2, ALTEZZA / 2)
   palla.setVelocity(0, 0)
   velocitaPalla = VELOCITA_PALLA
-  scena.time.delayedCall(800, function () {
+  if (timerServizio) timerServizio.remove(false)       // se ne era già partito uno (es. dopo Ricomincia), si annulla
+  timerServizio = scena.time.delayedCall(800, function () {
     if (stato === 'gioco') { lancia(verso, Phaser.Math.Between(-30, 30)); suona(SUONO_SERVIZIO) }
   })
 
@@ -469,9 +625,11 @@ function puntoFatto(scena, verso) {
 
 
 // ---------- GLI STATI: ogni funzione cambia stato e sistema quello che si vede ----------
-function mostraMenu() {
+function mostraMenu(mantieniVoce) {            // mantieniVoce: tornando da una pagina, il cursore resta sulla voce cliccata
   stato = 'menu'
-  voceMenu = 0
+  if (creditiContenitore) creditiContenitore.setVisible(false)
+  if (patchContenitore) { patchContenitore.setVisible(false); barraPatch.setVisible(false) }
+  if (!mantieniVoce) voceMenu = 0
   disegnaMenu()
   scrittaInfo.setVisible(false)
   scrittaInfoTitolo.setVisible(false)
@@ -494,7 +652,7 @@ function mostraMenu() {
 
 // Scrive le 4 voci: quella scelta ha le freccette > <
 function disegnaMenu() {
-  scrittaMenu.setFontSize('34px').setText(VOCI_MENU.join('\n'))
+  scrittaMenu.setFontSize('30px').setText(VOCI_MENU.join('\n'))
   disegnaCornice(scrittaMenu)
   mettiPuntatori(scrittaMenu, voceMenu, VOCI_MENU[voceMenu])
 }
@@ -748,13 +906,25 @@ function mettiPuntatori(scritta, rigaIndice, rigaTesto) {
   var b = scritta.getBounds()
   var altezzaRiga = (b.height - 8) / scritta.text.split('\n').length   // 8 = il padding sopra e sotto
   var y = b.top + 4 + (rigaIndice + 0.5) * altezzaRiga
-  var mezza = scritta.context.measureText(rigaTesto).width / 2          // metà della larghezza della riga
+  var mezza = (stato === 'impostazioni' && impView === 'audio' && scritta === scrittaInfo ? medida(rigaTesto) : scritta.context.measureText(rigaTesto).width) / 2          // metà della larghezza della riga
   puntatori[0].setPosition(LARGHEZZA / 2 - mezza - 34, y).setVisible(true)
   puntatori[1].setPosition(LARGHEZZA / 2 + mezza + 34, y).setVisible(true)
 }
 
 function nascondiPuntatori() {
   puntatori.forEach(function (p) { p.setVisible(false) })
+}
+
+// Il menu della difficoltà: compare solo dopo 1vsCPU
+function disegnaMenuDifficolta() {
+  scrittaMenu.setFontSize('34px').setText(VOCI_DIFFICOLTA.join('\n'))
+  disegnaCornice(scrittaMenu)
+  mettiPuntatori(scrittaMenu, voceDifficolta, VOCI_DIFFICOLTA[voceDifficolta])
+}
+function mostraDifficolta() {
+  stato = 'difficolta'
+  disegnaMenuDifficolta()
+  impostaIndietro('Torna al menu principale'); scrittaIndietro.setVisible(true)
 }
 
 // Il menu "Gioca": due voci, 1vsCPU (giochi tu a sinistra contro il computer) e 1vs1 (due giocatori)
@@ -808,11 +978,16 @@ function scegliVoce() {
     stato = 'modalita'
     voceModalita = 0
     disegnaMenuModalita()
-    scrittaIndietro.setText('Backspace: Indietro').setVisible(true)
+    impostaIndietro('Torna al menu principale'); scrittaIndietro.setVisible(true)
   } else if (voce === 'Regole') {
     mostraInfo('REGOLE', testoRegole(), 'menu')
   } else if (voce === 'Comandi') {
     mostraInfo('COMANDI', testoComandi(), 'menu')
+  } else if (voce === 'Impostazioni') {
+    impView = 'menu'; impRiga = 0
+    mostraImpostazioni('menu')
+  } else if (voce === 'Riconoscimenti') {
+    mostraCrediti()
   } else if (voce === 'Esci') {
     // "esci" = si torna al sito da cui parte il gioco. Aspetto mezzo secondo, così il suono finisce prima di cambiare pagina
     setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
@@ -837,13 +1012,13 @@ function testoComandi() {
 
 // Una pagina di testo al posto del menu. tornaA dice dove si torna con BACKSPACE: 'menu' o 'pausa'
 // titolo: la scritta grande in alto. corpo: l'elenco. allineamento: 'left' (default) o 'center'.
-function mostraInfo(titolo, corpo, tornaA, allineamento) {
+function mostraInfo(titolo, corpo, tornaA, allineamento, grandezza) {
   stato = 'info'
   infoTornaA = tornaA
   scrittaTitolo.setVisible(false)
   scrittaMenu.setVisible(false)
   scrittaPausa.setVisible(false)
-  scrittaInfo.setAlign(allineamento || 'left').setText(corpo).setVisible(true)
+  scrittaInfo.setAlign(allineamento || 'left').setFontSize(grandezza || '22px').setText(corpo).setVisible(true)
 
   // Titolo + corpo formano un blocco, che centro nello schermo: il corpo sta sotto, in una zona di 56 pixel c'è il titolo
   var zonaTitolo = 56
@@ -855,7 +1030,218 @@ function mostraInfo(titolo, corpo, tornaA, allineamento) {
   disegnaCornice(scrittaInfo, zonaTitolo)          // il riquadro parte più in alto, per contenere anche il titolo
   corniceMenu.setVisible(true)
   mettiPuntatori(scrittaInfoTitolo, 0, titolo)     // Pingu e Pinga ai lati del titolo
-  scrittaIndietro.setText('Backspace: Indietro').setVisible(true)
+  impostaIndietro(tornaA === 'pausa' ? 'Torna alla pausa' : 'Torna al menu principale'); scrittaIndietro.setVisible(true)
+}
+
+// ---------- IL MOUSE NEI MENU ----------
+// Il cursore sceglie la voce, il clic sinistro la conferma. Per non riscrivere i menu, un clic diventa la pressione del tasto
+// INVIO (o BACKSPACE sul pulsante in basso a destra, o sinistra/destra sui volumi): poi fa tutto il codice dei tasti.
+var clicMouse = false, mouseUltimoX = -1, mouseUltimoY = -1
+function rigaSotto(scritta, quante, saltate) {   // quale riga di una scritta è sotto il mouse (-1 = nessuna)
+  var p = scenaGioco.input.activePointer
+  var b = scritta.getBounds()
+  if (p.x < LARGHEZZA / 2 - 190 || p.x > LARGHEZZA / 2 + 190) return -1
+  var altezzaRiga = (b.height - 8) / scritta.text.split('\n').length    // 8 = il padding sopra e sotto (come in mettiPuntatori)
+  var i = Math.floor((p.y - (b.top + 4)) / altezzaRiga) - saltate
+  return i >= 0 && i < quante ? i : -1
+}
+function mouseNeiMenu(scena) {
+  var p = scena.input.activePointer
+  var mosso = p.x !== mouseUltimoX || p.y !== mouseUltimoY
+  mouseUltimoX = p.x; mouseUltimoY = p.y
+  var clic = clicMouse
+  clicMouse = false
+  if (barreVolume) barreVolume.setVisible(stato === 'impostazioni' && impView === 'audio')   // le strisce si vedono solo nella pagina Audio
+  scrittaVersione.setVisible(stato === 'menu')   // la versione si vede solo nel menu principale
+  if (stato !== 'menu' && versioneSotto) { versioneSotto = false; scrittaVersione.setColor(colore(COLORE_TESTO)).setScale(1) }
+  if (stato === 'gioco') return
+  // il pulsante in basso a destra ("Torna al menu principale", "Torna alla pausa" o "Indietro"): si illumina quando il mouse ci passa sopra
+  var sopraIndietro = false
+  if (scrittaIndietro.visible) {
+    var bi = scrittaIndietro.getBounds()
+    sopraIndietro = p.x >= bi.x - 10 && p.x <= bi.right + 10 && p.y >= bi.y - 10 && p.y <= bi.bottom + 10
+  }
+  if (sopraIndietro !== indietroSelezionato) { indietroSelezionato = sopraIndietro; impostaIndietro() }
+  if (clic && sopraIndietro) { appenaPremuti[tasti.BACKSPACE.keyCode] = true; return }
+  // la scritta "Version 1.2" nel menu principale: si illumina col mouse, il clic apre le patch notes
+  var sopraVersione = false
+  if (stato === 'menu') {
+    var bv = scrittaVersione.getBounds()
+    sopraVersione = p.x >= bv.x - 8 && p.x <= bv.right + 8 && p.y >= bv.y - 8 && p.y <= bv.bottom + 8
+  }
+  if (sopraVersione !== versioneSotto) {
+    versioneSotto = sopraVersione
+    scrittaVersione.setColor(sopraVersione ? '#2F8FD8' : colore(COLORE_TESTO)).setScale(sopraVersione ? 1.15 : 1)
+  }
+  if (clic && sopraVersione) { suona(SUONO_MENU_CONFERMA); mostraPatch(); return }
+  // nelle patch notes si scorre anche trascinando col mouse (la rotella è gestita in create)
+  if (stato === 'patch') {
+    if (p.isDown && patchYPrima >= 0 && p.y >= PATCH_SOPRA && p.y <= PATCH_SOTTO) scrollaPatch(patchYPrima - p.y)
+    patchYPrima = p.isDown ? p.y : -1
+  }
+  var riga = -1
+  if (stato === 'menu') {
+    riga = rigaSotto(scrittaMenu, VOCI_MENU.length, 0)
+    if (riga >= 0 && mosso && riga !== voceMenu) { voceMenu = riga; disegnaMenu(); suona(SUONO_MENU_SPOSTA) }
+    if (riga >= 0 && clic) { voceMenu = riga; appenaPremuti[tasti.ENTER.keyCode] = true }
+  } else if (stato === 'modalita') {
+    riga = rigaSotto(scrittaMenu, VOCI_MODALITA.length, 0)
+    if (riga >= 0 && mosso && riga !== voceModalita) { voceModalita = riga; disegnaMenuModalita(); suona(SUONO_MENU_SPOSTA) }
+    if (riga >= 0 && clic) { voceModalita = riga; appenaPremuti[tasti.ENTER.keyCode] = true }
+  } else if (stato === 'difficolta') {
+    riga = rigaSotto(scrittaMenu, VOCI_DIFFICOLTA.length, 0)
+    if (riga >= 0 && mosso && riga !== voceDifficolta) { voceDifficolta = riga; disegnaMenuDifficolta(); suona(SUONO_MENU_SPOSTA) }
+    if (riga >= 0 && clic) { voceDifficolta = riga; appenaPremuti[tasti.ENTER.keyCode] = true }
+  } else if (stato === 'pausa') {
+    riga = rigaSotto(scrittaPausa, VOCI_PAUSA.length, 2)
+    if (riga >= 0 && mosso && riga !== voceMenuPausa) { voceMenuPausa = riga; disegnaMenuPausa(); suona(SUONO_MENU_SPOSTA) }
+    if (riga >= 0 && clic) { voceMenuPausa = riga; appenaPremuti[tasti.ENTER.keyCode] = true }
+  } else if (stato === 'fine') {
+    riga = rigaSotto(scrittaFine, VOCI_FINE.length, 2)
+    if (riga >= 0 && mosso && riga !== voceFine) { voceFine = riga; disegnaMenuFine(); suona(SUONO_MENU_SPOSTA) }
+    if (riga >= 0 && clic) { voceFine = riga; appenaPremuti[tasti.ENTER.keyCode] = true }
+  } else if (stato === 'impostazioni') {
+    riga = rigaSotto(scrittaInfo, impRighe().length, 0)
+    if (riga >= 0 && mosso && riga !== impRiga) { impRiga = riga; mostraImpostazioni(); suona(SUONO_MENU_SPOSTA) }
+    if (riga >= 0 && clic) {
+      impRiga = riga
+      if (impView === 'audio') appenaPremuti[(p.x < LARGHEZZA / 2 ? tasti.LEFT : tasti.RIGHT).keyCode] = true   // clic a sinistra: meno, a destra: più
+      else appenaPremuti[tasti.ENTER.keyCode] = true
+    }
+  }
+}
+
+// ---------- IMPOSTAZIONI: Audio (effetti e musica) e Schermo (schermo intero) ----------
+function impRighe() { return impView === 'audio' ? ['Effetti', 'Musica'] : impView === 'schermo' ? ['Schermo intero', 'Mostra fisica'] : ['Audio', 'Schermo'] }
+function impTesto(i) {                        // il testo di una riga: i volumi hanno i numeri tra < >
+  var nome = impRighe()[i]
+  if (impView === 'audio') { if (!righeAudio) calcolaRigheAudio(); return righeAudio.testi[i] }   // dopo il nome resta lo spazio vuoto dove si disegna la striscia
+  if (impView === 'schermo' && i === 0) return nome + ': ' + (scenaGioco && scenaGioco.scale.isFullscreen ? 'sì' : 'no')
+  if (impView === 'schermo') return nome + ': ' + (scenaGioco && scenaGioco.physics.world.drawDebug ? 'sì' : 'no')   // la fisica: come il tasto T
+  return nome
+}
+var barreVolume = null                        // la grafica con le due strisce dei volumi
+var LARGHEZZA_BARRA = 220
+var medidor = null, righeAudio = null
+function medida(t) {                          // quanto è larga una scritta, misurata da Phaser stesso (così gli spazi contano giusti)
+  if (!medidor) medidor = scenaGioco.add.text(0, -200, '', { fontFamily: scrittaInfo.style.fontFamily, fontStyle: scrittaInfo.style.fontStyle, fontSize: '30px', padding: scrittaInfo.style.padding }).setVisible(false)
+  medidor.setText('|' + t + '|')
+  var w = medidor.getBounds().width
+  medidor.setText('||')
+  return w - medidor.getBounds().width
+}
+function calcolaRigheAudio() {                // i nomi allargati con gli spazi: stessa larghezza, e dopo c'è il posto per la striscia
+  var nomi = impRighe(), M = 0, i
+  for (i = 0; i < nomi.length; i++) M = Math.max(M, medida(nomi[i]))
+  var sp = medida('  ') / 2
+  righeAudio = { testi: [], prefisso: M + 2 * sp }
+  for (i = 0; i < nomi.length; i++) {
+    var t = nomi[i]
+    while (medida(t) < M - sp / 2) t += ' '
+    t += '  '
+    var vuoto = ''
+    while (medida(vuoto) < LARGHEZZA_BARRA) vuoto += ' '
+    righeAudio.testi.push(t + vuoto)
+  }
+}
+function disegnaBarre() {                     // una striscia per riga: piena in proporzione al volume (0-10)
+  if (!barreVolume) barreVolume = scenaGioco.add.graphics().setDepth(50)
+  barreVolume.clear()
+  var b = scrittaInfo.getBounds()
+  var altezzaRiga = (b.height - 8) / scrittaInfo.text.split('\n').length
+  var x = LARGHEZZA / 2 - medida(righeAudio.testi[0]) / 2 + righeAudio.prefisso
+  for (var i = 0; i < righeAudio.testi.length; i++) {
+    var y = b.top + 4 + (i + 0.5) * altezzaRiga
+    var volume = i === 0 ? impostazioni.effetti : impostazioni.musica
+    var h = 18
+    barreVolume.fillStyle(parseInt(colore(COLORE_MENU_GHIACCIO).slice(1), 16), 1)
+    barreVolume.fillRoundedRect(x, y - h / 2, LARGHEZZA_BARRA, h, 9)
+    if (volume > 0) {
+      barreVolume.fillStyle(0x2F8FD8, 1)
+      barreVolume.fillRoundedRect(x, y - h / 2, Math.max(h, LARGHEZZA_BARRA * volume / 10), h, 9)
+    }
+    barreVolume.lineStyle(3, parseInt(colore(COLORE_MENU_BORDO).slice(1), 16), 1)
+    barreVolume.strokeRoundedRect(x, y - h / 2, LARGHEZZA_BARRA, h, 9)
+  }
+}
+var scenaGioco = null                         // la scena, per chiedere lo schermo intero e leggere il mouse
+// Il pulsante in basso a destra: cambia testo ('Torna al menu principale', 'Torna alla pausa' o 'Indietro') e la sua cornice si adatta.
+var testoIndietro = '', indietroSelezionato = false      // il testo del pulsante e se il mouse ci sta sopra
+function impostaIndietro(testo) {
+  if (testo) testoIndietro = testo
+  scrittaIndietro.setText(testoIndietro).setScale(indietroSelezionato ? 1.12 : 1)    // selezionato: un po' più grande...
+  var bi = scrittaIndietro.getBounds()
+  corniceIndietro.clear()
+  var azzurro = parseInt(colore(COLORE_MENU_GHIACCIO).slice(1), 16)
+  corniceIndietro.fillStyle(indietroSelezionato ? azzurro : parseInt(colore(COLORE_SFONDO).slice(1), 16), 1)   // ...e con lo sfondo azzurro ghiaccio
+  corniceIndietro.fillRoundedRect(bi.x - 6, bi.y - 4, bi.width + 12, bi.height + 8, 10)
+  corniceIndietro.lineStyle(4, parseInt(colore(COLORE_MENU_BORDO).slice(1), 16), 1)
+  corniceIndietro.strokeRoundedRect(bi.x - 6, bi.y - 4, bi.width + 12, bi.height + 8, 10)
+  corniceIndietro.lineStyle(2, indietroSelezionato ? 0xFFFFFF : azzurro, 1)
+  corniceIndietro.strokeRoundedRect(bi.x - 2, bi.y, bi.width + 4, bi.height, 7)
+}
+function mostraImpostazioni(tornaA) {
+  if (tornaA) impTornaA = tornaA
+  if (!scenaGioco) scenaGioco = scrittaMenu.scene
+  var titolo = impView === 'audio' ? 'AUDIO' : impView === 'schermo' ? 'SCHERMO' : 'IMPOSTAZIONI'
+  var righe = []
+  for (var i = 0; i < impRighe().length; i++) righe.push(impTesto(i))
+  mostraInfo(titolo, righe.join('\n'), impTornaA, 'center', '30px')   // lo stesso layout delle altre pagine, con il corpo al centro
+  stato = 'impostazioni'
+  if (impView !== 'menu') impostaIndietro('Indietro')                  // dentro Audio o Schermo si torna alle impostazioni
+  mettiPuntatori(scrittaInfo, impRiga, righe[impRiga])               // Pingu e Pinga ai lati della riga scelta
+  if (impView === 'audio') disegnaBarre()
+}
+function cambiaVolume(verso) {                // sinistra / destra nella pagina Audio
+  if (impView !== 'audio') return
+  var chiave = impRiga === 0 ? 'effetti' : 'musica'
+  impostazioni[chiave] = Math.max(0, Math.min(10, impostazioni[chiave] + verso))
+  applicaImpostazioni()
+  mostraImpostazioni()
+  suona(SUONO_MENU_SPOSTA)
+}
+function impConferma(scena) {                 // INVIO sulla riga scelta
+  if (impView === 'menu') {
+    suona(SUONO_MENU_CONFERMA)
+    impView = impRiga === 0 ? 'audio' : 'schermo'
+    impRiga = 0
+    mostraImpostazioni()
+  } else if (impView === 'schermo' && impRiga === 1) {      // Mostra fisica: come il tasto T
+    suona(SUONO_MENU_CONFERMA)
+    var mondo = scena.physics.world
+    mondo.drawDebug = !mondo.drawDebug
+    if (!mondo.drawDebug) mondo.debugGraphic.clear()
+    mostraImpostazioni()
+  } else if (impView === 'schermo') {
+    suona(SUONO_MENU_CONFERMA)
+    scena.scale.toggleFullscreen()            // entra o esce dallo schermo intero
+    scena.time.delayedCall(250, function () { if (stato === 'impostazioni') mostraImpostazioni() })   // il browser ci mette un attimo: poi si riscrive sì / no
+  }
+}
+function impIndietro() {                      // BACKSPACE: da una pagina alle impostazioni, poi al menu (o alla pausa)
+  if (impView !== 'menu') {
+    suona(SUONO_INDIETRO)
+    impRiga = impView === 'audio' ? 0 : 1      // tornando alle impostazioni il cursore resta su Audio o Schermo
+    impView = 'menu'
+    mostraImpostazioni()
+  } else {
+    tornaDallInfo()
+  }
+}
+
+// ---------- RICONOSCIMENTI: i titoli di coda ----------
+function mostraCrediti() {
+  stato = 'crediti'
+  scrittaTitolo.setVisible(false)
+  scrittaMenu.setVisible(false)
+  scrittaInfo.setVisible(false)
+  scrittaPausa.setVisible(false)
+  scrittaInfoTitolo.setFontSize('32px').setText(TITOLO).setPosition(LARGHEZZA / 2, 52).setVisible(true)   // il titolo è il nome del gioco
+  disegnaRiquadro(corniceMenu, 190, CREDITI_SOPRA - 12, LARGHEZZA - 380, CREDITI_SOTTO - CREDITI_SOPRA + 24, 1)
+  corniceMenu.setVisible(true)
+  mettiPuntatori(scrittaInfoTitolo, 0, TITOLO)
+  impostaIndietro('Torna al menu principale'); scrittaIndietro.setVisible(true)
+  creditiContenitore.setPosition(0, CREDITI_SOTTO).setVisible(true)
 }
 
 function tornaDallInfo() {
@@ -869,13 +1255,13 @@ function tornaDallInfo() {
     disegnaMenuPausa()        // ridisegna riquadro e Pingu attorno al menu di pausa
     dimenticaTasti()          // BACKSPACE è già stato usato: se no la pausa lo rivede e riprende la partita
   } else {
-    mostraMenu()
+    mostraMenu(true)
   }
 }
 
 // Il menu di pausa, come quello principale: la voce scelta ha > <
 function disegnaMenuPausa() {
-  scrittaPausa.setText('PAUSA\n\n' + VOCI_PAUSA.join('\n'))
+  scrittaPausa.setFontSize('28px').setText('PAUSA\n\n' + VOCI_PAUSA.join('\n'))
   disegnaCornice(scrittaPausa)
   mettiPuntatori(scrittaPausa, 2 + voceMenuPausa, VOCI_PAUSA[voceMenuPausa])   // 2 = le righe "PAUSA" e quella vuota
 }
@@ -886,10 +1272,16 @@ function scegliVocePausa(scena) {
   suona(voce === 'Riprendi' ? SUONO_RIPRENDI : SUONO_MENU_CONFERMA)
   if (voce === 'Riprendi') {
     riprendi(scena)
+  } else if (voce === 'Ricomincia') {
+    riprendi(scena)           // si sblocca la fisica, poi la partita riparte da 0 - 0 con la stessa modalità
+    iniziaPartita(scena, contro_computer)
   } else if (voce === 'Regole') {
     mostraInfo('REGOLE', testoRegole(), 'pausa')
   } else if (voce === 'Comandi') {
     mostraInfo('COMANDI', testoComandi(), 'pausa')
+  } else if (voce === 'Impostazioni') {
+    impView = 'menu'; impRiga = 0
+    mostraImpostazioni('pausa')
   } else if (voce === 'Menu principale') {
     riprendi(scena)           // prima si sblocca la fisica, poi si torna al menu
     mostraMenu()
@@ -949,6 +1341,7 @@ function riprendi(scena) {
 
 function finePartita() {
   stato = 'fine'
+  VOCI_FINE = contro_computer ? ['Rivincita', 'Cambia difficoltà', 'Menu principale'] : ['Rivincita', 'Menu principale']
   palla.setVisible(false)
   palla.setVelocity(0, 0)
   fermaPalla2()
@@ -977,6 +1370,10 @@ function scegliVoceFine(scena) {
   scrittaFine.setVisible(false)
   if (voce === 'Rivincita') {
     iniziaPartita(scena, contro_computer)   // stessa modalità di prima, punteggio a zero
+  } else if (voce === 'Cambia difficoltà') {
+    suona(SUONO_MENU_CONFERMA)
+    mostraMenu(true)          // rimette in ordine menu, sfondo e campo...
+    mostraDifficolta()        // ...e poi mostra la scelta della difficoltà: scelta quella, parte una nuova partita
   } else {
     suona(SUONO_MENU_CONFERMA)
     mostraMenu()
@@ -1120,6 +1517,7 @@ function creaTitolo(scena, stile) {
 // true solo una volta per ogni pressione: funziona anche con un tocco velocissimo o un PC lento
 var appenaPremuti = {}
 addEventListener('keydown', function (e) { if (!e.repeat) appenaPremuti[e.keyCode] = true })
+function conferma() { return premuto(tasti.ENTER) || premuto(tasti.SPACE) }   // nei menu conferma sia INVIO sia SPAZIO
 function premuto(tasto) { return appenaPremuti[tasto.keyCode] === true }
 function dimenticaTasti() { appenaPremuti = {} }
 
