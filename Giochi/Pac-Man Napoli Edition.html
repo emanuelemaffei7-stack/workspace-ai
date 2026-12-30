@@ -139,8 +139,10 @@ var VELOCITA_PACMAN = 10       // MODIFICA 6   Pac-Man
 var VELOCITA_FANTASMI = 9.5       // MODIFICA 6   i fantasmi quando inseguono
 var ELROY_PUNTINI = 30          // BONUS   sotto questo numero di puntini rimasti Blinky accelera
 var ELROY_EXTRA = 2             // BONUS   di quanto accelera
-var FRUTTA_QUANDO = 100         // BONUS   il frutto compare quando restano questi puntini
-var FRUTTA_DURATA = 9           // BONUS   per quanti secondi resta
+var FRUTTA_QUANDO = 200         // BONUS   la prima pizza esce quando restano questi puntini
+var PIZZE_TOTALI = 3             // BONUS   quante pizze servono per finire il livello: escono una alla volta, ogni volta in un posto a caso
+var PIZZA_ATTESA = 5            // BONUS   secondi che passano tra una pizza presa e la successiva
+var FRUTTA_DURATA = 9           // BONUS   (non più usato: la pizza resta finché Pac-Man non la prende)
 var FRUTTA_PUNTI = 300          // BONUS   quanto vale
 var MUSICA_ATTIVA = true          // BONUS   true = la tarantella di sottofondo durante la partita
 var VOLUME_MUSICA = 0.35         // BONUS   da 0 (muta) a 1 (forte): meglio tenerla bassa, sopra ci sono i suoni del gioco
@@ -301,8 +303,17 @@ function inkyTarget(ghost) {
   return { x: ahead.x + dx, y: ahead.y + dy }                  // 3. la stessa freccia, ripetuta: V x2
 }
 
+var CIRO_RAGGIO = 9               // se Pac-Man arriva a meno di queste caselle dalla pizza, Ciro gli salta addosso
+var CIRO_EXTRA = 1.5              // quanto corre in più Ciro quando fa la guardia
 function ciroTarget(ghost) {
-  return { x: 13, y: 15 }
+  if (fruitTimer > 0) {                          // la pizza è fuori: Ciro la protegge
+    var p = pizzaPos(), pac = pacTile()
+    if (distance(pac, p) <= CIRO_RAGGIO) return pac          // Pac-Man si avvicina: Ciro lo insegue, senza pietà
+    var giro = Math.floor(time() / 700) % 4      // altrimenti le gira stretto attorno, a due caselle: destra, sotto, sinistra, sopra
+    var attorno = [{ x: 2, y: 0 }, { x: 0, y: 2 }, { x: -2, y: 0 }, { x: 0, y: -2 }][giro]
+    return { x: Math.max(1, Math.min(COLS - 2, p.x + attorno.x)), y: Math.max(1, Math.min(ROWS - 2, p.y + attorno.y)) }   // il bersaglio resta dentro il labirinto
+  }
+  return { x: 13, y: 15 }                        // prima della pizza: punta il centro, come sempre
 }
 
 // LA MACCHINA A STATI dei fantasmi. Lo stato è nella variabile mode:
@@ -364,7 +375,29 @@ var stateTimer = 0
 var mode = 'chase', wave = 0, modeTimer = 0
 var frightTimer = 0, ghostsEaten = 0
 var fruitTimer = 0              // secondi che restano al frutto (0 = non c'è)
-var fruitDone = false           // true = il frutto di questo livello è già comparso
+var fruitDone = false           // true = la prima pizza di questo livello è già uscita
+var pizzeGioco = 0              // le pizze prese in tutta la partita (per la schermata di game over)
+var nuovoRecord = false         // true = questa partita ha battuto il record
+var pizzePrese = 0              // quante pizze ha preso Pac-Man in questo livello (a 3 il livello è finito)
+var pizzaAttesa = 0             // secondi che mancano alla prossima pizza (0 = nessuna in attesa)
+var pizzaCasella = null         // dove sta la pizza di adesso (null = nessuna: la prossima uscirà in un posto a caso)
+function pizzaPos() { return pizzaCasella || { x: 13, y: 17 } }
+function scegliPizza() {          // sceglie a caso una casella del labirinto che Pac-Man può raggiungere
+  var visti = {}, coda = [{ x: 14, y: 23 }], libere = [], pac = pacTile()   // si parte dal punto dove parte Pac-Man
+  visti['14,23'] = true
+  while (coda.length) {
+    var c = coda.pop()
+    var nonCasa = !(c.y >= 10 && c.y <= 18 && c.x >= 7 && c.x <= 20) && c.y !== 14   // non nella casa dei fantasmi e non nel tunnel
+    if (nonCasa && distance(c, pac) > 6) libere.push(c)                            // e non troppo vicino a Pac-Man
+    for (var i = 0; i < DIRECTIONS.length; i++) {
+      var nx = c.x + DIRECTIONS[i].x, ny = c.y + DIRECTIONS[i].y
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS || isWall(nx, ny) || visti[nx + ',' + ny]) continue
+      visti[nx + ',' + ny] = true
+      coda.push({ x: nx, y: ny })
+    }
+  }
+  pizzaCasella = libere.length ? libere[Math.floor(Math.random() * libere.length)] : { x: 13, y: 17 }
+}
 var FRUTTA_X = 13, FRUTTA_Y = 17   // la casella del frutto, sotto la casa dei fantasmi
 var roundTime = 0               // i secondi passati da quando è cominciata questa vita
 var freezeTimer = 0, popup = null
@@ -405,15 +438,33 @@ function anyKey(list, pressedNow) {   // true se uno dei tasti della lista è pr
 // ------------------------------------------------------------
 
 function newGame() {
+  var d = DIFFICOLTA[diffSel]                        // la difficoltà scelta cambia vite, velocità dei fantasmi e durata della paura
   score = 0
-  lives = VITE
+  pizzeGioco = 0
+  nuovoRecord = false
+  lives = d.vite
   level = 1
   startLevel()
   melody(SUONO_START, ONDA, 7)
 }
 
+// A OGNI LIVELLO tutto diventa più difficile: si parte dai valori della difficoltà scelta e si peggiora un po' a ogni livello.
+function applicaLivello() {
+  var d = DIFFICOLTA[diffSel], n = level - 1                     // n = quanti livelli sono già passati
+  VELOCITA_FANTASMI = d.vel                                      // (in ghostSpeed ogni livello aggiunge ancora 0,4 ai fantasmi)
+  DURATA_PAURA = Math.max(1.5, d.paura * Math.pow(0.9, n))       // la paura dura il 10% in meno a ogni livello
+  FRUTTA_QUANDO = Math.max(60, d.pizza - 10 * n)                 // la prima pizza esce più tardi: bisogna mangiare più puntini
+  PIZZA_ATTESA = Math.min(d.attesa + 4, d.attesa + 0.5 * n)      // le pizze arrivano più lentamente
+  CIRO_EXTRA = Math.min(3, d.ciroExtra + 0.15 * n)               // Ciro corre di più
+  CIRO_RAGGIO = Math.min(20, d.ciroRaggio + 0.5 * n)             // e si accorge di te da più lontano
+}
+
 function startLevel() {
+  applicaLivello()
   fruitDone = false
+  pizzePrese = 0
+  pizzaAttesa = 0
+  pizzaCasella = null
   grid = []
   dotsLeft = 0
   for (var r = 0; r < ROWS; r++) {
@@ -430,7 +481,7 @@ function makeGhosts() {
     { name: 'PINKY', nick: "fa l'imboscata", color: COLORE_PINKY, corner: { x: 2, y: -3 }, rule: pinkyTarget, x: DOOR_X, y: INSIDE_Y, state: 'house', dir: DOWN },
     { name: 'INKY', nick: 'usa Blinky', color: COLORE_INKY, corner: { x: 27, y: 32 }, rule: inkyTarget, x: DOOR_X - 16, y: INSIDE_Y, state: 'house', dir: UP },
     { name: 'CLYDE', nick: 'insegue e scappa', color: COLORE_CLYDE, corner: { x: 0, y: 32 }, rule: clydeTarget, x: DOOR_X + 16, y: INSIDE_Y, state: 'house', dir: UP },
-    { name: 'CIRO', nick: 'punta il centro', color: '#B7C4D6', corner: { x: 13, y: 15 }, rule: ciroTarget, x: DOOR_X, y: INSIDE_Y, state: 'house', dir: UP },
+    { name: 'CIRO', nick: 'punta il centro, poi guarda le pizze e caccia', color: '#B7C4D6', corner: { x: 13, y: 15 }, rule: ciroTarget, x: DOOR_X, y: INSIDE_Y, state: 'house', dir: UP },
   ]
   for (var i = 0; i < ghosts.length; i++) {
     ghosts[i].move = 0
@@ -445,7 +496,8 @@ function startRound() {           // una vita nuova: tutti al loro posto
   makeGhosts()
   startModes()
   frightTimer = 0
-  fruitTimer = 0
+  fruitTimer = 0                       // se Pac-Man perde una vita, la pizza sparisce...
+  if (fruitDone && pizzaAttesa <= 0) pizzaAttesa = PIZZA_ATTESA   // ...e riappare dopo qualche secondo, nello stesso posto
   musicStep = 0
   musicTimer = 0
   roundTime = 0
@@ -484,18 +536,28 @@ function stepPacman() {           // un pixel alla volta
 // IL FRUTTO: compare quando restano pochi puntini, e si mangia passandoci sopra.
 function checkFruit(t) {         // t è la casella di Pac-Man: viene chiamata a ogni suo passo
   // TODO(human) 1: SE i puntini rimasti (dotsLeft) sono <= FRUTTA_QUANDO E il frutto non è ancora
-  // comparso (!fruitDone): fruitTimer = FRUTTA_DURATA e fruitDone = true.
+  // comparso (!fruitDone): la pizza esce e fruitDone = true.
   if (dotsLeft <= FRUTTA_QUANDO && !fruitDone) {
-    fruitTimer = FRUTTA_DURATA
+    scegliPizza()                  // un posto a caso
+    fruitTimer = 1                 // la pizza è sfornata: resta lì finché Pac-Man non la prende
     fruitDone = true
+    melody(SUONO_PIZZA, ONDA, 3)
   }
 
   // TODO(human) 2: SE il frutto c'è (fruitTimer > 0) E Pac-Man è sulla sua casella
   // (t.x === FRUTTA_X E t.y === FRUTTA_Y): score = score + FRUTTA_PUNTI e fruitTimer = 0.
-  if (fruitTimer > 0 && t.x === FRUTTA_X && t.y === FRUTTA_Y) {
+  if (fruitTimer > 0 && t.x === pizzaPos().x && t.y === pizzaPos().y) {
     score = score + FRUTTA_PUNTI
+    stats.pizze++
+    pizzeGioco++
     melody(SUONO_PIZZA, ONDA, 4)                   // il suono della pizza
     fruitTimer = 0
+    pizzePrese++
+    pizzaCasella = null                                    // la prossima uscirà in un altro posto, a caso
+    if (pizzePrese >= PIZZE_TOTALI) {                // l'ultima pizza: livello completato
+      gameState = 'clear'; stateTimer = 2; stats.livelli++; saveStats()
+      melody(SUONO_LIVELLO, ONDA, 5, 14)
+    } else pizzaAttesa = PIZZA_ATTESA                      // altrimenti, tra un po' esce la prossima, in un altro posto
   }
 }
 
@@ -504,11 +566,13 @@ function eatDot(t) {
   if (c === '.') {
     grid[t.y][t.x] = ' '
     score = score + PUNTI_PUNTINO
+    stats.puntini++
     dotsLeft--
     tone(ONDA, SUONO_PUNTINO[dotsLeft % SUONO_PUNTINO.length], null, 3, 0.35)    // il "waka waka"
   } else if (c === 'o') {
     grid[t.y][t.x] = ' '
     score = score + PUNTI_PILLOLA
+    stats.pillole++
     dotsLeft--
     startFright()
   }
@@ -552,6 +616,7 @@ function setMode(newMode) {       // cambiare stato fa girare i fantasmi su sé 
 function ghostTarget(g) {
   if (g.state === 'eyes') return HOME          // mangiato: gli occhi tornano a casa
   if (g.scared) return null                    // spaventato: gira a caso
+  if (g.rule === ciroTarget && fruitTimer > 0) return g.rule(g)   // Ciro con la pizza fuori fa la guardia, anche negli angoli
   if (mode === 'scatter') return g.corner      // sparpagliati: ognuno nel suo angolo
   return g.rule(g)                             // inseguono: la regola di quel fantasma
 }
@@ -584,7 +649,8 @@ function ghostSpeed(g) {
   var t = tileOf(g)
   if (t.y === 14 && (t.x <= 5 || t.x >= 22)) return VELOCITA_FANTASMI / 2   // nel tunnel rallentano
   if (g.scared) return VELOCITA_PAURA
-  var velocita = VELOCITA_FANTASMI + (level - 1) * 0.4         // ogni livello un po' più veloci
+  var velocita = Math.min(VELOCITA_FANTASMI + (level - 1) * 0.4, VELOCITA_PACMAN + 2)   // ogni livello un po' più veloci (fino a due più di Pac-Man)
+  if (g.rule === ciroTarget && fruitTimer > 0) velocita = velocita + CIRO_EXTRA   // Ciro di guardia alla pizza è più veloce
   // TODO(human): Cruise Elroy. SE questo fantasma è Blinky (g === blinky()) E i puntini rimasti
   // (dotsLeft) sono meno o uguali a ELROY_PUNTINI, aggiungi ELROY_EXTRA a velocita. Un if con &&.
   if (g === blinky() && dotsLeft <= ELROY_PUNTINI) {
@@ -640,6 +706,7 @@ function checkCollisions() {
     if (g.scared) {               // fantasma blu: Pac-Man se lo mangia
       var points = PUNTI_FANTASMA * Math.pow(2, ghostsEaten)     // 200, 400, 800, 1600
       ghostsEaten++
+      stats.fantasmi++
       score = score + points
       g.scared = false
       g.state = 'eyes'
@@ -648,6 +715,7 @@ function checkCollisions() {
       tone(ONDA, SUONO_FANTASMA[0], SUONO_FANTASMA[1], 20, 0.5)
     } else {                      // fantasma normale: si perde una vita
       gameState = 'dying'
+      stats.vite++
       stateTimer = 1.6
       melody(SUONO_MORTE, ONDA, 6, 20)
       return
@@ -686,17 +754,53 @@ function updateMusic() {          // 60 volte al secondo, durante la partita
   musicStep = (musicStep + 1) % TARANTELLA.length
 }
 
+// LA MUSICA DEI MENU: una mia versione di "'O sole mio" (la canzone di Di Capua del 1898), fatta col codice.
+// È scritta a orecchio e rielaborata, non è lo spartito originale: le note si possono cambiare qui sotto.
+// Ogni nota dura un "passo" (MENU_PASSO fotogrammi); otto passi fanno una battuta in 4/4.
+var MENU_PASSO = 11
+var MELODIA_MENU = [       // la melodia: '.' = pausa. Prima la strofa in La minore, poi il ritornello in La maggiore
+  'E-4', '.', 'A-4', 'A-4', 'B-4', 'C-5', 'B-4', 'A-4',        // Che bella cosa 'na jurnata 'e sole
+  'G#-4', '.', '.', '.', 'E-4', '.', '.', '.',
+  'E-4', '.', 'A-4', 'A-4', 'B-4', 'C-5', 'D-5', 'C-5',        // n'aria serena doppo na tempesta
+  'B-4', '.', '.', '.', '.', '.', '.', '.',
+  'E-5', 'E-5', '.', 'E-5', 'D-5', 'C#-5', 'B-4', 'A-4',       // 'O sole, 'o sole mio
+  'B-4', '.', 'C#-5', '.', 'D-5', '.', '.', '.',
+  'E-5', 'E-5', '.', 'E-5', 'D-5', 'C#-5', 'B-4', 'A-4',       // sta 'nfronte a te!
+  'B-4', 'C#-5', 'B-4', 'A-4', '.', '.', '.', '.'
+]
+var BASSO_MENU = [         // il basso: due note per battuta (sul primo e sul quinto passo)
+  'A-2', 'E-3',   'E-2', 'B-2',   'A-2', 'E-3',   'E-2', 'B-2',
+  'A-2', 'E-3',   'E-2', 'B-2',   'A-2', 'E-3',   'A-2', 'E-3'
+]
+var menuStep = 0, menuTimer = 0
+function updateMenuMusic() {      // 60 volte al secondo, mentre si è nei menu
+  if (!MUSICA_ATTIVA) return
+  menuTimer = menuTimer - 1
+  if (menuTimer > 0) return
+  menuTimer = MENU_PASSO
+  var nota = MELODIA_MENU[menuStep]
+  if (nota !== '.') tone('triangle', nota, null, MENU_PASSO + 4, VOLUME_MUSICA * 1.6)
+  if (menuStep % 4 === 0) tone('triangle', BASSO_MENU[menuStep / 4], null, MENU_PASSO * 3, VOLUME_MUSICA * 1.2)
+  menuStep = (menuStep + 1) % MELODIA_MENU.length
+}
+function inMenuMusica() {         // in quali schermate suona: il menu principale e i suoi sottomenu (non la pausa né il game over)
+  return !inPausa && ['menu', 'patch', 'difficolta', 'regole', 'comandi', 'statistiche', 'riconoscimenti', 'impostazioni'].indexOf(gameState) >= 0
+}
+
 function updatePlay() {
   updateMusic()
   roundTime = roundTime + 1 / 60
   if (freezeTimer > 0) { freezeTimer = freezeTimer - 1 / 60; if (freezeTimer <= 0) popup = null; return }
   readKeys()
   updateMode()
-  if (fruitTimer > 0) fruitTimer = fruitTimer - 1 / 60      // il frutto sparisce col tempo
+  if (pizzaAttesa > 0) {                                    // la prossima pizza sta per uscire
+    pizzaAttesa = pizzaAttesa - 1 / 60
+    if (pizzaAttesa <= 0) { pizzaAttesa = 0; if (!pizzaCasella) scegliPizza(); fruitTimer = 1; melody(SUONO_PIZZA, ONDA, 3) }
+  }
   moveThing(pacman, VELOCITA_PACMAN, stepPacman)
+  if (gameState !== 'play') return                          // ha preso la pizza: livello finito, i fantasmi non contano più
   for (var i = 0; i < ghosts.length; i++) moveThing(ghosts[i], ghostSpeed(ghosts[i]), stepGhost)
   checkCollisions()
-  if (gameState === 'play' && dotsLeft === 0) { gameState = 'clear'; stateTimer = 2; melody(SUONO_LIVELLO, ONDA, 5) }
 }
 
 // ------------------------------------------------------------
@@ -739,10 +843,12 @@ var PIZZA = [
 ]
 var COLORI_PIZZA = { c: '#D9A441', r: '#D63A2D', w: '#FFF4D2', g: '#2E9B3A' }
 
-function drawPizza(cx, cy) {         // (cx, cy) è il centro della pizza
+var COLORI_PIZZA_GRIGI = { c: '#8a8a8a', r: '#4a4a4a', w: '#d8d8d8', g: '#6a6a6a' }   // la pizza non ancora presa: in bianco e nero
+function drawPizza(cx, cy, grigia) {         // (cx, cy) è il centro della pizza
+  var colori = grigia ? COLORI_PIZZA_GRIGI : COLORI_PIZZA
   for (var r = 0; r < PIZZA.length; r++) {
     for (var c = 0; c < PIZZA[r].length; c++) {
-      if (PIZZA[r][c] !== '.') pix(cx - 5 + c, cy - 5 + r, COLORI_PIZZA[PIZZA[r][c]])
+      if (PIZZA[r][c] !== '.') pix(cx - 5 + c, cy - 5 + r, colori[PIZZA[r][c]])
     }
   }
 }
@@ -873,12 +979,12 @@ function drawHud() {
   print('Punti: ' + score, 4, 4, COLORE_TESTO)
   var best = 'Record: ' + Math.max(bestScore, score)
   print(best, 220 - textWidth(best), 4, COLORE_TESTO)
-  printCentered('Livello ' + level, 14, 13)
+  for (var z = 0; z < PIZZE_TOTALI; z++) drawPizza(112 + (z - (PIZZE_TOTALI - 1) / 2) * 15, 9, z >= pizzePrese)   // le pizze del livello, in mezzo: grigie finché non sono prese, poi a colori
+  printCentered('Livello ' + level, 16, 13)
   for (var i = 0; i < Math.min(lives, 4); i++) drawPacmanAt(10 + i * 16, 278, 0.6, Math.PI, COLORE_PACMAN)
   if (lives > 4) print('x' + lives, 72, 276, COLORE_PACMAN)
   var label = modeLabel()
   print(label, 220 - textWidth(label), 274, frightTimer > 0 ? '#8fa0ff' : COLORE_TESTO)
-  print('T bersagli', 104, 276, 13)
 }
 
 function drawGame() {
@@ -886,7 +992,7 @@ function drawGame() {
   var flash = gameState === 'clear' && Math.floor(stateTimer * 4) % 2 === 0
   drawWalls(flash ? 'white' : COLORE_MURI)
   drawDots()
-  if (fruitTimer > 0) drawPizza(FRUTTA_X * TILE + 4, (FRUTTA_Y + TOP) * TILE + 4)   // il frutto speciale è una pizza
+  if (fruitTimer > 0) drawPizza(pizzaPos().x * TILE + 4, (pizzaPos().y + TOP) * TILE + 4)   // il frutto speciale è una pizza
   if (showTargets && gameState === 'play') drawTargets()
   if (gameState !== 'dying' || stateTimer > 1.2) { if (gameState !== 'clear') drawGhosts() }
   if (!popup) drawPacman()
@@ -898,15 +1004,125 @@ function printCentered(text, y, color, scale) {
   print(text, (224 - textWidth(text, scale)) / 2, y, color, scale)
 }
 
-// IL MENU PRINCIPALE: quattro voci, si sceglie con le frecce su/giù e si conferma con Invio (o Spazio).
-var MENU_VOCI = ['Gioca', 'Regole', 'Comandi', 'Esci']
-var menuSel = 0                 // quale voce è scelta: 0 = Gioca, 1 = Regole, 2 = Comandi, 3 = Esci
+// IL MENU PRINCIPALE: sette voci, si sceglie con le frecce su/giù e si conferma con Invio (o Spazio).
+var VERSIONE = '1.2'              // la versione del gioco: si vede nel menu principale
+var MENU_VOCI = ['Gioca', 'Regole', 'Comandi', 'Statistiche', 'Impostazioni', 'Riconoscimenti', 'Esci']
+var menuSel = 0                 // quale voce è scelta: 0 = Gioca ... 6 = Esci
 var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta "Esci": la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
-var FANTASMI_MENU = [['Gennaro', 'Ti insegue col motorino', COLORE_BLINKY], ['Pasquale', "Ti fa il trappolone", COLORE_PINKY], ['Aniello', 'Manipola e usa Gennaro', COLORE_INKY], ['Enzo', 'Insegue e scappa con la refurtiva', COLORE_CLYDE], ['Ciro', 'Si fa un giro', 'cyan']]   // nome, carattere, colore
+var FANTASMI_MENU = [['Gennaro', 'Ti insegue col motorino', COLORE_BLINKY], ['Pasquale', "Ti fa il trappolone", COLORE_PINKY], ['Aniello', 'Manipola e usa Gennaro', COLORE_INKY], ['Enzo', 'Insegue e scappa con la refurtiva', COLORE_CLYDE], ['Ciro', 'Protegge le pizze e ti salta addosso', 'cyan']]   // nome, carattere, colore
 
 // IL MENU DELLA PAUSA: tre voci, stesso modo di scegliere del menu principale.
-var PAUSA_VOCI = ['Riprendi', 'Ricomincia', 'Menu principale']
+var PAUSA_VOCI = ['Riprendi', 'Ricomincia', 'Regole', 'Comandi', 'Statistiche', 'Impostazioni', 'Menu principale']
 var pausaSel = 0                // quale voce è scelta (0 = Riprendi)
+var paginaPausa = null          // se dalla pausa si apre una pagina ('regole', 'comandi', 'statistiche', 'impostazioni'), il suo nome; poi si torna alla pausa
+
+// LE STATISTICHE e LE IMPOSTAZIONI: restano salvate nel browser (localStorage), anche se chiudi la pagina.
+var STATS_KEY = 'pacman-napoli-statistiche', IMP_KEY = 'pacman-napoli-impostazioni'
+var stats = { partite: 0, livelli: 0, puntini: 0, pillole: 0, fantasmi: 0, pizze: 0, vite: 0, record: 0 }
+var impostazioni = { effetti: 10, musica: 7, lingua: 'it' }   // lingua: 'it' italiano, 'nap' napoletano       // da 0 a 10: effetti = VOLUME, musica = VOLUME_MUSICA (7 = 0.35 come prima)
+try {
+  var salvate = JSON.parse(localStorage.getItem(STATS_KEY) || '{}')
+  for (var k in stats) if (typeof salvate[k] === 'number') stats[k] = salvate[k]
+  var impSalvate = JSON.parse(localStorage.getItem(IMP_KEY) || '{}')
+  if (impSalvate.lingua === 'nap') impostazioni.lingua = 'nap'
+  for (var k2 in impostazioni) if (k2 !== 'lingua' && typeof impSalvate[k2] === 'number') impostazioni[k2] = Math.max(0, Math.min(10, Math.round(impSalvate[k2])))
+} catch (e) {}
+bestScore = Math.max(bestScore, stats.record)
+function saveStats() {
+  stats.record = Math.max(stats.record, bestScore, score)
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)) } catch (e) {}
+}
+function applyImpostazioni() {      // trasforma i cursori (0-10) nei volumi veri e li salva
+  VOLUME = impostazioni.effetti / 10
+  VOLUME_MUSICA = impostazioni.musica * 0.05
+  MUSICA_ATTIVA = impostazioni.musica > 0
+  try { localStorage.setItem(IMP_KEY, JSON.stringify(impostazioni)) } catch (e) {}
+}
+try { if (localStorage.getItem(IMP_KEY)) applyImpostazioni() } catch (e) {}
+// LA TRADUZIONE IN NAPOLETANO: ogni testo del gioco passa da tr(). Con la lingua italiana resta com'è; con il napoletano
+// si cerca nel dizionario NAP (testo italiano -> napoletano) e nelle regole dei testi con i numeri (trDin).
+// Per correggere o aggiungere una frase basta cambiare questo elenco.
+var NAP = {
+  // menu principale e pausa
+  "Gioca": "Joca", "Regole": "Regule", "Comandi": "Cumanne", "Statistiche": "Nummere", "Impostazioni": "Mpustazione",
+  "Riconoscimenti": "Ringraziamente", "Esci": "Jesce", "Pausa": "Pausa", "Riprendi": "Ripiglia", "Ricomincia": "Ricumincia",
+  "Menu principale": "Menu princepale", "Torna al menu principale": "Torna â menu princepale", "Torna alla pausa": "Torna â pausa", "Indietro": "Areto",
+  // difficoltà
+  "Difficoltà": "Difficurtà", "Facile": "Facile", "Normale": "Normale", "Difficile": "Defficile", "Estremo": "Fino â morte",
+  "Fantasmi lenti, Ciro è tranquillo": "Fantasmi lente, Ciro sta quieto", "Il gioco come è pensato": "'O gioco comm'è fatto",
+  "Fantasmi veloci, Ciro ti caccia": "Fantasmi lieste, Ciro te caccia", "Ciro è un incubo": "Ciro è nu ncubo",
+  // impostazioni
+  "Audio": "Audio", "Schermo": "Schermo", "Lingua": "Lengua", "Effetti": "Effiette", "Musica": "Museca",
+  // comandi
+  "muovi la fetta di ananas": "movete 'a fella d'ananas", "metti in pausa": "miette in pausa", "mostra dove vanno i fantasmi": "mpustra addó vanno e fantasmi",
+  "conferma nei menu": "cunferma into ê menu", "torna indietro nei menu": "torna areto into ê menu", "scegli e conferma nei menu": "sceglie e cunferma into ê menu",
+  // regole
+  "La storia": "'A storia", "Le regole": "E regule", "I napoletani": "E napulitane",
+  "Sei una fetta di ananas.": "Tu si na fella d'ananas.", "Devi scappare dai napoletani,": "Haje 'a scappà ê napulitane,", "perché vuoi impossessarti di una pizza.": "pecché vuó piglià na pizza.",
+  "Mangia i puntini: escono tre pizze, una alla volta.": "Màgnate e puntine: ascene tre pizze, una a vota.",
+  "Ogni pizza esce in un posto a caso del labirinto.": "Ogni pizza esce 'int'a nu posto a casaccio.",
+  "Prendile tutte e tre per vincere il livello.": "Pigliale tutte e tre pe vencere 'o livello.",
+  "La pillola grande rende i fantasmi blu: li mangi tu.": "'A pillola gruossa fa e fantasmi blu: 'e magne tu.",
+  "Se un fantasma ti tocca, perdi una vita.": "Si nu fantasma te tocca, pierde na vita.",
+  "Ciro protegge la pizza: stagli lontano.": "Ciro prutegge 'a pizza: stagle luntano.",
+  "A ogni livello tutto diventa più difficile.": "A ogni livello tutto è cchiù difficile.",
+  "Ti insegue col motorino": "Te caccia c' 'o motorino", "Ti fa il trappolone": "Te fa 'o trappolone", "Manipola e usa Gennaro": "Manepola e adopera Gennaro",
+  "Insegue e scappa con la refurtiva": "Caccia e scappa c' 'a refurtiva", "Si fa un giro": "Se fa nu giro",
+  "Protegge le pizze e ti salta addosso": "Prutegge e pizze e te sagliuta ncuollo", "Gira al centro, poi protegge le pizze": "Gira 'o centro, po prutegge e pizze",
+  // statistiche
+  "Partite giocate": "Partite jucate", "Livelli finiti": "Livelle fernute", "Puntini mangiati": "Puntine magnate", "Pillole grandi": "Pillole gruosse",
+  "Fantasmi mangiati": "Fantasmi magnate", "Pizze mangiate": "Pizze magnate", "Vite perse": "Vite perze",
+  // partita e game over
+  "Sparpagliati": "Sparpagliate", "Inseguono": "Currono areto", "Pronti!": "Pronte!",
+  "I napoletani ti hanno preso": "E napulitane t'hanno pigliato", "Punti": "Punte", "Livello": "Livello", "Nuovo record!": "Nuovo record!", "Rigioca": "Rejoca",
+  // riconoscimenti
+  "Developed by": "Fatto da", "Game director": "Direttore d' 'o gioco", "Producer": "Produttore", "Game design": "Disegno d' 'o gioco",
+  "Programming": "Programmazione", "Basato su": "Pigliato da", "Supporto morale": "Sustegno murale",
+  "E se a te piace": "E si a te te piace", "la pizza con l'ananas": "'a pizza c' 'll'ananas", "non ci fa niente!": "nun fa niente!", "Grazie per aver giocato!": "Grazie ca he jucato!"
+}
+var NAP_REGOLE = [                  // testi con dei numeri dentro: [come comincia l'italiano, come comincia il napoletano]
+  ['Punti: ', 'Punte: '], ['Effetti ', 'Effiette '], ['Musica ', 'Museca '], ['Schermo intero: ', 'Schermo sano: '], ['Bersagli: ', 'Bersaglie: '],
+  ['La prima pizza esce a ', "'A primma pizza esce a "]
+]
+function tr(testo) {                // traduce un testo se la lingua è il napoletano
+  testo = String(testo)
+  if (impostazioni.lingua !== 'nap') return testo
+  if (NAP[testo] !== undefined) return NAP[testo]
+  for (var i = 0; i < NAP_REGOLE.length; i++) {
+    if (testo.indexOf(NAP_REGOLE[i][0]) === 0) {
+      var resto = testo.slice(NAP_REGOLE[i][0].length)
+      return NAP_REGOLE[i][1] + (NAP_REGOLE[i][0] === 'La prima pizza esce a ' ? resto.replace(' puntini', ' puntine') : resto)
+    }
+  }
+  return testo
+}
+var impSel = 0                      // riga scelta nelle impostazioni: 0 effetti, 1 musica, 2 schermo intero, 3 indietro
+
+// LA DIFFICOLTÀ: si sceglie dopo Gioca. Ogni livello cambia le vite, quanto corrono i fantasmi e quanto restano blu.
+var DIFFICOLTA = [
+  { nome: 'Facile', colore: COLORE_PACMAN, vite: 7, vel: 8.5, paura: 14, pizza: 220, attesa: 4, ciroExtra: 0.5, ciroRaggio: 6, desc: 'Fantasmi lenti, Ciro è tranquillo' },
+  { nome: 'Normale', colore: COLORE_PACMAN, vite: 5, vel: 9.5, paura: 10, pizza: 200, attesa: 5, ciroExtra: 1.5, ciroRaggio: 9, desc: 'Il gioco come è pensato' },
+  { nome: 'Difficile', colore: COLORE_PACMAN, vite: 3, vel: 10, paura: 6, pizza: 170, attesa: 6, ciroExtra: 1.8, ciroRaggio: 11, desc: 'Fantasmi veloci, Ciro ti caccia' },
+  { nome: 'Estremo', colore: COLORE_PACMAN, vite: 2, vel: 10.5, paura: 3, pizza: 140, attesa: 7, ciroExtra: 2, ciroRaggio: 13, desc: 'Ciro è un incubo' }
+]
+var diffSel = 1                     // la difficoltà scelta (1 = Normale)
+function drawDifficolta() {
+  cls(COLORE_SFONDO)
+  drawRiquadro(28, 6, 168, 26)
+  printCentered('Difficoltà', 11, COLORE_PACMAN, 2)
+  drawRiquadro(24, 60, 176, DIFFICOLTA.length * 28 + 16)
+  for (var v = 0; v < DIFFICOLTA.length; v++) {
+    var y = 70 + v * 28, scelta = v === diffSel, d = DIFFICOLTA[v]
+    var x = (224 - textWidth(d.nome, 2)) / 2
+    if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, d.colore)
+    print(d.nome, x, y, scelta ? d.colore : 13, 2)
+  }
+  var dd = DIFFICOLTA[diffSel]                      // sotto, cosa cambia con la difficoltà scelta
+  printCentered(dd.desc, 202, dd.colore)
+  printCentered('Vite: ' + dd.vite + '   Paura: ' + dd.paura + ' s   Ciro: +' + dd.ciroExtra, 216, COLORE_TESTO)
+  printCentered('La prima pizza esce a ' + dd.pizza + ' puntini', 230, 13)
+  drawTornaMenu()
+}
 
 // IL RIQUADRO: un semplice rettangolo con una riga azzurra attorno.
 function drawRiquadro(x, y, w, h) {
@@ -924,19 +1140,18 @@ function drawMenu() {
     for (var q = 0; q < righe.length; q++) while (grandezza > 1 && textWidth(righe[q], grandezza) > 212) grandezza--
     for (var q = 0; q < righe.length; q++) printCentered(righe[q], 22 + q * (7 * grandezza + 6), COLORE_PACMAN, grandezza)
   }
-  drawRiquadro(24, 100, 176, 112)
+  drawRiquadro(24, 102, 176, 128)
   for (var v = 0; v < MENU_VOCI.length; v++) {
-    var y = 110 + v * 24, scelta = v === menuSel
+    var y = 108 + v * 17, scelta = v === menuSel
     var testo = MENU_VOCI[v], w = textWidth(testo, 2)
     var x = (224 - w) / 2
     if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)   // la fetta di ananas indica la voce scelta
     print(testo, x, y, scelta ? COLORE_PACMAN : 13, 2)
   }
-  var px = (time() / 12) % 300 - 40          // Pac-Man che attraversa lo schermo
-  drawPacmanAt(px, 228, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
-  for (var k = 0; k < 4; k++) drawGhostAt(px - 22 - k * 16, 228, FANTASMI_MENU[k][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
-  if (time() % 1000 < 650) printCentered('su/giù scegli, Invio conferma', 248, COLORE_TESTO)
-  printCentered('frecce o W A S D   T bersagli', 266, 13)
+  var px = (time() / 12) % 380 - 40          // Pac-Man che attraversa lo schermo
+  drawPacmanAt(px, 256, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
+  for (var k = 0; k < FANTASMI_MENU.length; k++) drawGhostAt(px - 22 - k * 16, 256, FANTASMI_MENU[k][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
+  print('VERSION ' + VERSIONE, 6, 278, versioneSopra() ? COLORE_PACMAN : 13, 0.7)      // la versione, in basso a sinistra: piccola, si illumina e si clicca
 }
 
 // COMANDI: i tasti del gioco, dentro un riquadro. Invio (o freccia sinistra) torna al menu.
@@ -944,78 +1159,405 @@ function drawComandi() {
   cls(COLORE_SFONDO)
   drawRiquadro(28, 6, 168, 26)
   printCentered('Comandi', 11, COLORE_PACMAN, 2)
-  drawRiquadro(8, 38, 208, 90)
   var righe = [
     ['Frecce o W A S D', 'muovi la fetta di ananas'],
-    ['P', 'pausa'],
+    ['P', 'metti in pausa'],
     ['T', 'mostra dove vanno i fantasmi'],
     ['Invio o Spazio', 'conferma nei menu'],
+    ['Backspace', 'torna indietro nei menu'],
+    ['Mouse', 'scegli e conferma nei menu']
   ]
-  for (var r = 0; r < righe.length; r++) {
-    print(righe[r][0], 18, 52 + r * 16, COLORE_PACMAN)
-    print(righe[r][1], 100, 52 + r * 16, COLORE_TESTO)
+  var passo = 30, alto = righe.length * passo + 14
+  var y0 = 38 + (220 - alto) / 2                    // il riquadro sta al centro dello spazio sotto il titolo
+  drawRiquadro(8, y0, 208, alto)
+  for (var r = 0; r < righe.length; r++) {          // il tasto in giallo e più grande, sotto cosa fa in bianco
+    var y = y0 + 9 + r * passo
+    printCenteredFit(righe[r][0], y, COLORE_PACMAN, 1.4)
+    printCenteredFit(righe[r][1], y + 14, COLORE_TESTO, 1)
   }
-  if (time() % 1000 < 650) print('Backspace: indietro', 224 - textWidth('Backspace: indietro') - 8, 268, COLORE_TESTO)   // in basso a destra
+  drawTornaMenu()
 }
 
-// REGOLE: come si vince e i cinque fantasmi, dentro i riquadri. Invio (o freccia sinistra) torna al menu.
+// REGOLE: la storia, le regole e i cinque fantasmi. Ogni riga è lunga al massimo una riga di schermo (printFit la rimpicciolisce se serve).
+function printFit(text, x, y, c, maxW) {      // scrive un testo e, se è troppo largo, lo rimpicciolisce finché entra in maxW pixel
+  var sc = 1
+  while (sc > 0.6 && textWidth(text, sc) > maxW) sc -= 0.05
+  print(text, x, y, c, sc)
+}
+function printCenteredFit(text, y, c, inizio) {
+  var sc = inizio || 1
+  while (sc > 0.6 && textWidth(text, sc) > 196) sc -= 0.05
+  print(text, (224 - textWidth(text, sc)) / 2, y, c, sc)
+}
+var LORE_REGOLE = [
+  'Sei una fetta di ananas.',
+  'Devi scappare dai napoletani,',
+  'perché vuoi impossessarti di una pizza.'
+]
+var REGOLE_RIGHE = [
+  'Mangia i puntini: escono tre pizze, una alla volta.',
+  'Ogni pizza esce in un posto a caso del labirinto.',
+  'Prendile tutte e tre per vincere il livello.',
+  'La pillola grande rende i fantasmi blu: li mangi tu.',
+  'Se un fantasma ti tocca, perdi una vita.',
+  'Ciro protegge la pizza: stagli lontano.',
+  'A ogni livello tutto diventa più difficile.'
+]
 function drawRegole() {
   cls(COLORE_SFONDO)
   drawRiquadro(28, 6, 168, 26)
   printCentered('Regole', 11, COLORE_PACMAN, 2)
   drawRiquadro(8, 38, 208, 220)
-  printCentered('Mangia tutti i puntini per vincere il livello.', 52, 13)
-  printCentered('La pillola grande rende i fantasmi blu:', 64, 13)
-  printCentered('per qualche secondo li mangi tu.', 75, 13)
-  printCentered('La pizza dà punti in più.', 86, 13)
-  printCentered('I fantasmi', 108, COLORE_TESTO)
+  var y = 38 + (220 - 213) / 2                       // il contenuto (alto 213 pixel) sta al centro del riquadro
+  printCentered('La storia', y, COLORE_PACMAN); y += 11
+  for (var l = 0; l < LORE_REGOLE.length; l++) { printCenteredFit(LORE_REGOLE[l], y, 13); y += 9 }
+  y += 4
+  printCentered('Le regole', y, COLORE_PACMAN); y += 11
+  for (var r = 0; r < REGOLE_RIGHE.length; r++) { printCenteredFit(REGOLE_RIGHE[r], y, 13); y += 9 }
+  y += 4
+  printCentered('I napoletani', y, COLORE_PACMAN); y += 14
   for (var f = 0; f < FANTASMI_MENU.length; f++) {
-    var fy = 126 + f * 22
-    drawGhostAt(28, fy + 4, FANTASMI_MENU[f][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
-    print(FANTASMI_MENU[f][0], 46, fy - 2, FANTASMI_MENU[f][2])
-    print(FANTASMI_MENU[f][1], 106, fy - 2, 13)
+    drawGhostAt(24, y + 4, FANTASMI_MENU[f][2], RIGHT, false, false, Math.floor(time() / 150) % 2)
+    print(FANTASMI_MENU[f][0], 38, y, FANTASMI_MENU[f][2])
+    printFit(FANTASMI_MENU[f][1], 88, y, 13, 120)
+    y += 15
   }
-  if (time() % 1000 < 650) print('Backspace: indietro', 224 - textWidth('Backspace: indietro') - 8, 268, COLORE_TESTO)   // in basso a destra
+  drawTornaMenu()
+}
+
+// STATISTICHE: i numeri di tutte le partite, dentro un riquadro.
+function drawStatistiche() {
+  cls(COLORE_SFONDO)
+  drawRiquadro(28, 6, 168, 26)
+  printCentered('Statistiche', 11, COLORE_PACMAN, 2)
+  var righe = [                                     // una tabella: a sinistra cosa è, a destra il numero
+    ['Record', String(Math.max(stats.record, bestScore))],
+    ['Partite giocate', String(stats.partite)],
+    ['Livelli finiti', String(stats.livelli)],
+    ['Puntini mangiati', String(stats.puntini)],
+    ['Pillole grandi', String(stats.pillole)],
+    ['Fantasmi mangiati', String(stats.fantasmi)],
+    ['Pizze mangiate', String(stats.pizze)],
+    ['Vite perse', String(stats.vite)]
+  ]
+  var testa = 0, passo = 22, X = 12, L = 200                     // niente intestazione; altezza di ogni riga, bordo sinistro e larghezza
+  var alto = testa + righe.length * passo
+  var y0 = 38 + (220 - alto) / 2                               // la tabella sta al centro dello spazio sotto il titolo
+  for (var r = 0; r < righe.length; r++) {
+    var y = y0 + testa + r * passo
+    if (r % 2 === 0) rect(X, y, L, passo, '#0e1d45')           // righe a strisce, per seguirle meglio
+    var primo = r === 0
+    print(righe[r][0], X + 8, y + 5, primo ? COLORE_PACMAN : COLORE_TESTO, 1.1)
+    var v = righe[r][1], sc = primo ? 1.3 : 1.15
+    print(v, X + L - 8 - textWidth(v, sc), y + 4, COLORE_PACMAN, sc)
+  }
+  rect(X + 128, y0 + testa, 1, righe.length * passo, '#12A0D7')      // la linea tra le due colonne
+  rectb(X, y0, L, alto, '#12A0D7')                              // il bordo della tabella
+  drawTornaMenu()
+}
+
+// IMPOSTAZIONI: volume degli effetti, volume della musica, schermo intero. Su/giù scelgono, sinistra/destra cambiano.
+function schermoIntero() { return !!document.fullscreenElement }
+var impView = 'menu'                 // quale pagina delle impostazioni si vede: 'menu' (Audio, Schermo), 'audio' o 'schermo'
+function impRighe() { return impView === 'audio' ? ['Effetti', 'Musica'] : impView === 'schermo' ? ['Schermo intero', 'Bersagli fantasmi'] : impView === 'lingua' ? ['Italiano', 'Napoletano'] : ['Audio', 'Schermo', 'Lingua'] }
+function cambiaImpostazione(verso) {   // verso: -1 meno, +1 più (solo nella pagina Audio)
+  if (impView === 'audio' && impSel < 2) {
+    var chiave = impSel === 0 ? 'effetti' : 'musica'
+    impostazioni[chiave] = Math.max(0, Math.min(10, impostazioni[chiave] + verso))
+    applyImpostazioni()
+    tone(ONDA, SUONO_MENU, null, 3, 0.4)
+  }
+}
+function impConferma() {               // Invio o clic sulla riga scelta
+  melody(SUONO_CONFERMA, ONDA, 4)
+  if (impView === 'menu') { impView = ['audio', 'schermo', 'lingua'][impSel]; impSel = impView === 'lingua' ? (impostazioni.lingua === 'it' ? 0 : 1) : 0 }   // nella pagina Lingua il cursore parte dalla lingua in uso
+  else if (impSel === 2) { impView = 'menu'; impSel = 0 }                   // Indietro
+  else if (impView === 'schermo' && impSel === 0) { if (schermoIntero()) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen() }
+  else if (impView === 'schermo' && impSel === 1) showTargets = !showTargets
+  else if (impView === 'lingua') { impostazioni.lingua = impSel === 0 ? 'it' : 'nap'; applyImpostazioni() }   // cambia lingua, subito
+}
+function impIndietro() {               // Backspace: da una pagina alle impostazioni, poi al menu principale
+  if (impView !== 'menu') { impView = 'menu'; impSel = 0 } else gameState = 'menu'
+}
+function impTesto(r) {                  // il testo di una riga, come nel menu principale: tutto al centro
+  var nome = impRighe()[r]
+  if (impView === 'audio') return nome + ' ' + (r === 0 ? impostazioni.effetti : impostazioni.musica)
+  if (impView === 'schermo' && r === 0) return nome + ': ' + (schermoIntero() ? 'sì' : 'no')
+  if (impView === 'schermo' && r === 1) return 'Bersagli: ' + (showTargets ? 'sì' : 'no')
+  return nome
+}
+function impBoxY() { return Math.round(38 + (220 - (impRighe().length * impPasso() + 16)) / 2) }   // il riquadro sta al centro dello spazio sotto il titolo
+function impPasso() { return impView === 'audio' ? 44 : 26 }    // nell'Audio ogni riga ha sotto il selettore del volume
+var BARRA_X = 68                                              // il selettore: dieci tacche da 7 pixel, ogni 9
+function drawImpostazioni() {
+  cls(COLORE_SFONDO)
+  drawRiquadro(28, 6, 168, 26)
+  printCentered(impView === 'audio' ? 'Audio' : impView === 'schermo' ? 'Schermo' : impView === 'lingua' ? 'Lingua' : 'Impostazioni', 11, COLORE_PACMAN, 2)
+  var n = impRighe().length, y0 = impBoxY()
+  var passo = impPasso()
+  drawRiquadro(24, y0, 176, n * passo + 16)
+  for (var r = 0; r < n; r++) {
+    var y = y0 + 10 + r * passo, scelta = r === impSel
+    var testo = impTesto(r), x = (224 - textWidth(testo, 2)) / 2
+    if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
+    print(testo, x, y, scelta ? COLORE_PACMAN : 13, 2)
+    if (impView === 'audio') {                       // il selettore: le tacche piene sono il volume
+      var livello = r === 0 ? impostazioni.effetti : impostazioni.musica
+      for (var t = 0; t < 10; t++) rect(BARRA_X + t * 9, y + 19, 7, 9, t < livello ? (scelta ? COLORE_PACMAN : 13) : '#2a2a55')
+    }
+  }
+  drawTornaMenu()
+}
+
+// RICONOSCIMENTI: i titoli di coda, scorrono dal basso verso l'alto. Il titolo in alto è quello del gioco.
+var CREDITI = [
+  ['Developed by', 'Kyrus Productions'],
+  ['Game director', 'Emanuele Maffei'],
+  ['Producer', 'Claudio Codice'],
+  ['Game design', 'Emanuele Maffei', 'Claudio Codice'],
+  ['Programming', 'Claudio Codice'],
+  ['Basato su', 'Pac-Man', 'Namco, 1980'],
+  ['Supporto morale', 'Marialucia Briamonte', 'Mattia Esposito', 'Francesco Di Zenzo'],
+  ['', 'E se a te piace', "la pizza con l'ananas", 'non ci fa niente!'],
+  ['', 'Grazie per aver giocato!']
+]
+var creditiInizio = 0
+function scalaNomi(nomi, massima) {          // una grandezza sola per tutti i nomi di un blocco: la più grande che li fa entrare tutti
+  var sc = massima
+  for (var i = 0; i < nomi.length; i++) while (sc > 0.8 && textWidth(nomi[i], sc) > 196) sc -= 0.05
+  return sc
+}
+function drawRiconoscimenti() {
+  cls(COLORE_SFONDO)
+  var alto = 44, basso = 250                       // la finestra dove scorrono i titoli
+  var y = basso - ((time() - creditiInizio) / 1000) * 22        // 22 pixel al secondo
+  var fine = 0
+  for (var b = 0; b < CREDITI.length; b++) {
+    var blocco = CREDITI[b], ultimo = b >= CREDITI.length - 2        // gli ultimi due blocchi (grazie e la frase finale) sono in giallo
+    if (blocco[0]) { printCentered(blocco[0], y, '#12A0D7'); y += 14 }
+    var nomi = blocco.slice(1), sc = scalaNomi(nomi, ultimo ? 1.4 : 1.6)
+    for (var l = 0; l < nomi.length; l++) {
+      var w = textWidth(nomi[l], sc)
+      print(nomi[l], (224 - w) / 2, y, ultimo ? COLORE_PACMAN : COLORE_TESTO, sc)
+      y += Math.round(7 * sc) + 8
+    }
+    y += 18
+    fine = y
+  }
+  if (fine < alto) creditiInizio = time()           // finiti: si riparte da capo
+  rect(0, 0, 224, alto, COLORE_SFONDO)              // sopra e sotto si coprono i titoli che escono dalla finestra
+  rect(0, basso + 12, 224, 288 - basso - 12, COLORE_SFONDO)
+  drawRiquadro(8, 6, 208, 26)
+  var sct = 2
+  while (sct > 0.8 && textWidth(TITOLO, sct) > 196) sct -= 0.1       // il titolo del gioco, rimpicciolito se non entra
+  print(TITOLO, (224 - textWidth(TITOLO, sct)) / 2, 19 - 3.5 * sct, COLORE_PACMAN, sct)
+  drawTornaMenu()
 }
 
 // Disegna il menu della pausa sopra il gioco fermo.
 function drawPausa() {
-  rect(24, 96, 176, 112, COLORE_SFONDO)       // sfondo pieno, così il labirinto non disturba
-  drawRiquadro(24, 96, 176, 112)
-  printCentered('Pausa', 104, COLORE_PACMAN, 2)
+  rect(24, 70, 176, 154, COLORE_SFONDO)       // sfondo pieno, così il labirinto non disturba
+  drawRiquadro(24, 70, 176, 154)
+  printCentered('Pausa', 76, COLORE_PACMAN, 2)
   for (var v = 0; v < PAUSA_VOCI.length; v++) {
-    var y = 134 + v * 22, scelta = v === pausaSel
+    var y = 98 + v * 17, scelta = v === pausaSel
     var x = (224 - textWidth(PAUSA_VOCI[v], 2)) / 2
     if (scelta) drawPacmanAt(x - 14, y + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
     print(PAUSA_VOCI[v], x, y, scelta ? COLORE_PACMAN : 13, 2)
   }
 }
 
-function drawGameOver() {
-  rect(40, 120, 144, 60, COLORE_SFONDO)
-  rectb(40, 120, 144, 60, COLORE_MURI)
-  printCentered('Game Over', 128, COLORE_PACMAN, 2)
-  printCentered('punti ' + score + '   record ' + bestScore, 152, COLORE_TESTO)
-  printCentered('Premi Invio per rigiocare', 166, 13)
+var GO_VOCI = ['Rigioca', 'Difficoltà', 'Menu principale']
+var goSel = 0                       // quale voce del game over è scelta
+function drawGameOver() {           // la schermata di fine partita: titolo, tabella con i dati e menu, come le altre pagine
+  cls(COLORE_SFONDO)
+  drawRiquadro(8, 6, 208, 26)
+  var titolo = 'I napoletani ti hanno preso', sct = 2           // il titolo si rimpicciolisce se non entra nel riquadro
+  while (sct > 0.8 && textWidth(titolo, sct) > 196) sct -= 0.1
+  print(titolo, (224 - textWidth(titolo, sct)) / 2, 19 - 3.5 * sct, COLORE_PACMAN, sct)
+  var righe = [
+    ['Punti', String(score)],
+    ['Record', nuovoRecord ? 'Nuovo record!' : String(Math.max(bestScore, score))],
+    ['Livello', String(level)],
+    ['Pizze mangiate', String(pizzeGioco)]
+  ]
+  var passo = 20, X = 12, L = 200, y0 = 44
+  for (var r = 0; r < righe.length; r++) {
+    var y = y0 + r * passo
+    if (r % 2 === 0) rect(X, y, L, passo, '#0e1d45')
+    print(righe[r][0], X + 8, y + 5, COLORE_TESTO, 1.1)
+    var v = righe[r][1], evid = r === 1 && nuovoRecord
+    print(v, X + L - 8 - textWidth(v, 1.15), y + 4, evid ? '#ff5e5e' : COLORE_PACMAN, 1.15)
+  }
+  rect(X + 120, y0, 1, righe.length * passo, '#12A0D7')
+  rectb(X, y0, L, righe.length * passo, '#12A0D7')
+  drawRiquadro(24, 140, 176, GO_VOCI.length * 26 + 16)
+  for (var g = 0; g < GO_VOCI.length; g++) {
+    var yy = 150 + g * 26, scelta = g === goSel
+    var x = (224 - textWidth(GO_VOCI[g], 2)) / 2
+    if (scelta) drawPacmanAt(x - 14, yy + 7, 0.1 + Math.abs(Math.sin(time() / 80)) * 0.7, 0, COLORE_PACMAN)
+    print(GO_VOCI[g], x, yy, scelta ? COLORE_PACMAN : 13, 2)
+  }
 }
 
 // ------------------------------------------------------------
 // IL GAME LOOP: TIC() viene chiamata 60 volte al secondo
 // ------------------------------------------------------------
 
+// IL MOUSE nei menu: il cursore sceglie la voce, il clic sinistro la conferma. Le coordinate sono quelle del gioco (224 x 288).
+var mouse = { x: -1, y: -1, moved: false, click: false }
+var clic = false, mossa = false             // cosa è successo con il mouse in questo fotogramma
+function posizioneMouse(e) {
+  var r = cv.getBoundingClientRect()
+  var px = cv.clientWidth / W                       // quanti pixel dello schermo è grande un pixel del gioco (la cornice è fuori da clientWidth)
+  mouse.x = (e.clientX - r.left - cv.clientLeft) / px
+  mouse.y = (e.clientY - r.top - cv.clientTop) / px
+}
+addEventListener('pointermove', function (e) { posizioneMouse(e); mouse.moved = true })
+document.getElementById('screen').addEventListener('pointerdown', function (e) { if (e.button !== 0) return; posizioneMouse(e); mouse.moved = true; mouse.click = true })
+function inImpostazioni() { return gameState === 'impostazioni' || paginaPausa === 'impostazioni' }
+// Se durante la partita si cambia scheda o finestra, il gioco si mette in pausa da solo.
+function pausaAutomatica() { if (gameState === 'play' && !inPausa) { inPausa = true; paginaPausa = null; pausaSel = 0 } }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pausaAutomatica() })
+addEventListener('blur', pausaAutomatica)               // anche se si passa a un'altra finestra (Alt+Tab) senza cambiare scheda
+// LE PATCH NOTES: si aprono cliccando VERSION in basso a sinistra nel menu principale. Scorrono con la rotella o con su/giù.
+var PATCH_NOTES = [["PATCH 1.2","Menu, difficoltà e tre pizze",[["Novità",["Nuovi menu: Statistiche (record, partite, livelli, puntini, pillole, fantasmi e pizze mangiati, vite perse, salvati nel browser), Impostazioni e Riconoscimenti (titoli di coda).","Impostazioni con tre sottomenu: Audio (cursori di effetti e musica), Schermo (schermo intero e bersagli dei fantasmi) e Lingua.","Lingua: Italiano e Napoletano. Scegliendo il napoletano tutto il gioco cambia subito.","Selettore di difficoltà dopo Gioca: Facile, Normale, Difficile ed Estremo, che cambiano vite, velocità dei fantasmi, durata della paura, pizze e Ciro.","Tre pizze per livello: il livello finisce prendendole tutte, una alla volta e in posti a caso. Se Pac-Man muore la pizza sparisce e riappare dopo qualche secondo.","Ciro protegge la pizza: le gira attorno, corre di più e se Pac-Man si avvicina lo insegue.","A ogni livello tutto diventa più difficile: fantasmi più veloci, paura più corta, pizza più tardi, Ciro più cattivo.","Nuovo game over (\"I napoletani ti hanno preso\"): tabella con punti, record, livello e pizze, poi Rigioca, Difficoltà o Menu principale.","Tre icone di pizza in alto: grigie finché non sono prese, poi a colori.","Musica dei menu: una versione di 'O sole mio fatta col codice.","Il gioco si mette in pausa da solo se si cambia scheda o finestra.","Mouse nei menu: il cursore sceglie, il clic conferma. Ogni pagina ha in basso il pulsante per tornare.","Pausa a sette voci: aggiunge Regole, Comandi, Statistiche e Impostazioni.","Numero di versione in basso a sinistra nel menu principale: cliccandolo si aprono queste patch notes."]],["Modifiche",["Regole riscritte con la storia (una fetta di ananas che scappa dai napoletani per prendere una pizza), una regola per riga.","Comandi aggiornati. Invio non torna più indietro nelle pagine: si usa solo Backspace o il mouse. Backspace nella pausa riprende la partita.","Menu principale a sette voci, senza le scritte dei comandi in basso. Nell'animazione corrono tutti e cinque i fantasmi.","Con lo schermo intero si vede anche lo sfondo di Napoli."]],["Correzioni",["I fantasmi dell'animazione del menu non spariscono più prima di arrivare al bordo.","La posizione del mouse tiene conto della cornice barocca, così i pulsanti si cliccano dove si vedono."]]]],["PATCH 1.1","Menu a quattro voci",[["Novità",["Il menu principale ha quattro voci: Gioca, Regole, Comandi ed Esci. Esci riporta al sito con l'elenco dei giochi.","Regole e comandi diventano due pagine separate. Si torna indietro con Backspace."]]]],["PATCH 1.0","Nasce la Napoli Edition",[["Novità",["Nuovo nome: Pac-Man Napoli Edition (prima Pakkuman). Pac-Man diventa una fetta di ananas e il frutto speciale una pizza margherita da 300 punti.","Nuovo labirinto: un quartiere di Napoli, con la casa dei fantasmi, il tunnel e la partenza nello stesso posto di prima.","Fantasmi napoletani: Gennaro, Pasquale, Aniello, Enzo e il quinto, Ciro.","Colori a tema Napoli, font in corsivo, sfondo con la foto di Napoli ai lati e cornice barocca dorata attorno al gioco.","Tarantella di sottofondo e suoni nuovi per pizza, livello finito, game over, pausa e menu.","Menu principale (Gioca e Regole e comandi) e menu di pausa (Riprendi, Ricomincia, Menu principale). Game over giallo.","I bonus dell'esercizio: il bug di Pinky del 1980, Ciro con la sua regola, Cruise Elroy per Gennaro e la frutta."]],["Correzioni",["Il titolo non viene più tagliato: si rimpicciolisce da solo ed è su due righe.","Il timer della frutta non si scala più due volte, e Ciro esce dalla casa al momento giusto."]]]],["PAKKUMAN","Prima della 1.0: il file del corso",[["Com'era",["Il Pac-Man della Lezione 2 con i quattro fantasmi classici e il menu con INVIO per iniziare.","Era già stato personalizzato: titolo in giapponese, font Tiny5 Duo, colori viola, verde, blu e oro, e un labirinto cambiato.","Più veloce (Pac-Man a 10, fantasmi a 9,5), 5 vite, il doppio dei punti, fantasmi blu per 10 secondi, ondate più lunghe e suoni nuovi.","Con il tasto P si metteva in pausa, e Pac-Man lampeggiava quando veniva preso."]]]]]
+var patchLinee = null, patchScroll = 0, patchAltezza = 0
+function spezzaTesto(testo, larghezza, scala) {        // divide un testo lungo in righe che entrano in larghezza pixel
+  var parole = String(testo).split(' '), righe = [], corrente = ''
+  for (var i = 0; i < parole.length; i++) {
+    var prova = corrente ? corrente + ' ' + parole[i] : parole[i]
+    if (corrente && textWidth(prova, scala) > larghezza) { righe.push(corrente); corrente = parole[i] }
+    else corrente = prova
+  }
+  if (corrente) righe.push(corrente)
+  return righe
+}
+function costruisciPatch() {         // mette in fila tutte le righe di testo, con la loro posizione e il loro colore
+  patchLinee = []
+  var y = 0
+  for (var p = 0; p < PATCH_NOTES.length; p++) {
+    if (p > 0) { patchLinee.push({ riga: true, y: y + 1 }); y += 8 }
+    var titolo = PATCH_NOTES[p][0] + ' - ' + PATCH_NOTES[p][1]
+    var tr1 = spezzaTesto(titolo, 190, 1.1)
+    for (var t = 0; t < tr1.length; t++) { patchLinee.push({ testo: tr1[t], x: 0, y: y, c: COLORE_PACMAN, sc: 1.1 }); y += 11 }
+    for (var g = 0; g < PATCH_NOTES[p][2].length; g++) {
+      y += 3
+      patchLinee.push({ testo: PATCH_NOTES[p][2][g][0], x: 0, y: y, c: '#12A0D7', sc: 0.9 }); y += 10
+      var voci = PATCH_NOTES[p][2][g][1]
+      for (var v = 0; v < voci.length; v++) {
+        var rr = spezzaTesto(voci[v], 176, 0.85)
+        for (var k = 0; k < rr.length; k++) { patchLinee.push({ testo: (k === 0 ? '- ' : '') + rr[k], x: k === 0 ? 0 : 7, y: y, c: COLORE_TESTO, sc: 0.85 }); y += 9 }
+        y += 2
+      }
+    }
+    y += 6
+  }
+  patchAltezza = y
+}
+function versioneSopra() { var w = textWidth('VERSION ' + VERSIONE, 0.7); return mouse.x >= 3 && mouse.x < 3 + w + 8 && mouse.y >= 272 && mouse.y < 286 }
+function drawPatch() {
+  cls(COLORE_SFONDO)
+  if (!patchLinee) costruisciPatch()
+  drawRiquadro(28, 6, 168, 26)
+  printCentered('Patch notes', 11, COLORE_PACMAN, 2)
+  drawRiquadro(8, 38, 208, 220)
+  var alto = 44, vista = 208                        // la finestra dove scorre il testo: da y 44 a y 252
+  var massimo = Math.max(0, patchAltezza - vista)
+  patchScroll = Math.max(0, Math.min(massimo, patchScroll))
+  for (var i = 0; i < patchLinee.length; i++) {
+    var l = patchLinee[i], y = alto + l.y - patchScroll
+    if (y < alto - 1 || y > alto + vista - 8) continue
+    if (l.riga) { rect(16, y, 184, 1, '#12A0D7'); continue }
+    print(l.testo, 16 + l.x, y, l.c, l.sc)
+  }
+  if (massimo > 0) {                                // la barra di scorrimento a destra
+    rect(208, alto, 3, vista, '#0e1d45')
+    var alt = Math.max(16, vista * vista / patchAltezza)
+    rect(208, alto + (vista - alt) * patchScroll / massimo, 3, alt, COLORE_PACMAN)
+  }
+  drawTornaMenu()
+}
+addEventListener('wheel', function (e) { if (gameState === 'patch') { patchScroll += e.deltaY * 0.4; e.preventDefault() } }, { passive: false })
+function tornaTesto() {
+  if (inImpostazioni() && impView !== 'menu') return 'Indietro'
+  return paginaPausa ? 'Torna alla pausa' : 'Torna al menu principale'
+}   // dall'Audio si torna alle Impostazioni
+function tornaRect() { var w = textWidth(tornaTesto()) + 16; return { x: (224 - w) / 2, y: 262, w: w, h: 17 } }
+function clicTorna() { if (clic && tornaSopra()) { melody(SUONO_CONFERMA, ONDA, 4); return true } return false }
+function tornaSopra() { var r = tornaRect(); return mouse.x >= r.x && mouse.x < r.x + r.w && mouse.y >= r.y && mouse.y < r.y + r.h }
+function tickPagina() {             // Regole, Comandi, Statistiche, Riconoscimenti: si torna indietro solo con Backspace o col mouse (pulsante in basso)
+  return keyp(51) || clicTorna()
+}
+function drawTornaMenu() {          // il pulsante in basso: un contorno attorno, si riempie quando il mouse ci passa sopra
+  var r = tornaRect(), sopra = tornaSopra()
+  if (sopra) rect(r.x, r.y, r.w, r.h, COLORE_PACMAN)
+  rectb(r.x, r.y, r.w, r.h, COLORE_PACMAN)
+  print(tornaTesto(), r.x + 8, r.y + 5, sopra ? COLORE_SFONDO : COLORE_PACMAN)
+}
+function voceSotto(quante, y0, passo, alto, x0, largo) {     // quale voce di un elenco è sotto il cursore (-1 = nessuna)
+  if (mouse.x < x0 || mouse.x >= x0 + largo) return -1
+  for (var v = 0; v < quante; v++) if (mouse.y >= y0 + v * passo && mouse.y < y0 + v * passo + alto) return v
+  return -1
+}
+
+function tickImpostazioni() {      // disegna e gestisce le Impostazioni; dà true quando si esce dalla pagina principale
+  drawImpostazioni()
+  var nr = impRighe().length
+  if (anyKey(TASTI_SU, true)) { impSel = (impSel + nr - 1) % nr; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+  if (anyKey(TASTI_GIU, true)) { impSel = (impSel + 1) % nr; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+  var hi = voceSotto(nr, impBoxY() + 10, impPasso(), impPasso() - 4, 24, 176)
+  if (mossa && hi >= 0 && hi !== impSel) { impSel = hi; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+  if (clic && hi >= 0) {
+    impSel = hi
+    if (impView === 'audio') {                                  // clic sulle tacche: il volume va a quella tacca
+      if (mouse.x >= BARRA_X && mouse.x < BARRA_X + 90 && mouse.y >= impBoxY() + 10 + hi * impPasso() + 17) {
+        impostazioni[hi === 0 ? 'effetti' : 'musica'] = Math.floor((mouse.x - BARRA_X) / 9) + 1
+        applyImpostazioni(); tone(ONDA, SUONO_MENU, null, 3, 0.4)
+      }
+    } else impConferma()
+  }
+  if (anyKey(TASTI_SINISTRA, true)) cambiaImpostazione(-1)
+  if (anyKey(TASTI_DESTRA, true)) cambiaImpostazione(1)
+  if (anyKey(TASTI_START, true) && !(impView === 'audio' && impSel < 2)) impConferma()
+  if (keyp(51) || clicTorna()) { if (impView !== 'menu') { impView = 'menu'; impSel = 0 } else return true }
+  return false
+}
+
 function TIC() {
+  clic = mouse.click; mossa = mouse.moved; mouse.click = false; mouse.moved = false
+  if (inMenuMusica()) updateMenuMusic(); else { menuStep = 0; menuTimer = 0 }       // la musica dei menu riparte da capo ogni volta
   if (keyp(TASTO_BERSAGLI)) showTargets = !showTargets
-  if (keyp(TASTO_PAUSA) && gameState === 'play') { inPausa = !inPausa; pausaSel = 0; tone(ONDA, SUONO_PAUSA[0], SUONO_PAUSA[1], 6, 0.4) }
+  if (keyp(TASTO_PAUSA) && gameState === 'play' && !paginaPausa) { inPausa = !inPausa; pausaSel = 0; tone(ONDA, SUONO_PAUSA[0], SUONO_PAUSA[1], 6, 0.4) }
+  if (inPausa && paginaPausa) {                       // una pagina aperta dalla pausa: si torna alla pausa, non al menu
+    var finita = false
+    if (paginaPausa === 'impostazioni') finita = tickImpostazioni()
+    else {
+      if (paginaPausa === 'regole') drawRegole(); else if (paginaPausa === 'comandi') drawComandi(); else drawStatistiche()
+      finita = tickPagina()
+    }
+    if (finita) paginaPausa = null
+    return
+  }
   if (inPausa) {
     drawGame()
     drawPausa()
+    if (keyp(51)) { inPausa = false; tone(ONDA, SUONO_PAUSA[0], SUONO_PAUSA[1], 6, 0.4); return }     // Backspace: riprende la partita
     if (anyKey(TASTI_SU, true)) { pausaSel = (pausaSel + PAUSA_VOCI.length - 1) % PAUSA_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
     if (anyKey(TASTI_GIU, true)) { pausaSel = (pausaSel + 1) % PAUSA_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
-    if (anyKey(TASTI_START, true)) {
+    var hp = voceSotto(PAUSA_VOCI.length, 98, 17, 17, 24, 176)
+    if (mossa && hp >= 0 && hp !== pausaSel) { pausaSel = hp; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (clic && hp >= 0) pausaSel = hp
+    if (anyKey(TASTI_START, true) || (clic && hp >= 0)) {
       melody(SUONO_CONFERMA, ONDA, 4)
-      inPausa = false                                 // in ogni caso si esce dalla pausa
+      if (pausaSel >= 2 && pausaSel <= 5) {           // Regole, Comandi, Statistiche, Impostazioni: si aprono qui, poi si torna alla pausa
+        paginaPausa = ['regole', 'comandi', 'statistiche', 'impostazioni'][pausaSel - 2]
+        impView = 'menu'; impSel = 0
+        return
+      }
+      inPausa = false                                 // in ogni altro caso si esce dalla pausa
       if (pausaSel === 1) newGame()                   // Ricomincia: partita nuova
-      if (pausaSel === 2) gameState = 'menu'          // Menu principale
+      if (pausaSel === 6) gameState = 'menu'          // Menu principale
     }
     return
   }
@@ -1023,11 +1565,18 @@ function TIC() {
     drawMenu()
     if (anyKey(TASTI_SU, true)) { menuSel = (menuSel + MENU_VOCI.length - 1) % MENU_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
     if (anyKey(TASTI_GIU, true)) { menuSel = (menuSel + 1) % MENU_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
-    if (anyKey(TASTI_START, true)) {
+    if (clic && versioneSopra()) { melody(SUONO_CONFERMA, ONDA, 4); patchLinee = null; patchScroll = 0; gameState = 'patch'; return }   // clic su VERSION: le patch notes
+    var hm = voceSotto(MENU_VOCI.length, 108, 17, 17, 24, 176)
+    if (mossa && hm >= 0 && hm !== menuSel) { menuSel = hm; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (clic && hm >= 0) menuSel = hm
+    if (anyKey(TASTI_START, true) || (clic && hm >= 0)) {
       melody(SUONO_CONFERMA, ONDA, 4)
-      if (menuSel === 0) newGame()
+      if (menuSel === 0) { gameState = 'difficolta'; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
       else if (menuSel === 1) gameState = 'regole'
       else if (menuSel === 2) gameState = 'comandi'
+      else if (menuSel === 3) gameState = 'statistiche'
+      else if (menuSel === 4) { gameState = 'impostazioni'; impView = 'menu'; impSel = 0 }
+      else if (menuSel === 5) { gameState = 'riconoscimenti'; creditiInizio = time() }
       else {                                          // Esci: si torna al sito hub (dopo mezzo secondo, per sentire il suono)
         gameState = 'uscita'
         setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
@@ -1036,15 +1585,51 @@ function TIC() {
     return
   }
   if (gameState === 'uscita') { drawMenu(); return }
+  if (gameState === 'patch') {
+    drawPatch()
+    if (anyKey(TASTI_SU)) patchScroll -= 3             // su e giù fanno scorrere il testo (anche tenendoli premuti)
+    if (anyKey(TASTI_GIU)) patchScroll += 3
+    if (tickPagina()) gameState = 'menu'
+    return
+  }
   if (gameState === 'regole' || gameState === 'comandi') {
     if (gameState === 'regole') drawRegole(); else drawComandi()
-    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_SINISTRA, true)) gameState = 'menu'   // 51 = Backspace
+    if (tickPagina()) gameState = 'menu'                // Backspace, clic o frecce + Invio
+    return
+  }
+  if (gameState === 'difficolta') {
+    drawDifficolta()
+    if (anyKey(TASTI_SU, true)) { diffSel = (diffSel + DIFFICOLTA.length - 1) % DIFFICOLTA.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (anyKey(TASTI_GIU, true)) { diffSel = (diffSel + 1) % DIFFICOLTA.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    var hd = voceSotto(DIFFICOLTA.length, 70, 28, 22, 24, 176)
+    if (mossa && hd >= 0 && hd !== diffSel) { diffSel = hd; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (clic && hd >= 0) diffSel = hd
+    if (anyKey(TASTI_START, true) || (clic && hd >= 0)) { melody(SUONO_CONFERMA, ONDA, 4); newGame() }
+    else if (keyp(51) || clicTorna()) gameState = 'menu'
+    return
+  }
+  if (gameState === 'statistiche' || gameState === 'riconoscimenti') {
+    if (gameState === 'statistiche') drawStatistiche(); else drawRiconoscimenti()
+    if (tickPagina()) gameState = 'menu'
+    return
+  }
+  if (gameState === 'impostazioni') {
+    if (tickImpostazioni()) { gameState = 'menu'; impView = 'menu' }
     return
   }
   if (gameState === 'gameover') {
-    drawGame()
     drawGameOver()
-    if (anyKey(TASTI_START, true)) newGame()
+    if (anyKey(TASTI_SU, true)) { goSel = (goSel + GO_VOCI.length - 1) % GO_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (anyKey(TASTI_GIU, true)) { goSel = (goSel + 1) % GO_VOCI.length; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    var hg = voceSotto(GO_VOCI.length, 150, 26, 22, 24, 176)
+    if (mossa && hg >= 0 && hg !== goSel) { goSel = hg; tone(ONDA, SUONO_MENU, null, 3, 0.4) }
+    if (clic && hg >= 0) goSel = hg
+    if (anyKey(TASTI_START, true) || (clic && hg >= 0)) {
+      melody(SUONO_CONFERMA, ONDA, 4)
+      if (goSel === 0) newGame()                      // Rigioca: stessa difficoltà
+      else if (goSel === 1) gameState = 'difficolta'  // Difficoltà: si sceglie e si riparte
+      else gameState = 'menu'
+    }
     return
   }
   if (gameState === 'ready') {    // "PRONTI!" per due secondi
@@ -1060,7 +1645,7 @@ function TIC() {
     if (stateTimer <= 0) {
       lives--
       if (lives > 0) startRound()
-      else { gameState = 'gameover'; bestScore = Math.max(bestScore, score); melody(SUONO_GAMEOVER, ONDA, 12) }
+      else { gameState = 'gameover'; goSel = 0; nuovoRecord = score > bestScore; bestScore = Math.max(bestScore, score); stats.partite++; saveStats(); melody(SUONO_GAMEOVER, ONDA, 12) }
     }
     return
   }
@@ -1168,7 +1753,7 @@ function fontFamily() {
   return '"' + f + '", monospace'
 }
 function print(text, x, y, c, scale) {
-  text = String(text); scale = scale || 1
+  text = tr(text); scale = scale || 1
   gfx.font = 'bold ' + (7 * scale * S) + 'px ' + fontFamily()
   var w = Math.ceil(gfx.measureText(text).width / S)
   gfx.fillStyle = col(c == null ? 12 : c); gfx.textBaseline = 'top'
@@ -1177,7 +1762,7 @@ function print(text, x, y, c, scale) {
 }
 function textWidth(text, scale) {
   gfx.font = 'bold ' + (7 * (scale || 1) * S) + 'px ' + fontFamily()
-  return Math.ceil(gfx.measureText(String(text)).width / S)
+  return Math.ceil(gfx.measureText(tr(text)).width / S)
 }
 function printArt(text, centerY, c) {   // ogni carattere in una casella fissa, con un font monospace
   var lines = String(text).split('\n')
