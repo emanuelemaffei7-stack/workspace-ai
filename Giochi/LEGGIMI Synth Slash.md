@@ -1,6 +1,6 @@
 # SYNTH SLASH — Note di aggiornamento
 
-Gioco ritmico 3D in stile synthwave: tagli i blocchi a tempo di musica con una katana, giocando col mouse (VR opzionale).
+Gioco ritmico 3D in stile synthwave: si tagliano i blocchi a tempo di musica con una katana, giocando col mouse (VR opzionale).
 *Prima si chiamava Beat Slash.*
 
 - **File:** `Giochi/Synth Slash.html` (un solo file, si apre nel browser)
@@ -17,6 +17,9 @@ Gioco ritmico 3D in stile synthwave: tagli i blocchi a tempo di musica con una k
   - Suona in tutti i menu, ma non in pausa, game over, vittoria e partita.
   - Nella scelta del brano si abbassa per lasciare spazio all'anteprima.
 - **Numero di versione** in basso a sinistra nel menu principale (“VERSION 1.5”) e nei titoli di coda.
+- **Ranghi**: a fine partita, vinta o persa, i punti danno un rango da F a SSS (F, D, C, B, A, S, SS, SSS), con la lettera grande sopra la tabella dei risultati (brano, difficoltà, punti, record, blocchi tagliati e mancati, precisione). Il game over ha ora la stessa schermata dei risultati della vittoria, poi CONTINUA porta ai pulsanti. Soglie in punti: D 5.000, C 15.000, B 30.000, A 50.000, S 80.000, SS 110.000, SSS 140.000 (modificabili nella tabella RANGHI del file).
+- **Game over come la vittoria**: prima la schermata dei risultati (rango e tabella con brano, difficoltà, punti, record, blocchi tagliati e mancati, precisione), poi CONTINUA porta ai pulsanti RIGIOCA, DIFFICOLTÀ e MENU PRINCIPALE.
+- **Patch notes in gioco**: cliccando “VERSION 1.5” nel menu principale si apre la storia di tutte le patch (da Beat Slash alla 1.5), con barra di scorrimento neon. Backspace o INDIETRO per tornare.
 - **Anteprima dei brani**: nella scelta del brano si sente un pezzo di quello selezionato (15 secondi, con dissolvenza).
 - **Menu IMPOSTAZIONI** nel menu principale e nella pausa, con due sottomenu:
   - **AUDIO**: tre cursori separati: **EFFETTI**, **MUSICA** (canzoni e anteprime) e **MUSICA MENU**.
@@ -27,7 +30,7 @@ Gioco ritmico 3D in stile synthwave: tagli i blocchi a tempo di musica con una k
 - **Titoli di coda**: Developed by Kyrus Productions, direzione, produzione, game design, programmazione, soundtrack, motore 3D, ringraziamenti speciali e supporto morale.
 - **“Canzone” diventa “brano”** in tutti i testi (SCEGLI IL BRANO, BRANO FINITO!, regole, comandi).
 - **HUD in partita**: i due punti prima dei numeri (PUNTI: 1200, COMBO: 5 x1, RECORD: 3400).
-- **Pulsanti dei menu**: il rosa compare solo su quello che stai davvero scegliendo con mouse o frecce, mai su due insieme e mai appena si apre un menu. La prima freccia accende il pulsante già selezionato.
+- **Pulsanti dei menu**: il rosa compare solo su quello davvero in scelta con mouse o frecce, mai su due insieme e mai appena si apre un menu. La prima freccia accende il pulsante già selezionato.
 - **Pausa**: Backspace nel menu di pausa riprende la partita.
 
 ### Correzioni
@@ -35,6 +38,8 @@ Gioco ritmico 3D in stile synthwave: tagli i blocchi a tempo di musica con una k
 - Stesso difetto corretto negli altri titoli di pagina.
 
 ---
+
+*Nota: le patch 1.0–1.4 sono un raggruppamento fatto a posteriori dalla cronologia del progetto e dal file originale del corso; l'ordine esatto delle singole modifiche può differire.*
 
 ## Patch 1.4 — Menu, tabelle e statistiche
 - **Risultati a fine brano** in una schermata a parte (“BRANO FINITO!”) con tabella neon, poi il menu di vittoria.
@@ -58,8 +63,8 @@ Gioco ritmico 3D in stile synthwave: tagli i blocchi a tempo di musica con una k
 - **Descrizione del livello** con i blocchi al minuto reali.
 
 ## Patch 1.2 — Bersagli speciali
-- **Pallino giallo**: tieni la lama ferma sopra finché la barra si riempie. Vale il doppio, altrimenti conta come mancato.
-- Provati e poi tolti su tua richiesta: bersagli da non colpire e bersagli a pressione prolungata.
+- **Pallino giallo**: la lama va tenuta ferma sopra finché la barra si riempie. Vale il doppio, altrimenti conta come mancato.
+- Provati e poi tolti dal gioco: bersagli da non colpire e bersagli a pressione prolungata.
 
 ## Patch 1.1 — Scelta della difficoltà
 - **Schermata difficoltà** dopo la scelta del brano: FACILE, NORMALE, DIFFICILE, ESTREMO, ognuna col suo colore.
@@ -84,13 +89,13 @@ Gioco ritmico 3D in stile synthwave: tagli i blocchi a tempo di musica con una k
 | Tasto | Cosa fa |
 |---|---|
 | Mouse | muove la lama; uno scatto veloce taglia |
-| Mouse fermo | tieni fermo sul pallino giallo |
+| Mouse fermo | lama ferma sul pallino giallo |
 | Clic sinistro o **P** | pausa in partita |
 | **Backspace** | indietro nei menu; riprende dal menu di pausa |
 | Frecce | scelgono il pulsante (o scorrono i brani) |
 | Invio | conferma |
 
 ## Note
-- Per provare il gioco in locale: dalla cartella `Giochi` esegui `python -m http.server` e apri `http://localhost:8000`.
+- Per provare il gioco in locale: dalla cartella `Giochi` si esegue `python -m http.server` e apri `http://localhost:8000`.
 - Con il doppio clic sul file (file://) il browser può bloccare il caricamento degli mp3.
 - Credits: Kyrus Productions — Emanuele Maffei, Claudio Codice. Musica creata con Suno. Grafica 3D con Three.js.

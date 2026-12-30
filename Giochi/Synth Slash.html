@@ -153,6 +153,25 @@
   #titoli .fine { color: var(--rosa); font-size: 2em; font-weight: bold; letter-spacing: 0.2em; text-shadow: 0 0 0.8em var(--rosa); }
   @keyframes titoliScorri { from { transform: translateY(46vh); } to { transform: translateY(-100%); } }
   #versione { display: none; position: fixed; left: 1.2em; bottom: 1em; z-index: 5; font-size: 0.6em; letter-spacing: 0.12em; color: var(--ciano); opacity: 0.7; text-shadow: 0 0 0.5em var(--ciano); pointer-events: none; }
+  /* il rango: la lettera grande a fine partita */
+  #rango { display: none; margin: 0 0 0.5em; font-size: 2.2em; font-weight: bold; line-height: 1.1; letter-spacing: 0.1em; color: var(--c); text-shadow: 0 0 0.5em var(--c), 0 0 1.2em var(--c); }
+  #rango small { font-size: 0.4em; font-weight: normal; letter-spacing: 0.35em; margin-right: 0.8em; color: var(--ciano); text-shadow: none; }
+  #rango.sss { animation: lampeggia 0.9s steps(2) infinite; }
+  #versione.cliccabile { pointer-events: auto; cursor: pointer; }
+  #versione.cliccabile:hover { opacity: 1; color: var(--rosa); text-shadow: 0 0 0.7em var(--rosa); }
+  /* PATCH NOTES: l'elenco delle novita' di ogni versione, con la barra di scorrimento neon come i menu */
+  #patch { display: none; width: 78%; max-height: 34vh; margin: 0 0 1.6em; overflow-y: auto; padding: 0 1.2em 0 0.6em; text-align: left; font-size: 0.72em; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--rosa) rgba(18,0,43,0.9); }
+  #patch::-webkit-scrollbar { width: 0.9em; }
+  #patch::-webkit-scrollbar-track { background: rgba(18,0,43,0.9); border-left: 0.12em solid var(--rosa); }
+  #patch::-webkit-scrollbar-thumb { background: var(--rosa); border: 0.12em solid var(--sfondo); border-radius: 0.5em; box-shadow: 0 0 0.6em var(--rosa); }
+  #patch::-webkit-scrollbar-thumb:hover { background: var(--ciano); }
+  #patch h2 { margin: 1.1em 0 0.15em; font-size: 1.25em; letter-spacing: 0.12em; color: var(--rosa); text-shadow: 0 0 0.6em var(--rosa); }
+  #patch h2:first-child { margin-top: 0; }
+  #patch h2.vecchia { padding-top: 0.8em; border-top: 0.08em solid rgba(0,229,255,0.35); }
+  #patch h3 { margin: 0.7em 0 0.1em; font-size: 0.95em; letter-spacing: 0.2em; color: var(--ciano); text-shadow: 0 0 0.5em var(--ciano); }
+  #patch ul { margin: 0; padding-left: 1.3em; color: var(--testo); }
+  #patch li { margin: 0.15em 0; }
+  #patch p.nota { margin: 0.2em 0; color: var(--ciano); opacity: 0.8; }
   #info-testo { white-space: pre-line; line-height: 1.6; margin: 0 0 1.4em; max-width: 90%; }
   .voce { padding: 0.5em 1.3em; font: inherit; font-size: 1.15em; color: var(--ciano); background: var(--sfondo); border: 0.12em solid var(--ciano); border-radius: 0.2em; box-shadow: 0 0 0.7em var(--ciano), inset 0 0 0.5em rgba(0,229,255,0.25); text-shadow: 0 0 0.5em var(--ciano); cursor: pointer; transition: transform 0.12s; }
   /* il rosa compare solo sul pulsante che state davvero scegliendo: col mouse quello sotto il cursore, con le frecce quello scelto da loro */
@@ -177,8 +196,8 @@
   <div id="versione"></div>
   <div id="schermo"><pre id="titolo"></pre><p id="riga1"></p>
     <div id="voci"><button class="voce" id="gioca" type="button">GIOCA</button><button class="voce" id="regole" type="button">REGOLE</button><button class="voce" id="comandi" type="button">COMANDI</button><button class="voce" id="statistiche" type="button">STATISTICHE</button><button class="voce" id="impostazioni" type="button">IMPOSTAZIONI</button><button class="voce" id="riconoscimenti" type="button">RICONOSCIMENTI</button><button class="voce" id="esci" type="button">ESCI</button></div>
-    <div id="info"><table class="tabella" id="tabella-info"><tbody></tbody></table><div id="titoli"><div class="scorri" id="titoli-scorri"></div></div><p id="info-testo"></p><button class="voce" id="indietro" type="button">INDIETRO</button></div>
-    <div id="risultati" class="tabellata"><table class="tabella" id="tabella"><tbody></tbody></table><button class="voce" id="continua" type="button">CONTINUA</button></div>
+    <div id="info"><table class="tabella" id="tabella-info"><tbody></tbody></table><div id="titoli"><div class="scorri" id="titoli-scorri"></div></div><div id="patch"></div><p id="info-testo"></p><button class="voce" id="indietro" type="button">INDIETRO</button></div>
+    <div id="risultati" class="tabellata"><p id="rango"></p><table class="tabella" id="tabella"><tbody></tbody></table><button class="voce" id="continua" type="button">CONTINUA</button></div>
     <div id="imp-menu"><button class="voce" id="imp-audio" type="button">AUDIO</button><button class="voce" id="imp-video" type="button">SCHERMO</button><button class="voce" id="imp-indietro" type="button">INDIETRO</button></div>
     <div class="impo" id="imp-audio-page"><table class="tabella imp"><tbody>
       <tr><th>EFFETTI</th><td><input class="vol" id="vol-effetti" type="range" min="0" max="100" step="5"><span class="perc" id="perc-effetti"></span></td></tr>
@@ -919,9 +938,10 @@ function endGame() {
   gameState = 'gameover'
   stopMusic()
   clearBlocks()
-  saveIfRecord()
+  var isRecordGO = saveIfRecord()
   addStats(false)
-  showScreen('gameover')
+  winPage = 'risultati'
+  showScreen('gameover', isRecordGO)
   soundLose()
 }
 
@@ -1778,6 +1798,23 @@ function fillTable(table, rows) {   // una tabella: una riga per dato, [nome, va
     tr.appendChild(th); tr.appendChild(td); body.appendChild(tr)
   }
 }
+// ---------- i ranghi: dalla F alla SSS, in base ai punti della partita ----------
+// Ogni rango scatta da una soglia di punti. Per cambiare la difficoltà di un rango basta cambiare il suo numero.
+var RANGHI = [
+  { nome: 'F', da: 0, colore: '#9aa0b4' },
+  { nome: 'D', da: 5000, colore: '#5ea0ff' },
+  { nome: 'C', da: 15000, colore: '#00e5ff' },
+  { nome: 'B', da: 30000, colore: '#5dff9a' },
+  { nome: 'A', da: 50000, colore: '#ffe14d' },
+  { nome: 'S', da: 80000, colore: '#ff9a2b' },
+  { nome: 'SS', da: 110000, colore: '#ff2bd6' },
+  { nome: 'SSS', da: 140000, colore: '#ffffff' }
+]
+function rankFor(points) {       // il rango più alto la cui soglia è stata raggiunta
+  var r = RANGHI[0]
+  for (var i = 0; i < RANGHI.length; i++) if (points >= RANGHI[i].da) r = RANGHI[i]
+  return r
+}
 function fillResults() {         // le statistiche della partita appena vinta
   var total = cutCount + missCount
   fillTable(byId('tabella'), [
@@ -1792,17 +1829,33 @@ function fillResults() {         // le statistiche della partita appena vinta
 }
 function showInfoPage(which) {   // REGOLE, COMANDI e STATISTICHE sono tabelle (anche dalla pausa); ESCI è un testo
   var credits = which === 'riconoscimenti'     // i titoli di coda: un testo che scorre, non una tabella (solo dal menu principale)
-  var table = which !== 'esci' && !credits
+  var patchPage = which === 'patch'
+  var table = which !== 'esci' && !credits && !patchPage
+  byId('patch').style.display = patchPage ? 'block' : 'none'
+  if (patchPage) { fillPatch(); byId('patch').scrollTop = 0 }
   byId('titoli').style.display = credits ? 'block' : 'none'
   if (credits) fillCredits()
-  setTitle(which === 'riconoscimenti' ? 'SYNTH SLASH' : which.toUpperCase(), table ? 4 : 5)   // i titoli di coda hanno il nome del gioco come titolo
+  setTitle(which === 'riconoscimenti' ? 'SYNTH SLASH' : patchPage ? 'PATCH NOTES' : which.toUpperCase(), patchPage ? 3 : table ? 4 : 5)   // i titoli di coda hanno il nome del gioco come titolo
   byId('tabella-info').style.display = table ? 'table' : 'none'
   byId('tabella-info').className = 'tabella' + (which === 'statistiche' || !table ? '' : ' testo')
-  byId('info').className = table || credits ? 'tabellata' : ''
-  byId('info-testo').style.display = table || credits ? 'none' : ''
+  byId('info').className = table || credits || patchPage ? 'tabellata' : ''
+  byId('info-testo').style.display = table || credits || patchPage ? 'none' : ''
   if (which === 'statistiche') fillStatsTable()
   else if (table) fillTable(byId('tabella-info'), menuRows(which))
-  else if (!credits) byId('info-testo').textContent = menuText(which)
+  else if (!credits && !patchPage) byId('info-testo').textContent = menuText(which)
+}
+function fillPatch() {           // l'elenco delle patch notes, dalla più recente alla più vecchia
+  var data = [["PATCH 1.5","Riconoscimenti, impostazioni e musica dei menu",[["Novità",["Riconoscimenti come titoli di coda: il testo scorre dal basso verso l'alto, ruoli in azzurro e nomi in giallo.","Musica synthwave nei menu: un loop in La minore a 96 battiti al minuto, fatto interamente col codice. Si abbassa nella scelta del brano per lasciare spazio all'anteprima.","Numero di versione in basso a sinistra nel menu principale (ora cliccabile: apre queste patch notes).","Anteprima dei brani: nella scelta si sente un pezzo di quello selezionato (15 secondi, con dissolvenza).","Ranghi a fine partita, vinta o persa: F, D, C, B, A, S, SS, SSS in base ai punti, con la lettera sopra la tabella dei risultati.","Il game over ha la stessa schermata dei risultati della vittoria (brano, difficoltà, punti, record, blocchi tagliati e mancati, precisione), poi CONTINUA porta ai pulsanti.","Menu IMPOSTAZIONI (anche dalla pausa): AUDIO con tre cursori (EFFETTI, MUSICA, MUSICA MENU) e SCHERMO (schermo intero e quantità di particelle). Le scelte restano salvate."]],["Modifiche",["\"Canzone\" diventa \"brano\" in tutti i testi.","HUD in partita con i due punti (PUNTI: 1200, COMBO: 5 x1).","Il rosa compare solo sul pulsante davvero in scelta con mouse o frecce.","Backspace nel menu di pausa riprende la partita."]],["Correzioni",["La H di SLASH nel titolo non è più tagliata (anche negli altri titoli di pagina)."]]]],["PATCH 1.4","Menu, tabelle e statistiche",[["Novità",["Schermata dei risultati a fine brano (\"BRANO FINITO!\") con tabella neon.","REGOLE, COMANDI e STATISTICHE diventano tabelle leggibili e centrate, anche dalla pausa.","STATISTICHE: record per ogni difficoltà, partite giocate e vinte, blocchi tagliati e mancati, precisione.","Menu di pausa completo: RIPRENDI, RICOMINCIA, REGOLE, COMANDI, STATISTICHE, MENU PRINCIPALE.","Cambio difficoltà anche da game over e vittoria."]],["Modifiche",["ESC eliminato ovunque: pausa con P o clic sinistro, indietro con Backspace o INDIETRO."]]]],["PATCH 1.3","Ritmo e difficoltà ricalibrati",[["Novità",["Blocchi a tempo col ritmo vero dei brani, ricavato dall'analisi dell'audio (\"Do with clam\" accelera da 119 a 122 battiti al minuto e ora i blocchi la seguono).","Descrizione del livello con i blocchi al minuto reali."]],["Modifiche",["Difficoltà ridisegnate, ognuna con velocità, energia persa e ripresa, blocchi forti, diagonali e bersagli fermi diversi: Facile (~33–38 blocchi/min), Normale (~59–64), Difficile (~73–84), Estremo (~93–106)."]]]],["PATCH 1.2","Bersagli speciali",[["Novità",["Pallino giallo: la lama va tenuta ferma sopra finché la barra si riempie. Vale il doppio, altrimenti conta come mancato."]],["Provato e tolto",["Bersagli da non colpire e bersagli a pressione prolungata: poi tolti dal gioco."]]]],["PATCH 1.1","Scelta della difficoltà",[["Novità",["Schermata difficoltà dopo la scelta del brano: FACILE, NORMALE, DIFFICILE, ESTREMO, ognuna col suo colore.","Il nome del brano in partita ha il colore della difficoltà.","Pausa col clic sinistro del mouse."]]]],["PATCH 1.0","Da Beat Slash a Synth Slash",[["Novità",["Nuovo nome: Synth Slash. Link nel sito hub aggiornato.","Grafica in stile synthwave (sfondo viola, rosa, azzurro e giallo neon) al posto del verde del corso.","Menu principale: GIOCA, REGOLE, COMANDI, STATISTICHE, ESCI (porta al sito hub).","Schede per la scelta del brano, con record.","Due brani creati con Suno: \"Rice Inside the Egg\" e \"Do with clam\" (file mp3).","Blocchi anche in diagonale; una sola freccia per riga, tranne le coppie opposte.","Menu di pausa, game over e vittoria."]],["Modifiche",["Il gioco parte dai menu col mouse, non più solo con INVIO.","La musica fatta dal codice del file originale lascia il posto ai brani veri."]]]],["BEAT SLASH","Prima della 1.0: il file del corso",[["Com'era",["Gioco ritmico 3D in realtà virtuale (Lezione 5, Programmazione I, IUDAV), con Three.js dentro il file.","Palette verde del corso, font monospace, un solo brano fatto dal codice, si iniziava con INVIO.","Mouse come lama, oppure i due controller nel visore (Meta Quest).","Il file si personalizzava cambiando i valori nella sezione IMPOSTAZIONI (10 modifiche: titolo, colori, velocità, ritmo, musica, lama, punti, energia, scintille, spartito)."]]]]]
+  var html = ''
+  for (var i = 0; i < data.length; i++) {
+    html += '<h2' + (i > 0 ? ' class="vecchia"' : '') + '>' + data[i][0] + ' — ' + data[i][1] + '</h2>'
+    for (var g = 0; g < data[i][2].length; g++) {
+      html += '<h3>' + data[i][2][g][0].toUpperCase() + '</h3><ul>'
+      for (var k = 0; k < data[i][2][g][1].length; k++) html += '<li>' + data[i][2][g][1][k].replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>'
+      html += '</ul>'
+    }
+  }
+  byId('patch').innerHTML = html
 }
 function fillCredits() {          // riempie i titoli di coda e li fa ripartire dall'inizio
   var blocks = [          // [ruolo, nome, nome...]: un nome che comincia con _ si scrive più piccolo
@@ -1864,9 +1917,10 @@ function showScreen(name, isRecord) {
     byId('inizia').textContent = ''
   }
   if (name === 'gameover') {
-    setTitle('GAME OVER', 5)
-    byId('riga1').textContent = 'PUNTI ' + score + '   TAGLIATI ' + cutCount
-    byId('riga2').textContent = bestScore ? 'RECORD ' + bestScore : 'NESSUN RECORD, ANCORA'
+    setTitle('GAME OVER', winPage === 'risultati' ? 3 : 5)
+    byId('riga1').textContent = ''
+    byId('riga2').textContent = ''
+    fillResults()
     byId('inizia').textContent = 'INVIO PER RIGIOCARE'
   }
   if (name === 'win') {
@@ -1876,6 +1930,12 @@ function showScreen(name, isRecord) {
     fillResults()
     byId('inizia').textContent = 'INVIO PER RIGIOCARE'
   }
+  var showRank = (name === 'gameover' || name === 'win') && winPage === 'risultati'
+  var rk = rankFor(score), rEl = byId('rango')
+  rEl.style.display = showRank ? 'block' : 'none'
+  rEl.style.setProperty('--c', rk.colore)
+  rEl.className = rk.nome === 'SSS' ? 'sss' : ''
+  rEl.innerHTML = '<small>RANGO</small>' + rk.nome
   if (menu && pendingMessage) byId('riga2').textContent = pendingMessage
   panelKey = ''
   applyMenuView(name)
@@ -1891,6 +1951,7 @@ function menuRows(which) {       // REGOLE e COMANDI come tabella: [tema, spiega
     ['COMBO', 'OGNI ' + COMBO_PASSO + ' TAGLI DI FILA IL MOLTIPLICATORE SALE DI 1 (FINO A x' + MOLTIPLICATORE_MAX + '). SE MANCHI UN BLOCCO, LA COMBO RICOMINCIA.'],
     ['DIAGONALI', 'SE LA FRECCIA È IN DIAGONALE, TAGLIA IN DIAGONALE: UN TAGLIO DRITTO NON VALE.'],
     ['PALLINO GIALLO', 'APPOGGIA LA LAMA SOPRA E TIENILA FERMA FINCHÉ SI RIEMPIE: VALE DOPPIO. SE NON FAI IN TEMPO, CONTA COME MANCATO.'],
+    ['RANGHI', 'A FINE PARTITA, VINTA O PERSA, I PUNTI DANNO UN RANGO: F, D, C, B, A, S, SS, SSS.'],
     ['ENERGIA', 'OGNI BLOCCO MANCATO TOGLIE ENERGIA (ORA ' + ENERGIA_PERSA + '), OGNI TAGLIO NE RIDÀ UN POCO. A ZERO È GAME OVER.'],
     ['DIFFICOLTÀ', 'DOPO IL BRANO SCEGLI TRA FACILE, NORMALE, DIFFICILE ED ESTREMO: CAMBIANO VELOCITÀ, NUMERO DI BLOCCHI ED ENERGIA PERSA. OGNI LIVELLO HA IL SUO RECORD.']
   ]
@@ -1924,15 +1985,15 @@ function applyMenuView(name) {   // mostra i pulsanti del menu oppure la pagina 
   byId('canzoni').style.display = songs ? 'flex' : 'none'
   byId('info').style.display = info ? 'flex' : 'none'
   byId('difficolta').style.display = levels ? 'flex' : 'none'
-  byId('versione').style.display = main ? 'block' : 'none'; byId('versione').textContent = 'VERSION ' + VERSIONE
+  byId('versione').style.display = main ? 'block' : 'none'; byId('versione').textContent = 'VERSION ' + VERSIONE; byId('versione').className = 'cliccabile'
   byId('imp-menu').style.display = imp && menuView === 'impostazioni' ? 'flex' : 'none'
   byId('imp-audio-page').style.display = imp && menuView === 'audio' ? 'flex' : 'none'
   byId('imp-video-page').style.display = imp && menuView === 'video' ? 'flex' : 'none'
   byId('riga2').style.display = info || imp ? 'none' : ''
-  var results = name === 'win' && winPage === 'risultati'
-  byId('schermo').className = results || (info && (byId('tabella-info').style.display === 'table' || byId('titoli').style.display === 'block')) ? 'conTabella' : ''
+  var results = (name === 'win' || name === 'gameover') && winPage === 'risultati'
+  byId('schermo').className = results || (info && (byId('tabella-info').style.display === 'table' || byId('titoli').style.display === 'block' || byId('patch').style.display === 'block')) ? 'conTabella' : ''
   byId('risultati').style.display = results ? 'flex' : 'none'
-  var pause = name === 'pausa', end = name === 'gameover' || (name === 'win' && !results)
+  var pause = name === 'pausa', end = (name === 'gameover' || name === 'win') && !results
   byId('voci-pausa').style.display = pause ? 'flex' : 'none'
   byId('voci-fine').style.display = end ? 'flex' : 'none'
   byId('inizia').style.display = 'none'         // al posto di "INVIO PER ..." ora ci sono i pulsanti
@@ -2015,7 +2076,7 @@ function currentButtons() {      // i pulsanti che si vedono adesso, per le frec
   var ids = []
   if (gameState === 'menu' && menuView === 'main') ids = ['gioca', 'regole', 'comandi', 'statistiche', 'impostazioni', 'riconoscimenti', 'esci']
   if ((gameState === 'menu' || gameState === 'gameover' || gameState === 'win') && menuView === 'difficolta') ids = ['diff-0', 'diff-1', 'diff-2', 'diff-3', 'indietro-diff']
-  if ((gameState === 'gameover' || gameState === 'win') && menuView !== 'difficolta') ids = gameState === 'win' && winPage === 'risultati' ? ['continua'] : ['rigioca', 'diff-fine', 'menu-fine']
+  if ((gameState === 'gameover' || gameState === 'win') && menuView !== 'difficolta') ids = winPage === 'risultati' ? ['continua'] : ['rigioca', 'diff-fine', 'menu-fine']
   if (gameState === 'play' && manualPause) ids = pauseInfo ? ['indietro'] : ['riprendi', 'ricomincia', 'regole-pausa', 'comandi-pausa', 'statistiche-pausa', 'impostazioni-pausa', 'menu-pausa']
   var settingsIds = { impostazioni: ['imp-audio', 'imp-video', 'imp-indietro'], audio: ['vol-effetti', 'vol-musica', 'vol-menu', 'audio-indietro'], video: ['video-intero', 'video-particelle', 'video-indietro'] }
   if ((gameState === 'menu' || (gameState === 'play' && manualPause)) && settingsIds[menuView]) ids = settingsIds[menuView]
@@ -2116,12 +2177,13 @@ function setupMainMenu() {
     button.addEventListener('pointerenter', function () { showLevelText(index) })
   })(lv)
   byId('indietro-diff').addEventListener('click', function (e) { e.stopPropagation(); backFromDifficulty() })
-  byId('continua').addEventListener('click', function (e) { e.stopPropagation(); playMenu(SUONO_MENU_CONFERMA, 3); winPage = 'menu'; showScreen('win', lastRecord); screenWait = 0 })
+  byId('continua').addEventListener('click', function (e) { e.stopPropagation(); playMenu(SUONO_MENU_CONFERMA, 3); winPage = 'menu'; showScreen(gameState, lastRecord); screenWait = 0 })
   byId('diff-fine').addEventListener('click', function (e) { e.stopPropagation(); openDifficulty(true) })
   byId('indietro-canzoni').addEventListener('click', function (e) { e.stopPropagation(); closeInfo() })
   byId('regole').addEventListener('click', function (e) { e.stopPropagation(); openInfo('regole') })
   byId('comandi').addEventListener('click', function (e) { e.stopPropagation(); openInfo('comandi') })
   byId('statistiche').addEventListener('click', function (e) { e.stopPropagation(); openInfo('statistiche') })
+  byId('versione').addEventListener('click', function (e) { e.stopPropagation(); if (gameState === 'menu' && menuView === 'main') { openInfo('patch'); menuLast = 'gioca' } })
   byId('riconoscimenti').addEventListener('click', function (e) { e.stopPropagation(); openInfo('riconoscimenti') })
   byId('esci').addEventListener('click', function (e) { e.stopPropagation(); exitGame() })
   byId('indietro').addEventListener('click', function (e) { e.stopPropagation(); backFromInfo() })
