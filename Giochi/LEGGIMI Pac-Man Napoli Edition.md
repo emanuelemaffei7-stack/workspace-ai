@@ -20,7 +20,7 @@ Il gioco è in `Giochi/Pac-Man Napoli Edition.html`. Si apre con un doppio clic 
   - **Audio**: due cursori da 0 a 10, uno per gli effetti e uno per la musica. Si regolano con sinistra/destra o cliccando sulle tacche.
   - **Schermo**: schermo intero sì/no e bersagli dei fantasmi sì/no.
   - **Lingua**: *Italiano* e *Napoletano*. Il cursore parte dalla lingua in uso e la scelta resta salvata.
-- **Napoletano**: scegliendolo, tutto il gioco cambia subito (menu, regole, comandi, statistiche, difficoltà, game over, titoli di coda, pausa). I testi sono nell'elenco `NAP` del file (italiano → napoletano). La traduzione è fatta da Claude: conviene farla controllare a un napoletano. Le patch notes restano in italiano.
+- **Napoletano**: scegliendolo, tutto il gioco cambia subito (menu, regole, comandi, statistiche, difficoltà, game over, titoli di coda, pausa). I testi sono nell'elenco `NAP` del file (italiano → napoletano). La traduzione è fatta da Claude: conviene farla controllare a un napoletano. Anche le patch notes sono tradotte.
 - **Riconoscimenti**: titoli di coda che scorrono dal basso verso l'alto, con il titolo del gioco in alto. Kyrus Productions, direzione, produzione, game design, programmazione, Pac-Man (Namco, 1980) e supporto morale (Marialucia Briamonte, Mattia Esposito, Francesco Di Zenzo). In fondo la frase “E se a te piace la pizza con l'ananas non ci fa niente!” e il ringraziamento.
 - **Selettore di difficoltà** dopo Gioca. Ogni livello cambia vite, velocità dei fantasmi, durata della paura, quando esce la prima pizza, l'attesa tra le pizze e quanto è cattivo Ciro:
 
