@@ -152,12 +152,13 @@
   #titoli .nome.piccolo { color: var(--testo); font-size: 1.1em; font-weight: normal; }
   #titoli .fine { color: var(--rosa); font-size: 2em; font-weight: bold; letter-spacing: 0.2em; text-shadow: 0 0 0.8em var(--rosa); }
   @keyframes titoliScorri { from { transform: translateY(46vh); } to { transform: translateY(-100%); } }
+  #versione { display: none; position: fixed; left: 1.2em; bottom: 1em; z-index: 5; font-size: 0.6em; letter-spacing: 0.12em; color: var(--ciano); opacity: 0.7; text-shadow: 0 0 0.5em var(--ciano); pointer-events: none; }
   #info-testo { white-space: pre-line; line-height: 1.6; margin: 0 0 1.4em; max-width: 90%; }
   .voce { padding: 0.5em 1.3em; font: inherit; font-size: 1.15em; color: var(--ciano); background: var(--sfondo); border: 0.12em solid var(--ciano); border-radius: 0.2em; box-shadow: 0 0 0.7em var(--ciano), inset 0 0 0.5em rgba(0,229,255,0.25); text-shadow: 0 0 0.5em var(--ciano); cursor: pointer; transition: transform 0.12s; }
   /* il rosa compare solo sul pulsante che state davvero scegliendo: col mouse quello sotto il cursore, con le frecce quello scelto da loro */
   .voce:focus { outline: none; }
   body:not(.tastiera) .voce:hover, body.tastiera .voce:focus { color: var(--sfondo); background: var(--rosa); border-color: var(--rosa); box-shadow: 0 0 1.1em var(--rosa), 0 0 2.2em var(--rosa); text-shadow: none; transform: scale(1.06); outline: none; }
-  #titolo { font-style: italic; background: linear-gradient(180deg, var(--testo) 15%, var(--rosa) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 0.25em var(--rosa)); }   /* titolo sfumato dal giallo al rosa, con l'alone */
+  #titolo { font-style: italic; padding: 0 0.25em; background: linear-gradient(180deg, var(--testo) 15%, var(--rosa) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 0.25em var(--rosa)); }   /* titolo sfumato dal giallo al rosa, con l'alone */
   #inizia { font-size: 1.5em; margin: 0; animation: lampeggia 0.9s steps(2) infinite; }
   @keyframes lampeggia { 50% { opacity: 0.45; } }
   #vr { display: none; margin-top: 1.6em; padding: 0.6em 1.4em; font: inherit; font-size: 1.1em;
@@ -173,6 +174,7 @@
   <div id="colpo"></div>
   <div class="hud" id="punti"></div><div class="hud" id="combo"></div><div class="hud" id="record"></div><div class="hud" id="brano"></div>
   <div class="hud" id="energia"></div><div class="hud" id="avviso"></div>
+  <div id="versione"></div>
   <div id="schermo"><pre id="titolo"></pre><p id="riga1"></p>
     <div id="voci"><button class="voce" id="gioca" type="button">GIOCA</button><button class="voce" id="regole" type="button">REGOLE</button><button class="voce" id="comandi" type="button">COMANDI</button><button class="voce" id="statistiche" type="button">STATISTICHE</button><button class="voce" id="impostazioni" type="button">IMPOSTAZIONI</button><button class="voce" id="riconoscimenti" type="button">RICONOSCIMENTI</button><button class="voce" id="esci" type="button">ESCI</button></div>
     <div id="info"><table class="tabella" id="tabella-info"><tbody></tbody></table><div id="titoli"><div class="scorri" id="titoli-scorri"></div></div><p id="info-testo"></p><button class="voce" id="indietro" type="button">INDIETRO</button></div>
@@ -181,6 +183,7 @@
     <div class="impo" id="imp-audio-page"><table class="tabella imp"><tbody>
       <tr><th>EFFETTI</th><td><input class="vol" id="vol-effetti" type="range" min="0" max="100" step="5"><span class="perc" id="perc-effetti"></span></td></tr>
       <tr><th>MUSICA</th><td><input class="vol" id="vol-musica" type="range" min="0" max="100" step="5"><span class="perc" id="perc-musica"></span></td></tr>
+      <tr><th>MUSICA MENU</th><td><input class="vol" id="vol-menu" type="range" min="0" max="100" step="5"><span class="perc" id="perc-menu"></span></td></tr>
     </tbody></table><div class="azioni"><button class="voce" id="audio-indietro" type="button">INDIETRO</button></div></div>
     <div class="impo" id="imp-video-page"><table class="tabella imp"><tbody>
       <tr><th>SCHERMO INTERO</th><td><button class="voce" id="video-intero" type="button"></button></td></tr>
@@ -1802,22 +1805,30 @@ function showInfoPage(which) {   // REGOLE, COMANDI e STATISTICHE sono tabelle (
   else if (!credits) byId('info-testo').textContent = menuText(which)
 }
 function fillCredits() {          // riempie i titoli di coda e li fa ripartire dall'inizio
-  var blocks = [
-    ['UN GIOCO', 'SYNTH SLASH'],
-    ['CORSO', 'PROGRAMMAZIONE I · IUDAV'],
-    ['DOCENTE', 'GENNARO GIORDANO'],
-    ['MUSICHE', 'RICE INSIDE THE EGG|DO WITH CLAM|CREATE CON SUNO'],
-    ['GRAFICA 3D', 'THREE.JS'],
-    ['PROGRAMMAZIONE', 'SCRITTO CON L\'AIUTO DI|CLAUDE CODE · ANTHROPIC']
+  var blocks = [          // [ruolo, nome, nome...]: un nome che comincia con _ si scrive più piccolo
+    ['DEVELOPED BY', 'Kyrus Productions'],
+    ['GAME DIRECTOR', 'Emanuele Maffei'],
+    ['CREATIVE DIRECTOR', 'Emanuele Maffei'],
+    ['PRODUCER', 'Claudio Codice'],
+    ['GAME DESIGN', 'Emanuele Maffei', 'Claudio Codice'],
+    ['PROGRAMMING', 'Claudio Codice'],
+    ['ART DIRECTION', 'Emanuele Maffei'],
+    ['SOUNDTRACK', 'Rice Inside the Egg', 'Do with clam', '_create con Suno'],
+    ['3D ENGINE', 'Three.js'],
+    ['SPECIAL THANKS', 'Marialucia Briamonte'],
+    ['SUPPORTO MORALE', 'Mattia Esposito', 'Francesco Di Zenzo'],
+    ['VERSION', VERSIONE]
   ]
   var box = byId('titoli-scorri'), html = ''
   for (var i = 0; i < blocks.length; i++) {
     html += '<div class="blocco"><div class="ruolo">' + blocks[i][0] + '</div>'
-    var lines = blocks[i][1].split('|')
-    for (var l = 0; l < lines.length; l++) html += '<div class="nome' + (lines.length > 1 && l === lines.length - 1 ? ' piccolo' : '') + '">' + lines[l] + '</div>'
+    for (var l = 1; l < blocks[i].length; l++) {
+      var small = blocks[i][l].charAt(0) === '_'
+      html += '<div class="nome' + (small ? ' piccolo' : '') + '">' + (small ? blocks[i][l].slice(1) : blocks[i][l]) + '</div>'
+    }
     html += '</div>'
   }
-  box.innerHTML = html + '<div class="blocco"><div class="fine">GRAZIE DI AVER GIOCATO</div></div>'
+  box.innerHTML = html + '<div class="blocco"><div class="fine">GRAZIE PER AVER GIOCATO!</div></div>'
   box.style.animation = 'none'; void box.offsetWidth; box.style.animation = ''
 }
 function fillStatsTable() {
@@ -1871,6 +1882,7 @@ function showScreen(name, isRecord) {
 }
 
 // ---------- il menu principale: GIOCA, REGOLE, COMANDI, ESCI ----------
+var VERSIONE = '1.5'            // la versione del gioco: si vede nel menu principale e nei titoli di coda
 var menuView = 'main'            // quale pagina del menu si vede: 'main', 'regole', 'comandi' o 'esci'
 function menuRows(which) {       // REGOLE e COMANDI come tabella: [tema, spiegazione]. Usano le variabili delle IMPOSTAZIONI: se le cambiate, cambiano anche qui
   if (which === 'regole') return [
@@ -1912,6 +1924,7 @@ function applyMenuView(name) {   // mostra i pulsanti del menu oppure la pagina 
   byId('canzoni').style.display = songs ? 'flex' : 'none'
   byId('info').style.display = info ? 'flex' : 'none'
   byId('difficolta').style.display = levels ? 'flex' : 'none'
+  byId('versione').style.display = main ? 'block' : 'none'; byId('versione').textContent = 'VERSION ' + VERSIONE
   byId('imp-menu').style.display = imp && menuView === 'impostazioni' ? 'flex' : 'none'
   byId('imp-audio-page').style.display = imp && menuView === 'audio' ? 'flex' : 'none'
   byId('imp-video-page').style.display = imp && menuView === 'video' ? 'flex' : 'none'
@@ -1930,6 +1943,7 @@ function applyMenuView(name) {   // mostra i pulsanti del menu oppure la pagina 
   if (results) byId('continua').focus()
   if (pause) byId('riprendi').focus()
   syncPreview()
+  syncMenuMusic()
 }
 
 // ---------- pausa, game over e vittoria: ogni schermata ha i suoi pulsanti ----------
@@ -2003,7 +2017,7 @@ function currentButtons() {      // i pulsanti che si vedono adesso, per le frec
   if ((gameState === 'menu' || gameState === 'gameover' || gameState === 'win') && menuView === 'difficolta') ids = ['diff-0', 'diff-1', 'diff-2', 'diff-3', 'indietro-diff']
   if ((gameState === 'gameover' || gameState === 'win') && menuView !== 'difficolta') ids = gameState === 'win' && winPage === 'risultati' ? ['continua'] : ['rigioca', 'diff-fine', 'menu-fine']
   if (gameState === 'play' && manualPause) ids = pauseInfo ? ['indietro'] : ['riprendi', 'ricomincia', 'regole-pausa', 'comandi-pausa', 'statistiche-pausa', 'impostazioni-pausa', 'menu-pausa']
-  var settingsIds = { impostazioni: ['imp-audio', 'imp-video', 'imp-indietro'], audio: ['vol-effetti', 'vol-musica', 'audio-indietro'], video: ['video-intero', 'video-particelle', 'video-indietro'] }
+  var settingsIds = { impostazioni: ['imp-audio', 'imp-video', 'imp-indietro'], audio: ['vol-effetti', 'vol-musica', 'vol-menu', 'audio-indietro'], video: ['video-intero', 'video-particelle', 'video-indietro'] }
   if ((gameState === 'menu' || (gameState === 'play' && manualPause)) && settingsIds[menuView]) ids = settingsIds[menuView]
   return ids.map(byId)
 }
@@ -2117,7 +2131,7 @@ function setupMainMenu() {
   byId('imp-video').addEventListener('click', function (e) { e.stopPropagation(); openSettingsPage('video') })
   var backs = ['imp-indietro', 'audio-indietro', 'video-indietro']
   for (var bk = 0; bk < backs.length; bk++) byId(backs[bk]).addEventListener('click', function (e) { e.stopPropagation(); backFromInfo() })
-  var sliders = ['effetti', 'musica']
+  var sliders = ['effetti', 'musica', 'menu']
   for (var sl = 0; sl < sliders.length; sl++) (function (name) {
     byId('vol-' + name).addEventListener('input', function () {
       impostazioni[name] = +this.value / 100
@@ -2336,7 +2350,7 @@ function addStats(won) {         // si chiama a fine partita (game over o brano 
 
 // ---------- le impostazioni del giocatore: volumi, schermo intero, particelle (restano nel browser) ----------
 var IMP_KEY = 'synth-slash-impostazioni'
-var impostazioni = { effetti: 1, musica: 1, particelle: 1 }  // effetti e musica da 0 a 1; particelle = la posizione in PARTICELLE_LIVELLI
+var impostazioni = { effetti: 1, musica: 1, menu: 1, particelle: 1 }  // effetti e musica da 0 a 1; particelle = la posizione in PARTICELLE_LIVELLI
 var PARTICELLE_LIVELLI = [{ nome: 'POCHE', x: 0.4 }, { nome: 'NORMALI', x: 1 }, { nome: 'MOLTE', x: 1.6 }]
 try {
   var savedImp = JSON.parse(localStorage.getItem(IMP_KEY))
@@ -2347,11 +2361,12 @@ function saveImpostazioni() { try { localStorage.setItem(IMP_KEY, JSON.stringify
 function applyAudioSettings() {  // gli effetti e la musica hanno due volumi separati
   if (sfxBus) sfxBus.gain.value = impostazioni.effetti
   if (musicBus) musicBus.gain.value = impostazioni.musica
+  if (menuBus) menuBus.gain.value = impostazioni.menu
   if (preview && previewFile) tickPreview()
   if (music) music.volume = SUONI_ATTIVI === false ? 0 : VOLUME * impostazioni.musica   // la musica mp3 ha il suo volume
 }
 function updateSettingsUI() {    // porta sullo schermo i valori delle impostazioni
-  var names = ['effetti', 'musica']
+  var names = ['effetti', 'musica', 'menu']
   for (var i = 0; i < names.length; i++) {
     var slider = byId('vol-' + names[i]), percent = Math.round(impostazioni[names[i]] * 100)
     slider.value = percent
@@ -2364,7 +2379,7 @@ function updateSettingsUI() {    // porta sullo schermo i valori delle impostazi
 
 // ---------- i suoni: Web Audio. Il browser accende l'audio solo dopo il primo tasto o clic ----------
 var ac = null, master = null, noiseBuffer = null
-var sfxBus = null, musicBus = null, busOverride = null   // due canali separati: gli effetti e la musica fatta dal codice, ognuno col suo volume
+var sfxBus = null, musicBus = null, menuBus = null, busOverride = null   // due canali separati: gli effetti e la musica fatta dal codice, ognuno col suo volume
 function out() { return busOverride || sfxBus || master }   // dove mandare il suono che si sta creando
 function unlockAudio() {
   try {
@@ -2373,6 +2388,7 @@ function unlockAudio() {
       master = ac.createGain(); master.gain.value = VOLUME; master.connect(ac.destination)
       sfxBus = ac.createGain(); sfxBus.connect(master)
       musicBus = ac.createGain(); musicBus.connect(master)
+      menuBus = ac.createGain(); menuBus.connect(master)      // la musica dei menu ha il suo volume, separato da effetti e musica di gioco
       applyAudioSettings()
       if (ac.addEventListener) ac.addEventListener('statechange', resyncGameMusic)
       noiseBuffer = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate)
@@ -2649,6 +2665,111 @@ function loadMusic() {
   })
   loadedMusic.src = MUSICA
 }
+// ---------- la musica del menu principale: un loop synthwave fatto col codice (suona solo nel menu principale) ----------
+// 96 battiti al minuto, La minore, giro di accordi Am - F - C - G (ognuno dura 2 battute, in tutto 8 battute che poi ricominciano).
+// Ogni "passo" è una semicroma (1/16 di battuta): il ciclo for del game loop, qui diventa un piccolo orologio che suona il passo giusto.
+var MENU_BPM = 96
+var MENU_ACCORDI = [            // [nota di basso, le 3 note dell'accordo] come numeri MIDI (69 = La 440 Hz)
+  [45, [57, 60, 64]],           // La minore
+  [41, [53, 57, 60]],           // Fa
+  [48, [55, 60, 64]],           // Do
+  [43, [55, 59, 62]]            // Sol
+]
+var MENU_MELODIA = [            // per ogni battuta: [passo, nota, durata in passi]
+  [[0, 76, 3], [4, 72, 2], [6, 74, 2], [8, 76, 4], [12, 79, 4]],
+  [[0, 76, 6], [8, 74, 2], [10, 72, 2], [12, 69, 4]],
+  [[0, 77, 3], [4, 74, 2], [6, 72, 2], [8, 74, 4], [12, 77, 4]],
+  [[0, 72, 6], [8, 69, 2], [10, 72, 2], [12, 74, 4]],
+  [[0, 76, 3], [4, 79, 2], [6, 76, 2], [8, 72, 4], [12, 76, 4]],
+  [[0, 79, 6], [8, 76, 2], [10, 74, 2], [12, 72, 4]],
+  [[0, 74, 3], [4, 79, 2], [6, 74, 2], [8, 71, 4], [12, 74, 4]],
+  [[0, 71, 4], [6, 74, 2], [8, 76, 2], [10, 79, 2], [12, 76, 4]]
+]
+var menuMusic = { attiva: false, timer: 0, prossimo: 0, passo: 0, bus: null }
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12) }
+function mmVoce(t, durata, midi, tipo, volume, taglio, attacco, rilascio) {   // una nota: oscillatore, filtro, volume che sale e scende
+  var o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain()
+  o.type = tipo; o.frequency.value = midiHz(midi)
+  f.type = 'lowpass'; f.frequency.setValueAtTime(taglio, t); f.frequency.exponentialRampToValueAtTime(Math.max(120, taglio * 0.35), t + durata)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.linearRampToValueAtTime(volume, t + attacco)
+  g.gain.setValueAtTime(volume, Math.max(t + attacco, t + durata - rilascio))
+  g.gain.linearRampToValueAtTime(0.0001, t + durata)
+  o.connect(f); f.connect(g); g.connect(menuMusic.bus)
+  o.start(t); o.stop(t + durata + 0.05)
+}
+function mmRumore(t, durata, tipo, freq, volume) {          // colpi di batteria: rumore filtrato
+  var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain()
+  src.buffer = noiseBuffer; f.type = tipo; f.frequency.value = freq
+  g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.0001, t + durata)
+  src.connect(f); f.connect(g); g.connect(menuMusic.bus)
+  src.start(t); src.stop(t + durata + 0.02)
+}
+function mmCassa(t) {
+  var o = ac.createOscillator(), g = ac.createGain()
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14)
+  g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28)
+  o.connect(g); g.connect(menuMusic.bus); o.start(t); o.stop(t + 0.3)
+}
+function mmPasso(n, t) {         // suona tutto quello che cade nel passo numero n (0-127) al tempo t
+  var sp = 60 / MENU_BPM / 4, s = n % 16, battuta = Math.floor(n / 16) % 8, acc = MENU_ACCORDI[Math.floor(battuta / 2) % 4]
+  if (s % 4 === 0) mmCassa(t)                                                   // cassa: un colpo a ogni quarto
+  if (s === 4 || s === 12) { mmRumore(t, 0.22, 'bandpass', 1800, 0.45); mmRumore(t, 0.08, 'highpass', 5000, 0.2) }   // rullante
+  if (s % 4 === 2) mmRumore(t, 0.06, 'highpass', 8000, 0.22)                    // hi-hat sul levare
+  else if (s % 2 === 1) mmRumore(t, 0.03, 'highpass', 9000, 0.07)               // hi-hat leggero sulle semicrome
+  if (s % 2 === 0) mmVoce(t, sp * 1.8, acc[0] + (s === 14 ? 12 : 0), 'sawtooth', 0.34, 700, 0.005, 0.05)   // basso a ottavi
+  if (n % 32 === 0) for (var k = 0; k < 3; k++) {                               // pad: accordo lungo, due saw un po' scordate per l'effetto largo
+    mmVoce(t, sp * 32, acc[1][k] , 'sawtooth', 0.07, 1400, 0.9, 1.2)
+    mmVoce(t, sp * 32, acc[1][k] + 0.08, 'sawtooth', 0.07, 1400, 0.9, 1.2)
+  }
+  var nota = acc[1][[0, 1, 2, 1][(s >> 1) % 4]] + 12 + (s % 4 === 3 ? 12 : 0)  // arpeggio sulle note dell'accordo
+  mmVoce(t, sp * 1.5, nota, 'square', 0.055, 3200, 0.004, 0.08)
+  var mel = MENU_MELODIA[battuta]
+  for (var i = 0; i < mel.length; i++) if (mel[i][0] === s) {                    // melodia: la voce principale
+    mmVoce(t, sp * mel[i][2], mel[i][1], 'sawtooth', 0.11, 3500, 0.02, 0.12)
+    mmVoce(t, sp * mel[i][2], mel[i][1] + 0.1, 'square', 0.05, 3500, 0.02, 0.12)
+  }
+}
+function menuMusicTick() {       // ogni 40 ms: programma in anticipo i passi che servono nei prossimi 0.25 secondi
+  if (!menuMusic.attiva || !ac) return
+  var sp = 60 / MENU_BPM / 4
+  while (menuMusic.prossimo < ac.currentTime + 0.25) {
+    mmPasso(menuMusic.passo, menuMusic.prossimo)
+    menuMusic.prossimo += sp
+    menuMusic.passo = (menuMusic.passo + 1) % 128
+  }
+}
+function startMenuMusic() {
+  if (menuMusic.attiva || !ac || !noiseBuffer) return
+  var out = ac.createGain(), delay = ac.createDelay(1), back = ac.createGain(), wet = ac.createGain()
+  out.gain.setValueAtTime(0.0001, ac.currentTime)
+  out.gain.linearRampToValueAtTime(0.35, ac.currentTime + 1.2)                   // entra piano piano
+  delay.delayTime.value = 60 / MENU_BPM * 0.75; back.gain.value = 0.35; wet.gain.value = 0.3   // eco a ottavi puntati
+  out.connect(menuBus); out.connect(delay); delay.connect(back); back.connect(delay); delay.connect(wet); wet.connect(menuBus)
+  menuMusic.bus = out
+  menuMusic.attiva = true; menuMusic.passo = 0; menuMusic.prossimo = ac.currentTime + 0.08
+  menuMusic.timer = setInterval(menuMusicTick, 40)
+  menuMusicTick()
+}
+function stopMenuMusic() {       // esce piano piano, poi i collegamenti si buttano via
+  if (!menuMusic.attiva) return
+  menuMusic.attiva = false
+  clearInterval(menuMusic.timer)
+  var old = menuMusic.bus
+  try { old.gain.cancelScheduledValues(ac.currentTime); old.gain.setValueAtTime(old.gain.value, ac.currentTime); old.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.4) } catch (e) {}
+  setTimeout(function () { try { old.disconnect() } catch (e) {} }, 3500)       // l'eco ha il tempo di spegnersi
+}
+function syncMenuMusic() {       // suona in tutti i menu (non in pausa, game over, vittoria e partita)
+  var want = gameState === 'menu' && SUONI_ATTIVI !== false && VOLUME > 0
+  if (want) startMenuMusic(); else stopMenuMusic()
+  if (want && menuMusic.attiva && ac) {                      // nella scelta del brano si sente l'anteprima: la musica del menu si abbassa e poi torna
+    var level = menuView === 'canzoni' ? 0.0001 : 0.35, g = menuMusic.bus.gain
+    try { g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(Math.max(0.0001, g.value), ac.currentTime); g.linearRampToValueAtTime(level, ac.currentTime + 0.6) } catch (e) {}
+  }
+}
+addEventListener('pointerdown', function () { setTimeout(syncMenuMusic, 0) })   // il browser fa partire l'audio solo dopo un clic o un tasto: appena arriva, parte la musica
+addEventListener('keydown', function () { setTimeout(syncMenuMusic, 0) })
+
 // ---------- anteprima: nella scelta del brano si sente un pezzo del brano selezionato ----------
 var ANTEPRIMA_SECONDI = 15       // quanto dura il pezzo, poi ricomincia (con dissolvenza all'inizio e alla fine)
 var preview = null, previewFile = '', previewStart = 0, previewTimer = 0
