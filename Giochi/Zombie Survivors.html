@@ -67,15 +67,30 @@
           display: none; flex-direction: column; align-items: center; justify-content: flex-end;
           padding-bottom: 5%; box-sizing: border-box; font-family: var(--font), monospace; z-index: 10; }
   #menu.aperto { display: flex; }
+  #menu .versione { position: absolute; left: 2%; bottom: 3%; font: bold 1.3vmin var(--font), monospace; letter-spacing: .2vmin; color: var(--testo); opacity: .7; text-shadow: 0 .2vmin .5vmin #000; cursor: pointer; }
+  #menu .versione:hover { opacity: 1; text-decoration: underline; }
   #menu .pagina { display: none; flex-direction: column; align-items: center; gap: 1.1vmin; width: 100%; }
   #menu .pagina.attiva { display: flex; }
-  #menu button { width: min(27%, 52vh); padding: .8vmin 0; font: bold 3vmin var(--font), monospace;
+  #menu button { width: min(30%, 58vh); padding: .6vmin 0; font: bold min(2.8vmin, 1.6vw) var(--font), monospace;
                  color: var(--testo); background: rgba(10,0,0,.72); border: .4vmin solid var(--sangue);
                  cursor: pointer; letter-spacing: .2vmin; text-shadow: 0 .3vmin .6vmin #000; }
   #menu button.sel { background: var(--sangue); color: #f2e8d0; outline: none; box-shadow: 0 0 2.4vmin rgba(200,20,20,.6); }
   #menu button.indietro { position: absolute; right: 3%; bottom: 4%; width: auto; padding: .6vmin 1.5vmin; font-size: 1.9vmin; }
   #menu.pausa { background: rgba(0,0,0,.62); justify-content: center; padding-bottom: 0; }   /* in pausa il gioco si oscura e i bottoni stanno al centro */
   #menu.fine { background: rgba(8,0,0,.5); justify-content: center; padding-bottom: 0; animation: dissolvi 1s ease-out; }   /* il game over appare piano */
+  /* GAME OVER: titolo che pulsa, scheda con il rango e i dati principali */
+  #menu h1.titolo-fine { font-size: 9vmin; letter-spacing: 1vmin; margin: 0 0 1.8vmin; color: #d8201a; text-shadow: 0 0 2vmin rgba(220,20,20,.75), 0 .5vmin 1vmin #000; animation: pulsa 2.4s ease-in-out infinite; }
+  @keyframes pulsa { 50% { text-shadow: 0 0 3.6vmin rgba(255,40,30,.95), 0 .5vmin 1vmin #000; } }
+  #fine-scheda { display: flex; align-items: stretch; gap: 3vmin; padding: 2vmin 3vmin; margin-bottom: 1.6vmin; background: rgba(10,0,0,.82); border: .4vmin solid var(--sangue); box-shadow: 0 0 2.4vmin rgba(200,20,20,.45); animation: sale .7s ease-out; }
+  @keyframes sale { from { opacity: 0; transform: translateY(2vmin) } to { opacity: 1; transform: none } }
+  #fine-rango-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 17vmin; padding: 0 2.4vmin; border-right: .3vmin solid var(--sangue); }
+  #fine-rango-box .etic { font-size: 2vmin; letter-spacing: .5vmin; opacity: .8; color: var(--testo); }
+  #fine-rango { font-size: 12vmin; font-weight: bold; line-height: 1.1; text-shadow: 0 0 2.2vmin currentColor, 0 .4vmin .8vmin #000; }
+  #fine-dati { display: grid; grid-template-columns: auto auto; gap: .7vmin 3.4vmin; align-content: center; font-size: 2.3vmin; color: var(--testo); text-align: left; }
+  #fine-dati .v { text-align: right; font-weight: bold; color: #f2e8d0; }
+  #fine-dati .grande { font-size: 1.35em; color: #ee5a46; }
+  #menu p#fine-record { margin: 0 0 1.6vmin; font-size: 3vmin; letter-spacing: .5vmin; text-align: center; color: #ffd23f; text-shadow: 0 0 1.4vmin rgba(255,200,40,.8); animation: lampeggiaRecord 1s steps(2) infinite; }
+  @keyframes lampeggiaRecord { 50% { opacity: .45 } }
   @keyframes dissolvi { from { opacity: 0 } to { opacity: 1 } }
   #menu .nuovo-record { color: #ff3b2f; font-weight: bold; }
   #menu h1 { margin: 0 0 1.6vmin; font-size: 6.5vmin; letter-spacing: .6vmin; color: var(--testo); text-align: center; }
@@ -100,19 +115,58 @@
   #menu .tabella td:first-child, #menu .tabella th:first-child { text-align: left; }
   #menu .testo h2 { margin: 0 0 .8vmin; font-size: 3.3vmin; text-align: center; }
   #menu .testo p { margin: .6vmin 0; }
+  #menu button.cursore { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: .5em; text-align: left; padding-left: 1.2vmin; padding-right: 1.2vmin; }
+  #menu button.cursore .valore { text-align: right; }
+  #menu button.cursore .barra { grid-column: 1 / 3; height: 1.6vmin; background: rgba(255,255,255,.12); border: .2vmin solid var(--sangue); cursor: ew-resize; position: relative; }
+  #menu button.cursore .riempi { height: 100%; background: var(--sangue); pointer-events: none; }
+  #menu button.cursore.sel .riempi { background: #f2e8d0; }
+  #menu.centrato #pag-schermo button:not(.indietro) { width: auto; min-width: min(30%, 58vh); padding: .6vmin 3vmin; white-space: nowrap; }   /* "SCOSSE DELLO SCHERMO: SÌ" sta su una riga sola */
+  #menu.centrato #pag-audio button.cursore { padding: .6vmin 1.2vmin; }
+  #menu.centrato #pag-impostazioni .etichetta, #menu.centrato #pag-audio .etichetta, #menu.centrato #pag-schermo .etichetta { font-size: 3vmin; margin-bottom: 1vmin; }
+  #menu.centrato #pag-audio .info { font-size: 1.9vmin; min-height: 0; }
+  /* RICONOSCIMENTI: titoli di coda che scorrono dal basso verso l'alto */
+  #titoli { position: relative; width: 62%; height: 52vmin; overflow: hidden; text-align: center; color: var(--testo); font-size: min(2.6vmin, 1.5vw);
+            -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+  #titoli .scorri { position: absolute; left: 0; right: 0; top: 0; animation: titoliScorri 34s linear infinite; }
+  #titoli .blocco { margin: 0 0 3em; }
+  #titoli .ruolo { color: var(--sangue); filter: brightness(1.5); letter-spacing: .35em; font-size: .8em; margin: 0 0 .5em; text-shadow: 0 0 .6em #000; }
+  #titoli .nome { color: #f2e8d0; font-size: 1.5em; font-weight: bold; letter-spacing: .08em; text-shadow: 0 .15em .4em #000; }
+  #titoli .nome.piccolo { opacity: .75; font-size: 1.05em; font-weight: normal; }
+  #titoli .fine { color: #ee5a46; font-size: 1.8em; font-weight: bold; letter-spacing: .15em; text-shadow: 0 0 .8em #000; }
+  @keyframes titoliScorri { from { transform: translateY(52vmin); } to { transform: translateY(-100%); } }
+  #pag-regole li, #pag-comandi li { white-space: nowrap; }   /* una regola, una riga */
+  #menu.centrato #pag-regole .elenco, #menu.centrato #pag-comandi .elenco { width: fit-content; max-width: 86%; margin: 0 auto; padding: 1.8vmin 4vmin 2vmin; }   /* riquadro stretto e centrato */
+  #menu.centrato #pag-regole .elenco h2, #menu.centrato #pag-comandi .elenco h2 { font-size: 3.8vmin; margin-bottom: 1.4vmin; text-align: center; }
+  #menu.centrato #pag-regole .elenco li, #menu.centrato #pag-comandi .elenco li { font-size: min(2.7vmin, 1.55vw); margin: 1.1vmin 0; }
+  /* NOTE DELLA PATCH: si aprono cliccando VERSION 1.3; il riquadro scorre con la rotella */
+  #menu.centrato #novita-box { width: 62%; max-width: 62%; max-height: 50vmin; overflow-y: auto; padding: 1.4vmin 2.4vmin 1.6vmin; margin: 0 auto; }
+  /* la barra di scorrimento: come i bottoni dei menu (sangue su nero) */
+  #novita-box { scrollbar-width: thin; scrollbar-color: var(--sangue) rgba(10,0,0,.9); }
+  #novita-box::-webkit-scrollbar { width: 1.4vmin; }
+  #novita-box::-webkit-scrollbar-track { background: rgba(10,0,0,.9); border-left: .2vmin solid var(--sangue); }
+  #novita-box::-webkit-scrollbar-thumb { background: var(--sangue); border: .2vmin solid rgba(10,0,0,.9); }
+  #novita-box::-webkit-scrollbar-thumb:hover { filter: brightness(1.4); }
+  #pag-novita { padding-bottom: 10vmin; box-sizing: border-box; }   /* il riquadro sta sopra a TORNA AL MENU */
+  #menu.centrato #novita-box h2 { font-size: 3.2vmin; margin-bottom: 1vmin; text-align: center; }
+  #novita-box h3 { margin: 1.2vmin 0 .4vmin; font-size: 2.2vmin; letter-spacing: .3vmin; color: var(--sangue); filter: brightness(1.5); text-align: left; }
+  #menu.centrato #novita-box h2.vecchia { margin-top: 2vmin; padding-top: 1.2vmin; border-top: 1px solid rgba(255,255,255,.25); }
+  #menu.centrato #novita-box li { font-size: min(1.9vmin, 1.1vw); margin: .6vmin 0; }
+  #pag-menu { gap: 1vmin; }
+
   /* LE PAGINE CHE SI APRONO DAL MENU PRINCIPALE (difficoltà, personaggio, regole, comandi, statistiche): al centro e più grandi */
   #menu.centrato { justify-content: center; padding-bottom: 0; }
-  #menu.centrato button:not(.indietro) { width: min(38%, 74vh); padding: 1.1vmin 0; font-size: 4.2vmin; }
+  #menu.centrato button:not(.indietro) { width: min(30%, 58vh); padding: .6vmin 0; font-size: min(2.8vmin, 1.6vw); }   /* tutti i bottoni dei menu hanno la stessa grandezza */
   #menu.centrato .etichetta { font-size: 4vmin; margin-bottom: 1.6vmin; }
   #menu.centrato .info { font-size: 2.8vmin; min-height: 4vmin; margin-top: 1.4vmin; }
   #menu.centrato #pers-bottoni { gap: 2vmin; margin-top: 1vmin; }
-  #menu.centrato button.casella { width: 15vmin; height: 15vmin; padding: 0; }
-  #menu.centrato .scheda { width: 62%; padding: 1.8vmin 3.2vmin; font-size: 3vmin; gap: 3.2vmin; margin-bottom: 1.6vmin; }
+  #menu.centrato button.casella { width: min(14vmin, 7.8vw); height: min(14vmin, 7.8vw); padding: 0; }
+  #pag-personaggio { padding-bottom: 12vmin; box-sizing: border-box; }   /* lascia posto a TORNA AL MENU in basso a destra: le icone non lo toccano */
+  #menu.centrato .scheda { width: 70%; padding: 1.8vmin 3.2vmin; font-size: min(3vmin, 1.7vw); gap: 3.2vmin; margin-bottom: 1.6vmin; }
   #menu.centrato .scheda canvas { height: 21vmin; }
-  #menu.centrato .scheda h2 { font-size: 4.2vmin; }
-  #menu.centrato .elenco { width: 82%; max-width: 82%; padding: 3vmin 4vmin 3.4vmin; margin-bottom: 0; }
-  #menu.centrato .elenco h2 { font-size: 5vmin; margin-bottom: 2.4vmin; }
-  #menu.centrato .elenco li { font-size: min(3.5vmin, 1.95vw); margin: 1.6vmin 0; }
+  #menu.centrato .scheda h2 { font-size: min(4.2vmin, 2.4vw); }
+  #menu.centrato .elenco { width: 82%; max-width: 82%; padding: 2vmin 4vmin 2.2vmin; margin-bottom: 0; }
+  #menu.centrato .elenco h2 { font-size: 4vmin; margin-bottom: 1.4vmin; }
+  #menu.centrato .elenco li { font-size: min(2.9vmin, 1.7vw); margin: 1vmin 0; }
   #menu.centrato .testo:not(.elenco):not(.scheda) { width: 82%; margin-bottom: 0; font-size: 3vmin; }
   #menu.centrato .tabella { font-size: min(2.7vmin, 1.5vw); }
   #menu.centrato .tabella td { padding: 1.4vmin 1vmin; }
@@ -133,16 +187,19 @@
     <button id="btn-regole">REGOLE</button>
     <button id="btn-comandi">COMANDI</button>
     <button id="btn-record">STATISTICHE</button>
+    <button id="btn-impostazioni">IMPOSTAZIONI</button>
+    <button id="btn-riconoscimenti">RICONOSCIMENTI</button>
     <button id="btn-esci">ESCI</button>
+    <div class="versione" id="btn-versione" title="Note della patch">VERSION 1.3</div>
   </div>
   <div class="pagina" id="pag-difficolta">
     <p class="etichetta">SCEGLI LA DIFFICOLTÀ</p>
     <div id="diff-bottoni" style="display:contents"></div>
     <p class="info" id="diff-info"></p>
-    <button class="indietro">TORNA AL MENU</button>
+    <button class="indietro">INDIETRO</button>
   </div>
   <div class="pagina" id="pag-personaggio">
-    <p class="etichetta">SCEGLI IL PERSONAGGIO</p>
+    <p class="etichetta">SCEGLI L'EROE</p>
     <div class="testo scheda">
       <canvas id="pers-anteprima"></canvas>
       <div><h2 id="pers-nome"></h2><ul id="pers-info"></ul></div>
@@ -159,8 +216,12 @@
     <button id="btn-menu-p">MENU PRINCIPALE</button>
   </div>
   <div class="pagina" id="pag-fine">
-    <h1>GAME OVER</h1>
-    <p class="nuovo-record" id="fine-record" style="display:none; margin:0 0 2vmin; font-size:4vmin; text-align:center">NUOVO RECORD!</p>
+    <h1 class="titolo-fine">GAME OVER</h1>
+    <div id="fine-scheda">
+      <div id="fine-rango-box"><span class="etic">RANGO</span><span id="fine-rango"></span></div>
+      <div id="fine-dati"></div>
+    </div>
+    <p class="nuovo-record" id="fine-record" style="display:none">NUOVO RECORD!</p>
     <button id="btn-rigioca">RIGIOCA</button>
     <button id="btn-stat">STATISTICHE</button>
     <button id="btn-menu-f">MENU PRINCIPALE</button>
@@ -173,16 +234,103 @@
     <div class="testo" id="fine-stat" style="text-align:center"><h2>STATISTICHE</h2></div>
     <button class="indietro">TORNA AL MENU</button>
   </div>
+  <div class="pagina" id="pag-impostazioni">
+    <p class="etichetta">IMPOSTAZIONI</p>
+    <button id="btn-imp-audio">AUDIO</button>
+    <button id="btn-imp-schermo">SCHERMO</button>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-audio">
+    <p class="etichetta">AUDIO</p>
+    <button id="btn-vol-eff" class="cursore"><span class="nome">EFFETTI</span><span class="valore"></span><div class="barra"><div class="riempi"></div></div></button>
+    <button id="btn-vol-mus" class="cursore"><span class="nome">MUSICA</span><span class="valore"></span><div class="barra"><div class="riempi"></div></div></button>
+    <p class="info">Trascina il cursore col mouse, oppure usa le frecce sinistra e destra</p>
+    <button class="indietro">INDIETRO</button>
+  </div>
+  <div class="pagina" id="pag-schermo">
+    <p class="etichetta">SCHERMO</p>
+    <button id="btn-intero">SCHERMO INTERO</button>
+    <button id="btn-scosse">SCOSSE DELLO SCHERMO</button>
+    <button class="indietro">INDIETRO</button>
+  </div>
+  <div class="pagina" id="pag-riconoscimenti">
+    <div id="titoli"><div class="scorri" id="titoli-scorri"><div class="blocco"><div class="ruolo">ZOMBIE SURVIVORS</div></div><div class="blocco"><div class="ruolo">SVILUPPO</div><div class="nome">Kyrus Productions</div></div><div class="blocco"><div class="ruolo">GAME DIRECTOR</div><div class="nome">Emanuele Maffei</div></div><div class="blocco"><div class="ruolo">PRODUZIONE E PROGRAMMAZIONE</div><div class="nome">Claudio Codice</div></div><div class="blocco"><div class="ruolo">GAME DESIGN</div><div class="nome">Emanuele Maffei</div><div class="nome">Claudio Codice</div></div><div class="blocco"><div class="ruolo">MOTORE DI GIOCO</div><div class="nome">Phaser 3</div><div class="nome piccolo">licenza MIT, Phaser Studio</div></div><div class="blocco"><div class="ruolo">FONT</div><div class="nome">Special Elite</div><div class="nome piccolo">Google Fonts</div></div><div class="blocco"><div class="ruolo">SUONI</div><div class="nome piccolo">sintetizzati nel browser con Web Audio</div></div><div class="blocco"><div class="ruolo">SUPPORTO MORALE</div><div class="nome">Marialucia Briamonte</div><div class="nome">Mattia Esposito</div><div class="nome">Francesco Di Zenzo</div></div><div class="blocco"><div class="ruolo">VERSION</div><div class="nome">1.3</div></div><div class="blocco"><div class="fine">GRAZIE PER AVER GIOCATO!</div></div></div></div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
+  <div class="pagina" id="pag-novita">
+    <div class="testo elenco" id="novita-box">
+      <h2>PATCH 1.3</h2>
+      <h3>Novità</h3>
+      <ul>
+        <li><b>Numero di versione</b> in basso a sinistra nel menu principale: cliccandolo si apre questa pagina.</li>
+        <li><b>Scelta dell'eroe prima della difficoltà</b>: GIOCA apre SCEGLI L'EROE, poi la difficoltà, poi parte la partita. Si torna indietro solo con BACKSPACE o col mouse, mai con INVIO.</li>
+        <li><b>Menu IMPOSTAZIONI</b> con due sottomenu. AUDIO: cursori per effetti e musica (0-100%), da trascinare col mouse o da muovere con le frecce sinistra/destra. SCHERMO: schermo intero e scosse dello schermo. Le scelte restano salvate.</li>
+        <li><b>Menu RICONOSCIMENTI</b>: titoli di coda che scorrono dal basso verso l'alto, con ruoli e nomi.</li>
+        <li><b>Versi degli zombie</b>: quattro voci a caso (gemito, ringhio, rantolo, lamento), un ringhio quando ti mordono e un grugnito quando li colpisci senza ucciderli.</li>
+        <li><b>Ranghi</b> da F a S++ in base ai punti (D 1000, C 2500, B 6000, A 12000, S 22000, S+ 38000, S++ 60000). Compaiono nel GAME OVER, nelle statistiche della partita e nella colonna RANGO delle STATISTICHE.</li>
+        <li><b>Nuovo GAME OVER</b>: titolo che pulsa, scheda con il rango in grande e i dati della partita, NUOVO RECORD! dorato che lampeggia.</li>
+        <li><b>Regole e Comandi</b> aggiornati, una riga per voce, in un riquadro più stretto e centrato.</li>
+      </ul>
+      <h3>Modifiche ai menu</h3>
+      <ul>
+        <li>Tutti i bottoni dei menu hanno la stessa grandezza, più piccola di prima.</li>
+        <li>Il menu principale ha sette voci: GIOCA, REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, RICONOSCIMENTI, ESCI. Il logo è più piccolo e più in alto.</li>
+        <li>TORNA AL MENU sta sempre in basso a destra.</li>
+        <li>SCEGLI L'EROE: le descrizioni lunghe non spingono più il titolo fuori dal bordo e le icone non toccano TORNA AL MENU.</li>
+      </ul>
+      <h2 class="vecchia">PATCH 1.2</h2>
+      <h3>Menu e correzioni</h3>
+      <ul>
+        <li>Il gioco si chiama <b>Zombie Survivors</b>, con il logo ASCII nel menu principale.</li>
+        <li><b>Sfondo pixel art</b> nei menu iniziali: bosco distrutto, due città in fiamme, fiamme che si muovono.</li>
+        <li>Regole e Comandi a elenco puntato; menu più grandi e centrati; due punti prima dei numeri (PUNTI:, RECORD:...).</li>
+        <li>ESC disattivato; SPAZIO e INVIO solo per entrare; BACKSPACE in pausa riprende la partita.</li>
+        <li>Tornando indietro la selezione torna sulla voce di partenza. Font Special Elite.</li>
+        <li>Corretti: testi fuori dal riquadro, selezione sempre su REGOLE, logo tagliato, errore di caricamento con Chiara, link dell'hub.</li>
+      </ul>
+      <h2 class="vecchia">PATCH 1.1</h2>
+      <h3>Personaggi e partita</h3>
+      <ul>
+        <li><b>Quattro eroi</b>: Cristiano (fucile, vita 12), Giuliana (mitragliatrice, vita 9), Leone (pistola, vita 10), Chiara (lanciagranate, vita 7, danno ad area).</li>
+        <li>Eroi visti anche da dietro quando mirano verso l'alto; vita e armi riequilibrate.</li>
+        <li><b>Fiamme sul terreno</b>: avviso trasparente, 1 di danno, si spengono da sole dopo 12 secondi.</li>
+        <li><b>Granate</b> del lanciagranate: scoppiano a contatto e colpiscono tutta l'area.</li>
+        <li>Nemico gigante (Tyrant) rimosso. Potenziamenti con nomi più chiari.</li>
+      </ul>
+      <h2 class="vecchia">PATCH 1.0</h2>
+      <h3>Da Bahamut Quest a Zombie Survivors</h3>
+      <ul>
+        <li><b>Tema Resident Evil</b>: i kyactus diventano zombie con varianti a caso; il robottino diventa un poliziotto che cade quando muore; il boss Gyaptus non c'è più; gocce di sangue al posto delle gemme; città notturna in pixel art.</li>
+        <li><b>Suoni horror</b> creati nel browser: gemiti, drone e pianoforte stonato (prima c'erano note 8-bit).</li>
+        <li><b>Menu in HTML</b> (Gioca, Regole, Comandi, Esci) al posto delle scritte dentro il gioco.</li>
+        <li><b>Quattro difficoltà</b> (Facile, Normale, Manicomio, Follia) con record e statistiche per ognuna.</li>
+        <li><b>Pausa</b> col tasto P (e da sola se cambi scheda) e <b>GAME OVER</b> con le statistiche.</li>
+      </ul>
+      <h2 class="vecchia">BAHAMUT QUEST</h2>
+      <h3>Prima della 1.0</h3>
+      <ul>
+        <li>Nasce come <b>SCIAME</b>, l'esercizio del corso (un robottino contro uno sciame di bug). Diventa <b>Bahamut Quest</b> il 16 novembre 2026.</li>
+        <li><b>Tema Final Fantasy</b>: font Almendra SC, nemici kyactus (il Cactuar) al posto dei bug, colori nuovi (pavimento marrone, colpi rosa, gemme verdi).</li>
+        <li><b>Boss Gyaptus</b>: un kyactus gigante coi baffi all'ondata 8, 40 punti vita, lento, fa 2 di danno, lascia 12 gemme.</li>
+        <li><b>Più facile da reggere</b>: eroe con 10 vite, più veloce, arma da 3 colpi al secondo, ondate ogni 25 secondi.</li>
+        <li>Menu dentro il gioco, upgrade a turno, record nel browser; niente pausa e una sola difficoltà.</li>
+      </ul>
+    </div>
+    <button class="indietro">TORNA AL MENU</button>
+  </div>
   <div class="pagina" id="pag-regole">
     <div class="testo elenco">
       <h2>REGOLE</h2>
       <ul>
+        <li>Scegli l'eroe e poi la difficoltà.</li>
         <li>Gli zombie arrivano dai bordi e ti inseguono.</li>
         <li>L'arma spara da sola al nemico più vicino.</li>
-        <li>Raccogli le gocce di sangue: ogni livello ti rende più forte.</li>
-        <li>Ogni zombie ucciso vale punti, e anche ogni secondo vivo.</li>
+        <li>Raccogli le gocce di sangue per salire di livello.</li>
+        <li>Ogni zombie ucciso e ogni secondo vivo danno punti.</li>
         <li>Evita le fiamme sul terreno: bruciano, poi spariscono.</li>
         <li>Se la vita finisce è game over: resisti più che puoi!</li>
+        <li>A fine partita ricevi un rango da F a S++ in base ai punti.</li>
+        <li>In IMPOSTAZIONI regoli audio e schermo.</li>
       </ul>
     </div>
     <button class="indietro">TORNA AL MENU</button>
@@ -192,10 +340,11 @@
       <h2>COMANDI</h2>
       <ul>
         <li><b>FRECCE</b> o <b>W A S D</b>: muovi l'eroe e scegli nei menu</li>
-        <li><b>INVIO</b> o <b>SPAZIO</b>: entra nel menu selezionato (anche per rigiocare)</li>
-        <li><b>MOUSE</b>: clic sui bottoni</li>
-        <li><b>P</b>: pausa e riprendi la partita (anche con <b>BACKSPACE</b> in pausa)</li>
+        <li><b>INVIO</b> o <b>SPAZIO</b>: entra nel menu selezionato</li>
         <li><b>BACKSPACE</b>: torna indietro nei menu</li>
+        <li><b>MOUSE</b>: clic sui bottoni e trascina i cursori</li>
+        <li><b>SINISTRA</b> e <b>DESTRA</b>: volume, nell'AUDIO</li>
+        <li><b>P</b>: pausa e riprendi la partita</li>
         <li>L'arma non si comanda: spara da sola.</li>
       </ul>
     </div>
@@ -308,6 +457,17 @@ var VELOCITA_COLPO = 500        //              quanto vola un colpo
 
 var GEMME_PRIMO_LIVELLO = 4     //              quante gemme servono per il livello 2 (poi sempre di più)
 var CALAMITA = 100               //              da quanti pixel le gemme volano verso l'eroe
+var RANGHI = [                 // i RANGHI: la lettera si prende col punteggio della partita (il primo che ha punti >= soglia). Cambia le soglie come vuoi
+  { lettera: 'S++', da: 60000, colore: '#ff4fd8' },
+  { lettera: 'S+', da: 38000, colore: '#ffb02e' },
+  { lettera: 'S', da: 22000, colore: '#ffd23f' },
+  { lettera: 'A', da: 12000, colore: '#ff7a2f' },
+  { lettera: 'B', da: 6000, colore: '#ee5a46' },
+  { lettera: 'C', da: 2500, colore: '#d9d2bd' },
+  { lettera: 'D', da: 1000, colore: '#a9a38f' },
+  { lettera: 'F', da: 0,    colore: '#7a7466' },
+]
+function rangoPunti(p) { for (var i = 0; i < RANGHI.length; i++) if (p >= RANGHI[i].da) return RANGHI[i]; return RANGHI[RANGHI.length - 1] }
 var PUNTI_NEMICO = 10           //              i punti per ogni nemico eliminato (e ogni secondo vivo vale 1 punto)
 
 // LE DIFFICOLTÀ (si scelgono dopo GIOCA). Ogni numero MOLTIPLICA il valore normale qui sopra: 1 = uguale, 0.5 = la metà.
@@ -739,7 +899,7 @@ function esplodi(g) {
   scene.tweens.add({ targets: fuori, scale: 2.9, alpha: 0, duration: 330, onComplete: function () { fuori.destroy() } })
   scene.tweens.add({ targets: dentro, scale: 3.4, alpha: 0, duration: 220, onComplete: function () { dentro.destroy() } })
   sparks.explode(26, x, y)
-  scene.cameras.main.shake(90, 0.004)
+  scuoti(90, 0.004)
   sfx('esplosione')
   var list = enemies.getChildren()
   for (var i = 0; i < list.length; i++) {
@@ -784,6 +944,7 @@ function colpisciNemico(enemy, danno) {             // toglie vita a un nemico (
     enemy.setTintFill(colorNumber(5))             // lampo bianco
     enemy.flash = 0.07
     sfx('colpito')
+    if (Math.random() < 0.25) sfx('grugnito')       // ogni tanto lo zombie grugnisce quando è colpito
   }
 }
 
@@ -810,12 +971,14 @@ function heroTakesGem(heroSprite, gem) {
 }
 
 // L'eroe tocca un nemico: perde un punto vita, poi per un secondo è intoccabile
+function scuoti(durata, forza) { if (IMPOSTAZIONI.scosse) scene.cameras.main.shake(durata, forza) }   // le scosse si possono spegnere nelle impostazioni
+
 function enemyHitsHero(heroSprite, enemy) {
   if (gameState !== 'play' || hurtTimer > 0) return
   hurtTimer = 0.6                                // dopo una ferita si è intoccabili solo mezzo secondo: in mezzo alla folla la vita finisce in fretta
   life = life - 1
-  scene.cameras.main.shake(140, 0.008)
-  sfx('ferita')
+  scuoti(140, 0.008)
+  sfx('ferita'); sfx('ringhio')
   updateHud()
   if (life <= 0) endGame()
 }
@@ -866,7 +1029,7 @@ function heroTouchesFire(heroSprite, fire) {
   sparks.explode(14, fire.x, fire.y)
   hurtTimer = 0.6
   life = life - FUOCO_DANNO
-  scene.cameras.main.shake(140, 0.008)
+  scuoti(140, 0.008)
   sfx('fuoco')
   updateHud()
   if (life <= 0) endGame()
@@ -947,7 +1110,7 @@ function animaMorte() {
     onUpdate: function (tw) {
       if (!cambiato && tw.progress > 0.45) { cambiato = true; hero.setTexture(personaggioAttivo().prefisso + '_morto') }   // a metà caduta si vede già la schiena
     },
-    onComplete: function () { hero.setTint(0xb0b0b0); scene.cameras.main.shake(90, 0.004); sfx('colpito') }   // il tonfo
+    onComplete: function () { hero.setTint(0xb0b0b0); scuoti(90, 0.004); sfx('colpito') }   // il tonfo
   })
 }
 
@@ -1698,21 +1861,44 @@ var SFX = {
   menuMuovi: function () { rumore(0.05, 0.22, 4000, 'highpass'); suono({ f0: 210, f1: 150, dur: 0.06, vol: 0.14 }) },
   menuConferma: function () { suono({ f0: 95, f1: 48, dur: 0.4, vol: 0.7 }); rumore(0.28, 0.35, 1800, 'bandpass', 0, 3); suono({ tipo: 'sawtooth', f0: 420, f1: 190, dur: 0.16, vol: 0.12, filtro: 1500 }) },
   menuIndietro: function () { suono({ f0: 70, f1: 40, dur: 0.3, vol: 0.55 }); rumore(0.15, 0.25, 900, 'lowpass') },
-  gemito: function (v) {                          // il gemito di uno zombie. v (0..1) è quanto è vicino: più vicino, più forte
-    var f = 75 + Math.random() * 45, dur = 0.9 + Math.random() * 0.7
-    suono({ tipo: 'sawtooth', f0: f, f1: f * 0.62, dur: dur, vol: 0.3 * v, filtro: 430, vib: [5 + Math.random() * 3, 9], attacco: 0.2 })
-    rumore(dur * 0.8, 0.12 * v, 650 + Math.random() * 250, 'bandpass', 0.05, 3)
+  gemito: function (v) {                          // il verso di uno zombie, a caso tra quattro voci. v (0..1) è quanto è vicino: più vicino, più forte
+    var voce = Math.floor(Math.random() * 4)
+    if (voce === 0) {                             // il gemito lungo e cupo: "uuuhhh"
+      var f = 75 + Math.random() * 45, dur = 0.9 + Math.random() * 0.7
+      suono({ tipo: 'sawtooth', f0: f, f1: f * 0.62, dur: dur, vol: 0.3 * v, filtro: 430, vib: [5 + Math.random() * 3, 9], attacco: 0.2 })
+      rumore(dur * 0.8, 0.12 * v, 650 + Math.random() * 250, 'bandpass', 0.05, 3)
+    } else if (voce === 1) {                      // il ringhio: gutturale e tremolante, con un po' di fruscio
+      var g = 90 + Math.random() * 40, d1 = 0.5 + Math.random() * 0.4
+      suono({ tipo: 'square', f0: g, f1: g * 0.7, dur: d1, vol: 0.2 * v, filtro: 520, vib: [22, 20], attacco: 0.06 })
+      rumore(d1, 0.22 * v, 380, 'bandpass', 0, 2.5)
+    } else if (voce === 2) {                      // il rantolo: aria rauca che sale e poi cade, come un respiro bagnato
+      var d2 = 0.7 + Math.random() * 0.5
+      rumore(d2, 0.32 * v, 1100 + Math.random() * 500, 'bandpass', 0, 4)
+      suono({ tipo: 'sawtooth', f0: 150, f1: 95, dur: d2, vol: 0.1 * v, filtro: 700, vib: [11, 14], attacco: 0.25 })
+    } else {                                      // il lamento: più acuto, la voce si spezza e scende
+      var h = 190 + Math.random() * 70, d3 = 0.8 + Math.random() * 0.5
+      suono({ tipo: 'sawtooth', f0: h, f1: h * 0.55, dur: d3, vol: 0.16 * v, filtro: 900, vib: [8, 25], attacco: 0.12 })
+      suono({ tipo: 'sawtooth', f0: h * 1.5, f1: h * 0.8, dur: d3 * 0.7, vol: 0.05 * v, filtro: 1200, vib: [13, 30], attacco: 0.15 })
+    }
+  },
+  ringhio: function () {                          // lo zombie ti morde: un verso aggressivo e breve
+    suono({ tipo: 'sawtooth', f0: 210, f1: 90, dur: 0.35, vol: 0.4, filtro: 1100, vib: [30, 30], attacco: 0.02 })
+    rumore(0.3, 0.45, 700, 'bandpass', 0, 2)
+  },
+  grugnito: function () {                         // lo zombie è colpito ma non muore: un grugnito corto
+    var f = 100 + Math.random() * 60
+    suono({ tipo: 'sawtooth', f0: f, f1: f * 0.6, dur: 0.2, vol: 0.22, filtro: 600, vib: [18, 12], attacco: 0.02 })
   },
   lontano: function () {                          // nel buio: un gemito lontano o un colpo metallico
     if (Math.random() < 0.6) SFX.gemito(0.35)
     else { rumore(0.25, 0.18, 900, 'bandpass', 0, 4); suono({ f0: 233, dur: 1.4, vol: 0.1 }); suono({ f0: 349, dur: 1, vol: 0.05 }) }
   },
 }
-var SFX_ATTESA = { sparo: 40, colpito: 45, morto: 60, goccia: 40, ferita: 150, fuoco: 150, esplosione: 60, lancio: 150, passo: 120, menuMuovi: 40, gemito: 250 }   // millesimi minimi tra due volte
+var SFX_ATTESA = { sparo: 40, colpito: 45, morto: 60, goccia: 40, ferita: 150, fuoco: 150, esplosione: 60, lancio: 150, passo: 120, menuMuovi: 40, gemito: 250, ringhio: 200, grugnito: 120 }   // millesimi minimi tra due volte
 
 function sfx(nome, a) {
   if (!ac || SUONI_ATTIVI === false || !SFX[nome]) return
-  if (gameState === 'menu' && (nome === 'sparo' || nome === 'colpito' || nome === 'morto' || nome === 'goccia' || nome === 'passo' || nome === 'esplosione' || nome === 'lancio')) return   // nel menu la dimostrazione è muta: si sente solo l'ambiente
+  if (gameState === 'menu' && (nome === 'sparo' || nome === 'colpito' || nome === 'morto' || nome === 'goccia' || nome === 'passo' || nome === 'esplosione' || nome === 'lancio' || nome === 'ringhio' || nome === 'grugnito')) return   // nel menu la dimostrazione è muta: si sente solo l'ambiente
   var ora = performance.now()
   if (ora - (horror.ultimo[nome] || 0) < (SFX_ATTESA[nome] || 0)) return
   horror.ultimo[nome] = ora
@@ -1795,6 +1981,38 @@ function livelloAmbiente(v) {                     // quanto è forte l'ambiente:
 function accendiSuoni() { unlockAudio(); avviaAmbiente(); livelloAmbiente(gameState === 'play' ? 0.2 : (gameState === 'gameover' ? 0.05 : 0.14)) }
 addEventListener('keydown', accendiSuoni)
 addEventListener('pointerdown', accendiSuoni)
+
+// Le IMPOSTAZIONI del menu: si salvano nel browser. Effetti e musica sono percentuali (0-100).
+var IMPOSTAZIONI = { effetti: Math.round(VOLUME * 100), musica: 100, scosse: true }
+try { var salvate = JSON.parse(localStorage.getItem('zombie-survivors-impostazioni')); if (salvate) for (var chiave in IMPOSTAZIONI) if (salvate[chiave] !== undefined) IMPOSTAZIONI[chiave] = salvate[chiave] } catch (e) {}
+var VOLUME_MUSICA_BASE = VOLUME_MUSICA
+function applicaImpostazioni() {
+  VOLUME = IMPOSTAZIONI.effetti / 100
+  VOLUME_MUSICA = VOLUME_MUSICA_BASE * IMPOSTAZIONI.musica / 100
+  VOLUME_PIANO = IMPOSTAZIONI.musica / 100
+  if (ac && horror.master) horrorBus()                                  // il volume degli effetti si aggiorna subito
+  livelloAmbiente(gameState === 'play' ? 0.2 : (gameState === 'gameover' ? 0.05 : 0.14))   // e anche quello della musica
+  try { localStorage.setItem('zombie-survivors-impostazioni', JSON.stringify(IMPOSTAZIONI)) } catch (e) {}
+}
+function scriviImpostazioni() {                   // aggiorna le scritte dei bottoni
+  var cur = [['btn-vol-eff', IMPOSTAZIONI.effetti], ['btn-vol-mus', IMPOSTAZIONI.musica]]
+  for (var ci = 0; ci < cur.length; ci++) {         // il cursore: la barra si riempie e a destra c'è la percentuale
+    var bt = document.getElementById(cur[ci][0])
+    bt.querySelector('.valore').textContent = cur[ci][1] + '%'
+    bt.querySelector('.riempi').style.width = cur[ci][1] + '%'
+  }
+  document.getElementById('btn-intero').textContent = 'SCHERMO INTERO: ' + (document.fullscreenElement ? 'SÌ' : 'NO')
+  document.getElementById('btn-scosse').textContent = 'SCOSSE DELLO SCHERMO: ' + (IMPOSTAZIONI.scosse ? 'SÌ' : 'NO')
+}
+function impostaVolume(chi, valore) {            // porta il cursore a un valore preciso (0-100, a passi di 5)
+  IMPOSTAZIONI[chi] = Math.max(0, Math.min(100, Math.round(valore / 5) * 5)); applicaImpostazioni(); scriviImpostazioni()
+}
+function cambiaVolume(chi, delta) {               // delta: +10, -10, oppure 'giro' (+10 e, dopo il 100, si riparte da 0)
+  var v = IMPOSTAZIONI[chi]
+  v = delta === 'giro' ? (v >= 100 ? 0 : v + 10) : Math.max(0, Math.min(100, v + delta))
+  IMPOSTAZIONI[chi] = v; applicaImpostazioni(); scriviImpostazioni(); sfx('menuMuovi')
+}
+applicaImpostazioni()
 
 // Suoni che dipendono dal tempo: gemiti degli zombie, battito del cuore, gong a ogni ondata.
 var tGemito = 3, tBattito = 0, ondataSentita = 1
@@ -1932,13 +2150,14 @@ function mostraPagina(nome) {                     // una sola pagina del menu al
   var pagine = document.querySelectorAll('#menu .pagina')
   for (var i = 0; i < pagine.length; i++) pagine[i].classList.toggle('attiva', pagine[i].id === 'pag-' + nome)
   mostraSfondoMenu(gameState === 'menu')      // lo sfondo con la foresta e le città in fiamme: in tutte le pagine del menu iniziale (non in pausa né a fine partita)
-  document.getElementById('menu').classList.toggle('centrato', ['difficolta', 'personaggio', 'regole', 'comandi', 'record'].indexOf(nome) >= 0)
+  document.getElementById('menu').classList.toggle('centrato', ['difficolta', 'personaggio', 'regole', 'comandi', 'record', 'impostazioni', 'audio', 'schermo', 'riconoscimenti', 'novita'].indexOf(nome) >= 0)
   if (gameState === 'menu' && ui && ui.title) ui.title.setVisible(nome === 'menu')   // il logo si vede solo nella pagina principale, non nei menu che si aprono da lì
-  if (nome === 'difficolta') ritorno = 'menu'                // da ogni pagina si torna a quella da cui si è arrivati: difficoltà -> menu, personaggio -> difficoltà
-  if (nome === 'personaggio') ritorno = 'difficolta'
+  if (nome === 'impostazioni') ritorno = 'menu'               // tornando da AUDIO o SCHERMO, da qui si deve tornare al menu (non a se stessa)
+  if (nome === 'personaggio') ritorno = 'menu'               // da ogni pagina si torna a quella da cui si è arrivati: personaggio -> menu, difficoltà -> personaggio
+  if (nome === 'difficolta') ritorno = 'personaggio'
   if (nome === 'personaggio') animaAnteprima()
   if (tornando && memoriaSel['pag-' + nome] >= 0) selezionaBottone(memoriaSel['pag-' + nome])
-  else selezionaBottone(nome === 'menu' || nome === 'pausa' || nome === 'fine' ? 0 : (nome === 'difficolta' ? 1 : (nome === 'personaggio' ? 0 : -1)))      // nelle altre pagine il bottone si riempie solo se lo selezioni
+  else selezionaBottone(nome === 'menu' || nome === 'pausa' || nome === 'fine' ? 0 : (nome === 'difficolta' ? 1 : (nome === 'personaggio' || nome === 'impostazioni' || nome === 'audio' || nome === 'schermo' ? 0 : -1)))      // nelle altre pagine il bottone si riempie solo se lo selezioni
 }
 
 // La selezione: il bottone evidenziato. Si muove con le frecce (o W S) e col mouse; INVIO o SPAZIO lo premono.
@@ -1970,11 +2189,13 @@ addEventListener('keydown', function (e) {
   var paginaAttiva = document.querySelector('#menu .pagina.attiva').id
   if (k === 'Backspace' && paginaAttiva === 'pag-pausa') riprendi()      // nella pagina principale della pausa, BACKSPACE toglie la pausa
   else if (k === 'Backspace' && paginaAttiva !== 'pag-menu' && paginaAttiva !== 'pag-pausa' && paginaAttiva !== 'pag-fine') { sfx('menuIndietro'); mostraPagina(ritorno) }
+  else if (paginaAttiva === 'pag-audio' && selezionato >= 0 && lista[selezionato].id.indexOf('btn-vol-') === 0 && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'A' || k === 'd' || k === 'D'))
+    cambiaVolume(lista[selezionato].id === 'btn-vol-eff' ? 'effetti' : 'musica', (k === 'ArrowRight' || k === 'd' || k === 'D') ? 5 : -5)   // le frecce destra/sinistra alzano e abbassano il volume
   else if (k === 'ArrowDown' || k === 'ArrowRight' || k === 's' || k === 'S' || k === 'd' || k === 'D') selezionaBottone(passo(lista, selezionato, 1), true)
   else if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'w' || k === 'W' || k === 'a' || k === 'A') selezionaBottone(passo(lista, Math.max(0, selezionato), -1), true)   // oltre il primo si torna all'ultimo, e viceversa
   else if (k === 'Enter' || k === ' ') {
     var scelto = lista[Math.max(0, selezionato)]
-    if (!scelto.classList.contains('indietro')) scelto.click()      // INVIO e SPAZIO servono solo per ENTRARE nei menu: per tornare indietro c'è BACKSPACE (o il mouse)
+    if (!scelto.classList.contains('indietro')) scelto.click()      // INVIO e SPAZIO servono solo per ENTRARE nei menu: per tornare indietro c'è solo BACKSPACE (o il mouse)
   }
   else return
   e.preventDefault()
@@ -2031,11 +2252,12 @@ function dallaPausaAlMenu() {                     // bottone MENU PRINCIPALE del
 // IL MENU DEL GAME OVER: compare quando la vita finisce, con le statistiche della partita e due bottoni.
 // ------------------------------------------------------------
 function riempiRecord() {                         // la tabella dei record migliori, una riga per difficoltà
-  var h = '<h2>STATISTICHE</h2><table class="tabella"><tr><th>DIFFICOLTÀ</th><th>PUNTI</th><th>TEMPO</th><th>ZOMBIE</th><th>LIVELLO</th><th>ONDATA</th><th>PARTITE</th></tr>'
+  var h = '<h2>STATISTICHE</h2><table class="tabella"><tr><th>DIFFICOLTÀ</th><th>PUNTI</th><th>RANGO</th><th>TEMPO</th><th>ZOMBIE</th><th>LIVELLO</th><th>ONDATA</th><th>PARTITE</th></tr>'
   for (var i = 0; i < DIFFICOLTA.length; i++) {
     var id = DIFFICOLTA[i].id, st = caricaStat(id), punti = 0
     try { punti = +localStorage.getItem(chiaveRecord(id)) || 0 } catch (e) {}
-    h += '<tr><td>' + DIFFICOLTA[i].nome + '</td><td>' + punti + '</td><td>' + formatTime(st.tempo) + '</td><td>' + st.zombie + '</td><td>' + st.livello + '</td><td>' + st.ondata + '</td><td>' + st.partite + '</td></tr>'
+    var rg = rangoPunti(punti), rango = st.partite > 0 || punti > 0 ? '<b style="color:' + rg.colore + '">' + rg.lettera + '</b>' : '-'   // il rango del punteggio migliore (un trattino se non hai ancora giocato)
+    h += '<tr><td>' + DIFFICOLTA[i].nome + '</td><td>' + punti + '</td><td>' + rango + '</td><td>' + formatTime(st.tempo) + '</td><td>' + st.zombie + '</td><td>' + st.livello + '</td><td>' + st.ondata + '</td><td>' + st.partite + '</td></tr>'
   }
   document.getElementById('record-tab').innerHTML = h + '</table>'
 }
@@ -2049,6 +2271,7 @@ function riempiStatistiche(isRecord) {          // scrive le statistiche della p
     'ZOMBIE ELIMINATI: ' + kills,
     'LIVELLO: ' + level + '   ONDATA: ' + wave,
     'PUNTI: ' + currentScore(),
+    'RANGO: ' + rangoPunti(currentScore()).lettera,
   ]
   righe.push(isRecord ? 'NUOVO RECORD!' : 'RECORD: ' + bestScore)
   for (var i = 0; i < righe.length; i++) {
@@ -2062,6 +2285,10 @@ function riempiStatistiche(isRecord) {          // scrive le statistiche della p
 function apriFine(isRecord) {
   inFine = true; ritorno = 'fine'; memoriaSel = {}
   riempiStatistiche(isRecord)
+  var rg = rangoPunti(currentScore()), el = document.getElementById('fine-rango')
+  el.textContent = rg.lettera; el.style.color = rg.colore                              // il rango della partita, in grande
+  var dati = [['PUNTI', currentScore(), 'grande'], ['SOPRAVVISSUTO', formatTime(Math.floor(survived))], ['ZOMBIE ELIMINATI', kills], ['LIVELLO', level], ['ONDATA', wave], ['DIFFICOLTÀ', trovaDifficolta(difficoltaScelta).nome]]
+  document.getElementById('fine-dati').innerHTML = dati.map(function (d) { return '<span class="' + (d[2] || '') + '">' + d[0] + '</span><span class="v ' + (d[2] || '') + '">' + d[1] + '</span>' }).join('')
   document.getElementById('fine-record').style.display = isRecord ? 'block' : 'none'   // il record si vede subito anche nella pagina principale
   var m = document.getElementById('menu')
   m.classList.remove('pausa'); m.classList.add('aperto', 'fine')
@@ -2083,7 +2310,7 @@ function dalFineAlMenu() {                        // bottone MENU PRINCIPALE del
 addEventListener('blur', function () { if (gameState === 'play' && !menuAperto && !inPausa) apriPausa() })
 
 var difficoltaScelta = 'normale'
-var difficoltaInAttesa = 'normale'               // la difficoltà cliccata, in attesa che si scelga il personaggio
+var personaggioInAttesa = null                    // il personaggio cliccato, in attesa che si scelga la difficoltà
 var personaggioScelto = PERSONAGGI[0].id
 var anteprimaPasso = 0
 
@@ -2163,12 +2390,12 @@ function preparaMenu() {
   m.style.setProperty('--font', fontFamily())
   m.style.setProperty('--testo', col(COLORE_TESTO))
   m.style.setProperty('--sangue', col(COLORE_SANGUE))
-  document.getElementById('btn-gioca').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; mostraPagina('difficolta') }   // GIOCA apre la scelta della difficoltà
+  document.getElementById('btn-gioca').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; mostraPagina('personaggio') }   // GIOCA apre la scelta del personaggio
   var contenitore = document.getElementById('diff-bottoni')                                        // un bottone per ogni riga di DIFFICOLTA
   for (var di = 0; di < DIFFICOLTA.length; di++) {
     var bd = document.createElement('button')
     bd.textContent = DIFFICOLTA[di].nome; bd.dataset.info = DIFFICOLTA[di].info
-    bd.onclick = (function (id) { return function () { sfx('menuConferma'); difficoltaInAttesa = id; ritorno = 'difficolta'; mostraPagina('personaggio') } })(DIFFICOLTA[di].id)   // dopo la difficoltà si sceglie il personaggio
+    bd.onclick = (function (id) { return function () { sfx('menuConferma'); personaggioScelto = personaggioInAttesa; iniziaDalMenu(id) } })(DIFFICOLTA[di].id)   // dopo la difficoltà si sceglie il personaggio
     contenitore.appendChild(bd)
   }
   var contPers = document.getElementById('pers-bottoni')                                             // un bottone per ogni riga di PERSONAGGI
@@ -2179,7 +2406,7 @@ function preparaMenu() {
     else { var ic = document.createElement('canvas'); ic.id = 'icona-' + PERSONAGGI[pi].id; bp.appendChild(ic) }
     bp.onclick = (function (pers) { return function () {
       if (pers.bloccato) { sfx('menuIndietro'); return }                                          // i bloccati non si possono scegliere
-      personaggioScelto = pers.id; iniziaDalMenu(difficoltaInAttesa)
+      personaggioInAttesa = pers.id; ritorno = 'personaggio'; sfx('menuConferma'); mostraPagina('difficolta')
     } })(PERSONAGGI[pi])
     contPers.appendChild(bp)
   }
@@ -2195,6 +2422,26 @@ function preparaMenu() {
   document.getElementById('btn-menu-f').onclick = dalFineAlMenu
   document.getElementById('btn-stat-p').onclick = function () { sfx('menuConferma'); riempiStatistiche(false); ritorno = 'pausa'; mostraPagina('stat') }   // le statistiche della partita in corso
   document.getElementById('btn-stat').onclick = function () { sfx('menuConferma'); mostraPagina('stat') }   // le statistiche (ritorno = 'fine')
+  document.getElementById('btn-versione').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; document.getElementById('novita-box').scrollTop = 0; mostraPagina('novita') }   // VERSION 1.3: le note della patch
+  document.getElementById('btn-impostazioni').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; scriviImpostazioni(); mostraPagina('impostazioni') }
+  document.getElementById('btn-riconoscimenti').onclick = function () { sfx('menuConferma'); ritorno = 'menu'; var tc = document.getElementById('titoli-scorri'); tc.style.animation = 'none'; void tc.offsetWidth; tc.style.animation = ''; mostraPagina('riconoscimenti') }   // i titoli ripartono dall'inizio
+  document.getElementById('btn-imp-audio').onclick = function () { sfx('menuConferma'); ritorno = 'impostazioni'; scriviImpostazioni(); mostraPagina('audio') }
+  document.getElementById('btn-imp-schermo').onclick = function () { sfx('menuConferma'); ritorno = 'impostazioni'; scriviImpostazioni(); mostraPagina('schermo') }
+  var cursori = [['btn-vol-eff', 'effetti'], ['btn-vol-mus', 'musica']]
+  cursori.forEach(function (c) {
+    var bt = document.getElementById(c[0]), barra = bt.querySelector('.barra'), tiene = false
+    function daMouse(e) { var q = barra.getBoundingClientRect(); impostaVolume(c[1], (e.clientX - q.left) / q.width * 100) }
+    barra.onpointerdown = function (e) { tiene = true; barra.setPointerCapture(e.pointerId); daMouse(e); e.stopPropagation() }   // si trascina la barra col mouse
+    barra.onpointermove = function (e) { if (tiene) daMouse(e) }
+    barra.onpointerup = function (e) { tiene = false; sfx('menuMuovi') }
+    bt.onclick = function (e) { if (e.detail === 0) cambiaVolume(c[1], 'giro') }   // INVIO sul cursore: +10% (il clic del mouse è gestito dalla barra)
+  })
+  document.getElementById('btn-intero').onclick = function () {
+    sfx('menuConferma')
+    if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen()
+  }
+  document.addEventListener('fullscreenchange', scriviImpostazioni)
+  document.getElementById('btn-scosse').onclick = function () { sfx('menuConferma'); IMPOSTAZIONI.scosse = !IMPOSTAZIONI.scosse; applicaImpostazioni(); scriviImpostazioni() }
   document.getElementById('btn-esci').onclick = esci
   // Il mouse sopra un bottone lo seleziona, ma solo se si MUOVE davvero. Se il puntatore sta fermo e cambia la pagina sotto di lui
   // (per esempio tornando al menu con BACKSPACE) il browser lo "sposta" lo stesso su un altro bottone: lo ignoriamo guardando se le coordinate sono cambiate.
@@ -2411,7 +2658,7 @@ function makeHud() {
   // menu e game over
   ui.dim = scene.add.rectangle(0, 0, WIDTH, HEIGHT, colorNumber(COLORE_SFONDO), 0.72).setOrigin(0, 0).setDepth(18)
   var art = isArt()
-  ui.title = scene.add.text(WIDTH / 2, HEIGHT * 0.26, '', { fontFamily: art ? 'Menlo, Consolas, "Courier New", monospace' : fontFamily(), fontStyle: 'bold', color: col(COLORE_SANGUE), align: 'left' })
+  ui.title = scene.add.text(WIDTH / 2, HEIGHT * 0.21, '', { fontFamily: art ? 'Menlo, Consolas, "Courier New", monospace' : fontFamily(), fontStyle: 'bold', color: col(COLORE_SANGUE), align: 'left' })
   ui.title.setOrigin(0.5, 0.5).setDepth(20).setResolution(2)
   ui.title.texture.setFilter(Phaser.Textures.FilterMode.LINEAR)
   ui.line1 = label(WIDTH / 2, HEIGHT * 0.45, 22, 0.5, COLORE_EROE)
@@ -2425,7 +2672,7 @@ function setTitle(text, big) {
     var lines = text.replace(/^\s*\n/, '').replace(/\s+$/, '').split('\n'), longest = 1
     for (var i = 0; i < lines.length; i++) longest = Math.max(longest, lines[i].length)
     ui.title.setText(lines.join('\n'))
-    ui.title.setFontSize(Math.min(24, Math.floor(880 / (longest * 0.61)), Math.floor(260 / (lines.length * 1.2))) + 'px')   // deve stare sia in larghezza che in altezza (sopra i bottoni)
+    ui.title.setFontSize(Math.min(24, Math.floor(880 / (longest * 0.61)), Math.floor(210 / (lines.length * 1.2))) + 'px')   // deve stare sia in larghezza che in altezza (sopra i bottoni)
   } else {
     ui.title.setFontSize(big + 'px')
   }
