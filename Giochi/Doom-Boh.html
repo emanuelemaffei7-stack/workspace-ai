@@ -56,6 +56,9 @@
   Scegliete il font su fonts.google.com, copiate il <link> che vi dà e incollatelo qui sotto,
   poi scrivete il nome in FONT, es. FONT = 'Press Start 2P'.
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne+Mono&display=swap" rel="stylesheet">
 
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
@@ -69,13 +72,32 @@
   #mirino { position: absolute; left: 50%; top: 50%; width: 1.1em; height: 1.1em; margin: -0.55em 0 0 -0.55em;
             background: linear-gradient(currentColor, currentColor) center / 100% 0.12em no-repeat, linear-gradient(currentColor, currentColor) center / 0.12em 100% no-repeat; }
   #ferita { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-  .hud { position: absolute; text-shadow: 0.08em 0.08em 0 #000; white-space: pre; }
-  #vita { left: 2%; bottom: 3%; } #munizioni { left: 2%; bottom: 9%; } #chiave { right: 2%; bottom: 3%; }
-  #tempo { left: 50%; top: 3%; transform: translateX(-50%); font-size: 1.8em; } #record { right: 2%; top: 3%; }
-  #nemici { left: 2%; top: 3%; }
+  /* L'HUD, da gioco d'azione di oggi: niente scatole, numeri grandi, etichette piccole, barre sottili e una sfumatura scura ai bordi
+     che tiene leggibili le scritte. Colori Backrooms: crema, giallo carta da parati; rosso quando c'è pericolo. */
+  .hud { position: absolute; color: #fff3c4; font-weight: bold; letter-spacing: 0.06em; white-space: pre; text-shadow: 0 0.08em 0.25em rgba(0, 0, 0, 0.95); }
+  .hud .et { display: block; font-size: 0.6em; letter-spacing: 0.28em; color: #d9c256; }
+  .hud .num { display: block; font-size: 2.3em; line-height: 1; letter-spacing: 0.02em; }
+  .hud .tot { font-size: 0.45em; opacity: 0.7; letter-spacing: 0.1em; }
+  .hud .barra { display: block; width: 11em; height: 0.4em; margin-top: 0.4em; background: rgba(255, 255, 255, 0.16); border-radius: 1em; overflow: hidden; }
+  .hud .barra i { display: block; height: 100%; border-radius: 1em; background: linear-gradient(90deg, #e8b800, #ffe96b); transition: width 0.15s; }
+  .hud:empty { visibility: hidden; }
+  #vita, #chiave { left: 0; padding: 0.5em 4em 0.5em 2.4%; background: linear-gradient(90deg, rgba(20, 14, 0, 0.62), rgba(20, 14, 0, 0)); }
+  #munizioni, #nemici { right: 0; padding: 0.5em 2.4% 0.5em 4em; text-align: right; background: linear-gradient(270deg, rgba(20, 14, 0, 0.62), rgba(20, 14, 0, 0)); }
+  #nemici .barra { margin-left: auto; width: 9em; }
+  #vita { bottom: 3%; } #chiave { bottom: 19%; } #munizioni { bottom: 3%; } #nemici { top: 3%; }
+  #tempo { left: 50%; top: 2%; transform: translateX(-50%); font-size: 2em; letter-spacing: 0.12em; color: #fff3c4; }
+  #record { left: 50%; top: 11%; transform: translateX(-50%); font-size: 0.7em; letter-spacing: 0.25em; color: #d9c256; }
+  .chiavi { display: flex; gap: 0.45em; margin-top: 0.3em; }
+  .chiavi b { width: 1.1em; height: 1.1em; border-radius: 50%; box-sizing: border-box; border: 0.14em solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.35); }
+  .chiavi b.presa { border-color: #fff; box-shadow: 0 0 0.8em currentColor; }
+  #vita.pericolo .num, #vita.pericolo .et { color: #ff6b4a; animation: pericolo 0.7s steps(2) infinite; }   /* poca vita: il numero diventa rosso e lampeggia */
+  #vita.pericolo .barra i { background: linear-gradient(90deg, #b8301c, #ff6b4a); }
+  #munizioni.poche .num { color: #ff6b4a; }                                     /* poche munizioni: il numero diventa rosso */
+  @keyframes pericolo { 50% { opacity: 0.5; } }
   #avviso { left: 50%; top: 18%; transform: translateX(-50%); font-size: 1.3em; display: none; }
   #schermo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-  #cartello { margin: 0 0 1em; }
+  #cartello { margin: 0 0 1em; animation: neonLogo 5.3s infinite; }   /* anche il logo sfarfalla come un neon (a tempi diversi dal menu) */
+  @keyframes neonLogo { 0%, 100% { opacity: 1; } 22% { opacity: 1; } 23% { opacity: 0.6; } 24% { opacity: 1; } 25% { opacity: 0.35; } 26% { opacity: 1; } 27% { opacity: 0.8; } 28% { opacity: 1; } 70% { opacity: 1; } 71% { opacity: 0.55; } 72% { opacity: 1; } }
   #titolo { margin: 0; line-height: 1; white-space: pre; font-family: inherit; font-weight: bold; }
   #titolo.art { font-family: Menlo, Consolas, "Courier New", monospace; font-weight: normal; line-height: 1.05; margin: -0.5em 0 0; text-align: left;   /* a sinistra: così le righe restano allineate; il margine negativo toglie lo spazio vuoto sopra i _ */
                padding: 0 0.4em 0.4em; }                          /* spazio interno del pannello: più piccolo = pannello più stretto */
@@ -83,14 +105,77 @@
   #riga1 { font-size: 1.35em; margin: 0 0 0.5em; } #riga2 { margin: 0 0 2.6em; }
   #inizia { font-size: 1.5em; margin: 0; animation: lampeggia 0.9s steps(2) infinite; }
   @keyframes lampeggia { 50% { opacity: 0.45; } }
-  #regole { position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); text-align: left; cursor: pointer; }
-  #regole .pannello { max-width: 92%; padding: 0.7em 1.3em 0.8em; background: rgba(46, 36, 8, 0.95); box-shadow: 0 0 0 0.12em #a08d2c; font-weight: normal; font-size: 0.72em; line-height: 1.32; }
+  #regole { position: absolute; inset: 0; z-index: 5; display: none;  align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.78); text-align: left; cursor: pointer; }
+  #regole .pannello { min-width: 22em; max-width: 92%; padding: 0.7em 1.3em 0.8em; background: rgba(46, 36, 8, 0.95); box-shadow: 0 0 0 0.12em #a08d2c; font-weight: normal; font-size: 1em; line-height: 1.3; }
   #regole h2 { margin: 0 0 0.5em; font-size: 1.5em; text-align: center; }
   #regole h3 { margin: 0.7em 0 0.2em; font-size: 1.05em; color: #ffe96b; }
   #regole h3:first-child { margin-top: 0; }
   #regole p { margin: 0 0 0.15em; }
   #regole .colonne { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2em; }
-  #regole .chiudi { margin-top: 0.8em; text-align: center; opacity: 0.8; }
+  /* il tasto INDIETRO: un riquadro tutto suo in basso a destra, in tutti i menu (sempre acceso, si clicca col mouse; ESC fa lo stesso) */
+  #indietroBr { position: absolute; right: 3%; bottom: 4%; z-index: 6; display: none; padding: 0.2em 0.9em; font-size: 0.7em; letter-spacing: 0.1em; cursor: pointer; background: #c9b23c; color: #2a2208; box-shadow: 0 0 0 0.12em #a08d2c, 0 0 1em rgba(220, 200, 100, 0.55); animation: neon 4s infinite; }
+  /* LA MODALITÀ CRT: righe orizzontali come sui vecchi monitor, bordi scuri e un leggero tremolio. Sta sopra a tutto e non intercetta il mouse */
+  #crt { position: absolute; inset: 0; z-index: 8; display: none; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0.32) 0.08em, rgba(0, 0, 0, 0) 0.08em, rgba(0, 0, 0, 0) 0.2em); box-shadow: inset 0 0 6em rgba(0, 0, 0, 0.55); animation: crtTremolio 0.12s steps(2) infinite; }
+  @keyframes crtTremolio { 0% { opacity: 1; } 100% { opacity: 0.88; } }
+  /* il numero di versione, in basso a sinistra del menu principale */
+  #versione { position: absolute; left: 2%; bottom: 3%; z-index: 4; display: none; font-size: 0.5em; letter-spacing: 0.14em; color: #fff3c4; text-shadow: 0.08em 0.08em 0 #000, 0 0 0.5em rgba(0, 0, 0, 0.9); cursor: pointer; padding: 0.4em 0.6em; margin: -0.4em -0.6em; }
+  #versione:hover { color: #ffe96b; text-decoration: underline; }
+  #indietroBr:hover { background: #ffe96b; }
+  /* IL MENU PRINCIPALE, a tema Backrooms: carta da parati gialla, neon che sfarfallano, voce scelta come un'insegna accesa */
+  #menuBr { display: none; margin-top: 0.3em; padding: 0.5em 0.4em; min-width: 15em; background: rgba(46, 36, 8, 0.82); box-shadow: 0 0 0 0.12em #a08d2c, 0 0 2em rgba(201, 178, 60, 0.25); animation: neon 4s infinite; }
+  @keyframes neon { 0%, 100% { opacity: 1; } 91% { opacity: 1; } 92% { opacity: 0.72; } 93% { opacity: 1; } 95% { opacity: 0.55; } 96% { opacity: 1; } }
+  .voceBr { margin: 0.12em 0; padding: 0.1em 1.2em; font-size: 1.05em; letter-spacing: 0.14em; color: #dcc864; text-shadow: 0.08em 0.08em 0 #000; cursor: pointer; white-space: pre; }
+  #menuBr .titoloBr { text-align: center; color: #ffe96b; letter-spacing: 0.2em; font-size: 0.9em; margin-bottom: 0.3em; }
+  #menuBr .descrBr { text-align: center; font-size: 0.6em; letter-spacing: 0.08em; opacity: 0.85; margin-top: 0.4em; }
+  .voceBr .freccia { visibility: hidden; }
+  .voceBr.scelta { background: #c9b23c; color: #2a2208; text-shadow: none; box-shadow: 0 0 1em rgba(220, 200, 100, 0.55); }
+  .voceBr.scelta .freccia { visibility: visible; }
+  /* I RICONOSCIMENTI come titoli di coda: il titolo fermo in cima, i nomi che salgono dal basso e spariscono sotto il titolo */
+  #crediti { position: absolute; inset: 0; z-index: 5; display: none; overflow: hidden; text-align: center; background: rgba(0, 0, 0, 0.8); cursor: pointer; }
+  #crediti .cornice { position: absolute; inset: 0; clip-path: inset(17% 0 0 0); }
+  #crediti .dentro { position: absolute; left: 0; width: 100%; padding-bottom: 8%; }
+  #crediti .titoloCr { position: absolute; left: 0; top: 0; width: 100%; padding: 0.7em 0 0.5em; font-size: 2.2em; letter-spacing: 0.2em; color: #ffe96b; text-shadow: 0.06em 0.06em 0 #000, 0 0 0.6em rgba(255, 233, 107, 0.5); }
+  #crediti .ruolo { display: block; margin-top: 2.2em; font-size: 0.7em; letter-spacing: 0.3em; color: #d9c256; }
+  #crediti .nome { display: block; margin-top: 0.2em; font-size: 1.3em; color: #fff3c4; text-shadow: 0.08em 0.08em 0 #000; }
+  #crediti .finale { margin-top: 1em; font-size: 1.5em; color: #ffe96b; }   /* le ultime due frasi */
+  #regole .lore { margin: 0 0 0.7em; padding-bottom: 0.7em; text-align: center; font-style: italic; border-bottom: 1px dashed #a08d2c; }
+  #regole .patch { width: 36em; max-width: 100%; max-height: 17em; overflow-y: auto; padding-right: 0.6em; }
+  #regole .patch { scrollbar-width: thin; scrollbar-color: #ffe96b #1f1805; }
+  #regole .patch::-webkit-scrollbar { width: 0.7em; }
+  #regole .patch::-webkit-scrollbar-track { background: #1f1805; box-shadow: inset 0 0 0 0.1em #a08d2c; border-radius: 0.4em; }
+  #regole .patch::-webkit-scrollbar-thumb { background: #ffe96b; border: 0.12em solid #1f1805; border-radius: 0.4em; }
+  #regole .patch::-webkit-scrollbar-thumb:hover { background: #fff3c4; }
+  #regole .patch .vTit { color: #ffe96b; font-size: 1.15em; letter-spacing: 0.12em; margin: 0.2em 0 0.3em; }
+  #regole .patch .vTit + .sotto { margin-top: 0; }
+  #regole .patch .sotto { margin: 0.9em 0 0.2em; color: #ffe96b; letter-spacing: 0.1em; font-size: 0.8em; border-bottom: 1px dashed #a08d2c; }
+  #regole .patch ul { list-style: none; margin: 0; padding: 0; }
+  #regole .patch li { position: relative; padding-left: 1.3em; margin-top: 0.3em; font-size: 0.85em; }
+  #regole .patch li::before { content: ''; position: absolute; left: 0.1em; top: 0.4em; width: 0.45em; height: 0.45em; background: #ffe96b; border-radius: 50%; }
+  #regole .patch li b { color: #ffe96b; font-weight: normal; letter-spacing: 0.06em; }
+  #regole .pannello.largo { width: 40em; }
+  #regole .elenco { list-style: none; margin: 0 auto; padding: 0; width: fit-content; }
+  #regole .elenco li { position: relative; padding-left: 1.3em; margin-top: 0.3em; white-space: nowrap; }
+  #regole .elenco li::before { content: ''; position: absolute; left: 0.1em; top: 0.4em; width: 0.5em; height: 0.5em; background: #ffe96b; border-radius: 50%; }
+  #regole .riga { margin: 0.2em 0; padding: 0.1em 0.8em; letter-spacing: 0.1em; cursor: pointer; display: flex; justify-content: space-between; gap: 2em; }
+  #regole .riga.centro { justify-content: center; font-size: 1.3em; margin: 0.4em 0; }
+  #regole .barra { position: relative; display: inline-block; width: 12em; height: 0.6em; margin: 0.35em 0.4em; background: #5a4a10; border-radius: 1em; box-shadow: inset 0 0 0 0.1em #a08d2c; }
+  #regole .barra .riempi { position: absolute; left: 0; top: 0; bottom: 0; background: #c9b23c; border-radius: 1em; }
+  #regole .barra .pomello { position: absolute; top: 50%; width: 1.1em; height: 1.1em; margin: -0.55em 0 0 -0.55em; border-radius: 50%; background: #ffe96b; box-shadow: 0 0 0 0.12em #2a2208, 0 0 0.6em rgba(255, 233, 107, 0.7); }
+  /* la riga scelta è gialla: la linea del volume ci sta sopra in scuro, con il pallino crema, così la parte piena e quella vuota si distinguono */
+  #regole .riga.scelta .barra { background: rgba(42, 34, 8, 0.28); box-shadow: inset 0 0 0 0.1em rgba(42, 34, 8, 0.75); }
+  #regole .riga.scelta .barra .riempi { background: #2a2208; }
+  #regole .riga.scelta .barra .pomello { background: #fff3c4; box-shadow: 0 0 0 0.14em #2a2208; }
+  #regole .riga.scelta { background: #c9b23c; color: #2a2208; }
+  #regole .tab { width: 100%; border-collapse: collapse; margin-top: 0.4em; }
+  #regole .tab td { padding: 0.2em 0.8em; border-bottom: 1px solid #a08d2c; } #regole .tab td + td { text-align: right; color: #ffe96b; }
+  /* la tabella delle statistiche: nome piccolo a sinistra, numero grande a destra, righe a strisce e una linea che separa le due colonne */
+  #regole .tab.stat { width: 28em; max-width: 100%; margin: 0.6em auto 0; border-collapse: separate; border-spacing: 0; overflow: hidden; border-radius: 0.8em; box-shadow: 0 0 0 0.1em #a08d2c; }
+  #regole .tab.stat td { padding: 0.28em 1.1em; border-bottom: 0; }
+  #regole .tab.stat tr:nth-child(odd) { background: rgba(201, 178, 60, 0.16); }
+  #regole .tab.stat tr:nth-child(even) { background: rgba(0, 0, 0, 0.25); }
+  #regole .tab.stat td.nome { text-align: left; font-size: 0.8em; letter-spacing: 0.18em; text-transform: uppercase; color: #d9c256; }
+  #regole .tab.stat td.val { width: 35%; text-align: right; font-size: 1.35em; font-weight: bold; color: #fff3c4; border-left: 0.1em solid rgba(160, 141, 44, 0.7); }
+  #regole .piccolo { text-align: center; opacity: 0.85; max-width: 24em; margin-left: auto; margin-right: auto; }
   #aiuto { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; font-size: 1.1em; display: none; text-shadow: 0.08em 0.08em 0 #000; }
   #errore { display: none; position: fixed; inset: 0; z-index: 9; padding: 6vh 8vw; background: #0A0F0A; color: #B8FFD2; font: 20px/1.5 monospace; white-space: pre-wrap; overflow: auto; }
   #errore b { color: #00FF66; }
@@ -106,9 +191,12 @@
   <div class="hud" id="nemici"></div><div class="hud" id="tempo"></div><div class="hud" id="record"></div>
   <div class="hud" id="vita"></div><div class="hud" id="munizioni"></div><div class="hud" id="chiave"></div>
   <div class="hud" id="avviso"></div>
-  <div id="schermo"><div id="cartello"><pre id="titolo"></pre></div><p id="riga1"></p><p id="riga2"></p><p id="inizia"></p></div>
-  <div id="aiuto">H: COME SI GIOCA</div>
+  <div id="schermo"><div id="cartello"><pre id="titolo"></pre></div><p id="riga1"></p><p id="riga2"></p><p id="inizia"></p><div id="menuBr"></div></div>
   <div id="regole"></div>
+  <div id="crediti"><div class="cornice"><div class="dentro"></div></div><div class="titoloCr">DOOM-BOH</div></div>
+  <div id="indietroBr" data-back="1">INDIETRO</div>
+  <div id="versione"></div>
+  <div id="crt"></div>
 </div>
 <div id="errore"></div>
 <script>
@@ -162,7 +250,8 @@ ______ _____  ________  ___      ______  _____ _   _
 //   |____/ \___/ \___/|_|  |_|_____|___|_|\_\_____|
 //   `
 
-var FONT = 'monospace'          // MODIFICA 2   il font dei testi. Senza internet funzionano:
+var VERSIONE = '1.1'                // il numero della patch: si legge in basso a sinistra nel menu principale
+var FONT = 'Syne Mono'          // MODIFICA 2   il font dei testi (Syne Mono, da Google Fonts: serve internet, senza torna a monospace). Senza internet funzionano:
                                 //              'monospace' 'Courier New' 'Arial' 'Georgia'
                                 //              'Impact' 'Comic Sans MS' 'Trebuchet MS' 'Verdana'
 
@@ -221,6 +310,7 @@ var GREEN = false                //              tavolozza: true = verde del cor
 // Le distanze si misurano in celle della mappa: una cella è un quadrato di muro o di pavimento.
 var VELOCITA_GIOCATORE = 5    // MODIFICA 5   celle al secondo
 var VELOCITA_GIRO_RAPIDO = 720 //              il giro di 180° (indietro + Q): gradi al secondo. 720 = un quarto di secondo, 180 = un secondo
+var SENSIBILITA_MOUSE = 0.0025  //              quanto gira il mouse: radianti per ogni pixel di movimento (più alto = più veloce)
 var VELOCITA_GIRO = 200         // MODIFICA 5   gradi al secondo: 360 è un giro intero
 var VITA_GIOCATORE = 200        //              i punti vita con cui si parte
 
@@ -616,7 +706,7 @@ var RIPETIZIONI_MURO = 2         //              quante volte l'immagine si ripe
 
 // I SUONI: le note si scrivono come 'C-5' (do), 'D-5' (re), 'E-5' (mi) ... il numero è l'ottava
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
-var VOLUME = 0.5                // MODIFICA 10  da 0 (muto) a 1 (massimo)
+var VOLUME = 1                  // MODIFICA 10  il volume degli effetti, da 0 (muto) a 1 (massimo). Nel menu IMPOSTAZIONI > AUDIO si cambia con la linea
 var ONDA = 'square'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
 var SUONO_START = ['C-4', 'G-4', 'C-5', 'G-5']       // MODIFICA 10  la melodia di inizio partita
 var SUONO_SPARO = ['C-4', 'A-5']                     // MODIFICA 10  un colpo: da una nota all'altra
@@ -626,12 +716,22 @@ var SUONO_RICARICA = ['G-4', 'C-5']               // MODIFICA 10  una goccia d'a
 var SUONO_VUOTO = ['C-3', 'C-3']                     // MODIFICA 10  il grilletto senza munizioni
 var SUONO_COLPITO = ['E-5', 'A-4']                   // MODIFICA 10  un nemico colpito
 var SUONO_NEMICO = ['D-4', 'A-2']                    // MODIFICA 10  un nemico eliminato
-var PORTA_VOLUME = 0.5            // MODIFICA 15  il suono della porta quando esci: da 0 (spento) a 1 (fortissimo)
-var ELEFANTE_VOLUME = 0.12       // MODIFICA 14  il barrito dell'elefante quando un nemico ti morde: da 0 (spento) a 1 (fortissimo)
+var PORTA_VOLUME = 1              // MODIFICA 15  il suono della porta quando esci, rispetto agli altri (già pareggiati): da 0 (spento) a 1 (come gli altri)
+var ELEFANTE_VOLUME = 1           // MODIFICA 14  il barrito dell'elefante quando un nemico ti morde, rispetto agli altri (già pareggiati): da 0 (spento) a 1 (come gli altri)
+
+// LA NORMALIZZAZIONE: le registrazioni hanno volumi molto diversi (Shrek urla, la porta è quasi un sussurro).
+// Ho misurato quanto è forte ogni file (il volume medio, RMS) e ho dato a ognuno un moltiplicatore, così tutti arrivano
+// allo stesso livello (RMS 0.10) quando il volume è al massimo. I file più deboli restano a 1: più di così non si può alzare.
+// Ogni lista è nello stesso ordine dei file: VOCI_MOSCONI, VOCI_SHREK, VOCI_MASSARI, VOCI_ELEFANTE, SUONO_PORTA.
+var GUADAGNO = { mosconi: [0.61, 0.57, 0.73, 0.52], shrek: [0.44, 1, 1, 0.42], massari: [0.76, 0.79, 0.69], elefante: [0.55, 0.56, 0.37], porta: [1] }
+function guadagno(gruppo, n) { var g = GUADAGNO[gruppo]; return g && g[n] != null ? g[n] : 1 }
 var SUONO_FERITA = ['E-3', 'C-2']                    // MODIFICA 10  un nemico vi morde
 var SUONO_CHIAVE = ['E-5', 'G-5', 'C-6']             // MODIFICA 10  la chiave presa
 var SUONO_CHIUSA = ['G-3', 'E-3']                    // MODIFICA 10  l'uscita senza chiave
 var SUONO_VITTORIA = ['C-5', 'E-5', 'G-5', 'C-6', 'E-6', 'G-6']  // MODIFICA 10  siete usciti
+var SUONO_MENU_SPOSTA = ['A-4', 'D-5']             // MODIFICA 10  si sposta la selezione nei menu (un breve "bip" che sale)
+var SUONO_MENU_CONFERMA = ['E-4', 'B-4', 'E-5']   // MODIFICA 10  si conferma una voce (tre note che salgono)
+var SUONO_MENU_INDIETRO = ['B-4', 'F#4', 'B-3']   // MODIFICA 10  si torna indietro o si esce da un menu (tre note che scendono)
 var SUONO_FINE = ['G-4', 'E-4', 'C-4', 'G-3', 'C-3'] // MODIFICA 10  game over
 
 
@@ -894,7 +994,7 @@ function updateVoices(dt) {
     var who = null                                     // il nemico vivo di questo tipo (ce n'è uno solo per tipo)
     for (var i = 0; i < enemies.length; i++) if (enemies[i].kind === kind && enemies[i].deadTimer === 0) who = enemies[i]
     if (!who) { stopVoice(ch); continue }              // morto o non in mappa: niente più frasi
-    if (ch.playing) ch.playing.volume = voiceVolume(who)   // se ti allontani mentre parla, si abbassa
+    if (ch.playing) ch.playing.volume = Math.min(1, voiceVolume(who) * guadagno(kind, ch.last) * VOLUME)   // se ti allontani mentre parla, si abbassa
     ch.timer = ch.timer - dt
     if (ch.timer > 0) continue
     ch.timer = ch.intervallo
@@ -906,7 +1006,7 @@ function updateVoices(dt) {
     stopVoice(ch)
     var voice = list[n]
     voice.currentTime = 0
-    voice.volume = voiceVolume(who)
+    voice.volume = Math.min(1, voiceVolume(who) * guadagno(kind, n) * VOLUME)
     voice.play().catch(function () {})                 // se il browser non lo permette, pazienza
     ch.playing = voice
   }
@@ -1008,6 +1108,7 @@ function updateCamera() {
   var bob = Math.sin(walkClock * 9) * 0.015            // cammina: la testa dondola un poco
   camera.position.set(player.x, ALTEZZA_OCCHI + bob, player.z)
   camera.rotation.y = player.angle
+  camera.rotation.x = gameState === 'menu' ? 0.16 : 0    // nel menu la telecamera guarda un po' in su: i visi dei personaggi finiscono sotto il logo e non dietro
 }
 
 // ------------------------------------------------------------
@@ -1275,7 +1376,7 @@ function playElephant() {
     lastElephant = n
     var sound = elephants[n]
     sound.currentTime = 0
-    sound.volume = Math.max(0, Math.min(1, ELEFANTE_VOLUME))
+    sound.volume = Math.max(0, Math.min(1, ELEFANTE_VOLUME * guadagno('elefante', n) * VOLUME))
     sound.play().catch(function () {})                                   // se il browser non lo permette, pazienza
     elephantPlaying = sound
   } catch (e) {}                                                         // un errore nell'audio non deve mai fermare il gioco
@@ -1450,6 +1551,7 @@ function updateItems(dt) {
 // LA MACCHINA A STATI DEL GIOCO: menu, play, gameover, win
 // ------------------------------------------------------------
 function startGame() {
+  stat.partite++
   placeThings()
   placePlayer()
   player.life = VITA_GIOCATORE
@@ -1457,6 +1559,7 @@ function startGame() {
   player.hasKey = keyItems.length === 0                    // senza chiavi sulla mappa non serve prenderle
   elapsed = 0; fireTimer = 0; turnHeld = 0; quickTurnLeft = 0; walkClock = 0; doorTimer = 0; foodTimer = 0; resetVoices(); if (doorSound) doorSound.pause(); poolFill = 0; poolTimer = 0; paused = false; stabCooldown = 0; stabTimer = 0
   gameState = 'play'
+  bloccaMouse()                                          // si parte con il mouse già pronto per girare
   showScreen('play')
   updateHud()
   playMelody(SUONO_START, 6)
@@ -1464,6 +1567,8 @@ function startGame() {
 
 function endGame() {
   gameState = 'gameover'
+  sbloccaMouse()
+  registraFine(false)
   showScreen('gameover')
   playMelody(SUONO_FINE, 9)
 }
@@ -1475,12 +1580,14 @@ function playDoor() {
     if (SUONI_ATTIVI === false || PORTA_VOLUME <= 0) return
     if (!doorSound) doorSound = new Audio(SUONO_PORTA)
     doorSound.currentTime = 0
-    doorSound.volume = Math.max(0, Math.min(1, PORTA_VOLUME))
+    doorSound.volume = Math.max(0, Math.min(1, PORTA_VOLUME * guadagno('porta', 0) * VOLUME))
     doorSound.play().catch(function () {})
   } catch (e) {}                                       // un errore nell'audio non deve mai fermare il gioco
 }
 function winGame() {
   gameState = 'win'
+  sbloccaMouse()
+  registraFine(true)
   playDoor()
   exitItem.visible = false                             // la porta non copre la scritta
   var isRecord = bestTime === 0 || elapsed < bestTime
@@ -1493,98 +1600,425 @@ function winGame() {
 }
 
 // ------------------------------------------------------------
-// LA PAUSA: P ferma il gioco e apre un menu. P (o INVIO) continua, R ricomincia, M torna al menu.
-// Non è un nuovo stato: gameState resta 'play', cambia solo la variabile paused.
+// LA PAUSA: P ferma il gioco e apre il menu di pausa (lo stesso stile del menu principale, vedi più sotto).
+// P (o ESC) riprende. Non è un nuovo stato: gameState resta 'play', cambia solo la variabile paused.
 // ------------------------------------------------------------
 function pauseGame() {
   paused = true
+  sbloccaMouse()                                       // in pausa il cursore torna per scegliere le voci
   if (elephantPlaying) { elephantPlaying.pause(); elephantPlaying = null }     // in pausa anche l'elefante sta zitto (a fine partita invece si sente fino in fondo)
   byId('schermo').style.display = 'flex'
   byId('schermo').style.background = 'rgba(0,0,0,0.72)'
-  setTitle('PAUSA', 5)
-  byId('riga1').textContent = 'P: CONTINUA     R: RICOMINCIA     M: MENU'
-  byId('riga2').textContent = 'TEMPO ' + formatTime(elapsed)
-  byId('inizia').textContent = 'PREMI P PER CONTINUARE'
+  var altre = ['riga1', 'riga2', 'inizia']
+  for (var j = 0; j < altre.length; j++) byId(altre[j]).style.display = 'none'
+  byId('cartello').style.display = 'none'              // in pausa il logo non c'è: solo l'elenco delle voci
+  byId('menuBr').style.display = 'block'
+  chiudiPagina()
+  menuSel = 0
+  disegnaMenu()
 }
 function resumeGame() {
   paused = false
+  bloccaMouse()
   byId('schermo').style.display = 'none'
+  byId('menuBr').style.display = 'none'
+  byId('cartello').style.display = ''
+  chiudiPagina()
   keys = {}                                            // dimentica i tasti premuti durante la pausa
 }
 addEventListener('keydown', function (e) {
   if (e.repeat) return                                 // tenere premuto non deve aprire e chiudere la pausa
-  if (e.code === 'KeyP' && gameState === 'play') { if (paused) resumeGame(); else pauseGame(); return }
-  if (!paused) return
-  if (e.code === 'Enter') resumeGame()
-  if (e.code === 'KeyR') startGame()                   // ricomincia da capo
-  if (e.code === 'KeyM') { paused = false; gameState = 'menu'; showScreen('menu') }
+  if (e.code === 'KeyP' && gameState === 'play') { if (paused) resumeGame(); else pauseGame() }
 })
 addEventListener('blur', function () {                 // se cambi finestra, il gioco si ferma da solo
   if (gameState === 'play' && !paused) pauseGame()
 })
 
 // ------------------------------------------------------------
-// COME SI GIOCA: nel menu principale, H apre la schermata delle regole; H, INVIO, ESC o un clic la chiudono.
-// Il testo è scritto con i numeri di sezione 1 (munizioni, cure, danni...): se li cambiate, le regole restano vere.
-// Gli ascoltatori sono in fase 'capture': partono prima di quelli del motore, così INVIO e clic chiudono le regole
-// invece di far iniziare la partita.
+// IL MENU PRINCIPALE (tema Backrooms): sotto il logo c'è un elenco di voci.
+// Si sceglie con SU/GIÙ (o W/S) o passandoci sopra con il mouse; INVIO, SPAZIO o un clic confermano; ESC o CANC tornano indietro.
+// GIOCA parte subito; le altre voci aprono una pagina (REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, RICONOSCIMENTI) o escono dal gioco (ESCI).
+// Gli ascoltatori sono in fase 'capture': partono prima di quelli del motore, così INVIO e i clic nel menu
+// non fanno iniziare la partita per sbaglio.
 // ------------------------------------------------------------
-var helpOpen = false
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'            // dove porta ESCI (%20 = lo spazio): l'elenco dei giochi
+var VOCI_MENU = ['GIOCA', 'REGOLE', 'COMANDI', 'STATISTICHE', 'IMPOSTAZIONI', 'RICONOSCIMENTI', 'ESCI']
+var VOCI_GAMEOVER = ['RIGIOCA', 'DIFFICOLTÀ', 'MENU PRINCIPALE']   // il menu dopo la sconfitta
+var VOCI_VITTORIA = ['RIGIOCA', 'MENU PRINCIPALE']                 // il menu dopo la vittoria
+function fineAttiva() { return gameState === 'gameover' || gameState === 'win' }   // la partita è finita: si vede il menu di fine
+var VOCI_PAUSA = ['RIPRENDI', 'RICOMINCIA', 'REGOLE', 'COMANDI', 'STATISTICHE', 'IMPOSTAZIONI', 'MENU PRINCIPALE']
+function menuAttivo() { return gameState === 'menu' || fineAttiva() || (gameState === 'play' && paused) }   // il menu è in uso nel menu principale, in pausa e dopo il game over
+function voci() { return inDifficolta ? VOCI_DIFFICOLTA : gameState === 'menu' ? VOCI_MENU : gameState === 'gameover' ? VOCI_GAMEOVER : gameState === 'win' ? VOCI_VITTORIA : VOCI_PAUSA }
+
+// ---------- LA DIFFICOLTÀ: si sceglie dopo GIOCA, poi la partita parte ----------
+// Ogni livello cambia i numeri della sezione 1 con dei moltiplicatori: NORMALE lascia tutto com'è (1 = uguale).
+// Colonne: velocità dei nemici, vita dei nemici, danno dei morsi, da quanto lontano vedono, munizioni.
+var VOCI_DIFFICOLTA = ['FACILE', 'NORMALE', 'DIFFICILE']
+var DIFFICOLTA = [
+  { velocita: 0.7, vita: 0.8, danno: 0.5, vista: 0.8, munizioni: 1.5, testo: 'NEMICI LENTI E DEBOLI, PIÙ ACQUA' },
+  { velocita: 1, vita: 1, danno: 1, vista: 1, munizioni: 1, testo: 'I NUMERI DI SEMPRE' },
+  { velocita: 1.15, vita: 1.4, danno: 1.5, vista: 1.2, munizioni: 0.7, testo: 'NEMICI VELOCI E FORTI, POCA ACQUA' }
+]
+var BASE = { velocita: VELOCITA_NEMICI, vita: VITA_NEMICI, danno: DANNO_NEMICI, vista: VISTA_NEMICI, munizioni: MUNIZIONI }   // i valori originali, prima della difficoltà
+var inDifficolta = false                                // true = si vede il menu delle difficoltà invece di quello principale
+var livello = 1                                         // 0 facile, 1 normale, 2 difficile
+try { var lv = parseInt(localStorage.getItem('doomboh-livello'), 10); if (lv >= 0 && lv <= 2) livello = lv } catch (e) {}
+function applicaDifficolta(n) {
+  livello = n
+  var d = DIFFICOLTA[n]
+  VELOCITA_NEMICI = BASE.velocita * d.velocita
+  VITA_NEMICI = Math.round(BASE.vita * d.vita)
+  DANNO_NEMICI = Math.round(BASE.danno * d.danno)
+  VISTA_NEMICI = BASE.vista * d.vista
+  MUNIZIONI = Math.round(BASE.munizioni * d.munizioni)
+  try { localStorage.setItem('doomboh-livello', String(n)) } catch (e) {}
+}
+applicaDifficolta(livello)
+function apriDifficolta() {
+  inDifficolta = true
+  menuSel = livello                                     // è già scelta la difficoltà di prima
+  disegnaMenu()
+}
+function chiudiDifficolta() {
+  inDifficolta = false
+  menuSel = gameState === 'gameover' ? 1 : 0           // dal game over si torna sulla riga DIFFICOLTÀ
+  disegnaMenu()
+}
+var menuSel = 0                                         // quale voce è scelta (0 = la prima)
+var menuPage = 'main'                                   // 'main' = l'elenco; altrimenti il nome della pagina aperta
+var paginaSel = 0                                       // la riga scelta nelle IMPOSTAZIONI
+
+// ---------- le statistiche restano nel browser ----------
+var STAT_KEY = 'doomboh-statistiche'
+var stat = { partite: 0, vittorie: 0, sconfitte: 0, uccisi: 0, tempo: 0 }
+try { var salvate = JSON.parse(localStorage.getItem(STAT_KEY)); if (salvate) for (var k in stat) if (typeof salvate[k] === 'number') stat[k] = salvate[k] } catch (e) {}
+function salvaStat() { try { localStorage.setItem(STAT_KEY, JSON.stringify(stat)) } catch (e) {} }
+function registraFine(vinta) {                          // si chiama quando la partita finisce
+  if (vinta) stat.vittorie++; else stat.sconfitte++
+  stat.uccisi += kills
+  stat.tempo += elapsed
+  salvaStat()
+}
+window.addEventListener('beforeunload', function () { if (gameState === 'play') { stat.tempo += elapsed; salvaStat() } })
+
+function disegnaMenu() {
+  aggiornaIndietro()
+  var html = ''
+  for (var i = 0; i < voci().length; i++) {
+    html += '<div class="voceBr' + (i === menuSel ? ' scelta' : '') + '" data-i="' + i + '"><span class="freccia">&gt; </span>' + voci()[i] + '<span class="freccia"> &lt;</span></div>'
+  }
+  if (inDifficolta) html = '<div class="titoloBr">DIFFICOLTÀ</div>' + html + '<div class="descrBr">' + DIFFICOLTA[menuSel].testo + '</div>'
+  if (byId('menuBr').innerHTML !== html) byId('menuBr').innerHTML = html
+}
+
+// ---------- le pagine ----------
+function pagina(titolo, corpo) {
+  return '<div class="pannello"><h2>' + titolo + '</h2>' + corpo + '</div>'
+}
 function keysInMap() {                                 // quante chiavi (K, R, B...) ci sono sulla mappa
   var text = Array.isArray(MAPPA) ? MAPPA.join('') : String(MAPPA)
   var n = 0
   for (var i = 0; i < text.length; i++) if (COLORI_CHIAVE[text[i]]) n++
   return n
 }
-function helpHtml() {
+// Il testo è scritto con i numeri di sezione 1 (munizioni, cure, danni...): se li cambiate, le regole restano vere.
+function htmlRegole() {
   var chiavi = keysInMap()
-  var goal = []
-  if (chiavi > 0) goal.push('<p>• Prendi ' + (chiavi === 1 ? 'la chiave' : 'le ' + chiavi + ' chiavi') + ' (' + Object.keys(COLORI_CHIAVE).map(function (k) { return COLORI_CHIAVE[k].nome.toLowerCase() }).join(', ') + ').</p>')
-  if (NEMICI_DA_UCCIDERE > 0) goal.push('<p>• Uccidi almeno ' + NEMICI_DA_UCCIDERE + ' nemici.</p>')
-  goal.push('<p>• Poi raggiungi la porta di uscita.</p>')
-  return '<div class="pannello"><h2>COME SI GIOCA</h2><div class="colonne"><div>' +
-    '<h3>OBIETTIVO</h3>' + goal.join('') +
-    '<p>• Se la tua vita arriva a zero, hai perso.</p>' +
-    '<h3>COMANDI</h3>' +
-    '<p>FRECCE o W A S D: cammina e gira</p>' +
-    '<p>SPAZIO o clic: spara acqua con la proboscide</p>' +
-    '<p>F: colpisci con le zanne (solo da vicino)</p>' +
-    '<p>GIÙ (o S) + Q: giro di 180°</p>' +
-    '<p>P: pausa</p>' +
-    '</div><div>' +
-    '<h3>ACQUA</h3>' +
-    '<p>• Hai ' + MUNIZIONI + ' colpi. Per ricaricare resta fermo sopra una pozza blu.</p>' +
-    '<p>• Ogni pozza ha ' + POZZA_CAPACITA + ' colpi, poi sparisce.</p>' +
-    '<h3>CIBO (RIDÀ VITA)</h3>' +
-    '<p>Fantasie del prete +' + CURA_PANE + '  ·  Mortadella suprema +' + CURA_MORTADELLA + '  ·  Moo moo +' + CURA_YOGURT + '</p>' +
-    '<h3>NEMICI</h3>' +
-    '<p>• Mosconi, Shrek e Massari hanno ' + VITA_NEMICI + ' di vita e ti tolgono ' + DANNO_NEMICI + ' a ogni morso. Tu hai ' + VITA_GIOCATORE + ' di vita.</p>' +
-    '<p>• Ti insegue uno solo alla volta: gli altri tornano al loro posto. Corri più veloce di loro: scappa e ricarica.</p>' +
-    '</div></div><div class="chiudi">H, INVIO o clic: chiudi</div></div>'
+  var colori = Object.keys(COLORI_CHIAVE).map(function (k) { return COLORI_CHIAVE[k].nome.toLowerCase() }).join(', ')
+  var regole = []                                       // una regola per riga: corte, con i numeri della sezione 1
+  if (chiavi > 0) regole.push('Prendi ' + (chiavi === 1 ? 'la chiave' : 'le ' + chiavi + ' chiavi') + ' (' + colori + ').')
+  if (NEMICI_DA_UCCIDERE > 0) regole.push('Uccidi almeno ' + NEMICI_DA_UCCIDERE + ' nemici.')
+  regole.push('Poi raggiungi la porta di uscita.')
+  regole.push('Spara acqua con la proboscide: hai ' + MUNIZIONI + ' colpi.')
+  regole.push('Ricarica fermo su una pozza blu (' + POZZA_CAPACITA + ' colpi a pozza).')
+  regole.push('Il cibo ridà vita: +' + CURA_PANE + ', +' + CURA_MORTADELLA + ', +' + CURA_YOGURT + '.')
+  regole.push('Ogni morso ti toglie ' + DANNO_NEMICI + ' di vita (ne hai ' + VITA_GIOCATORE + ').')
+  regole.push('Ti insegue uno solo alla volta: corri più veloce e scappa!')
+  var elenco = ''
+  for (var i = 0; i < regole.length; i++) elenco += '<li>' + regole[i] + '</li>'
+  return pagina('REGOLE',
+    '<p class="lore">Sei un elefante finito per sbaglio nelle Backrooms. Devi sfuggire alla violenza distruttiva di Shrek, Germano Mosconi e Iginio Massari.</p>' +
+    '<ul class="elenco">' + elenco + '</ul>')
 }
-function openHelp() {
-  helpOpen = true
-  byId('regole').innerHTML = helpHtml()
-  byId('regole').style.display = 'flex'
-  byId('aiuto').style.display = 'none'
+// Le note delle patch: la più nuova sta in alto. La 1.0 è ricostruita dalla cronologia git e dal file doomlike.html di partenza.
+var NOTE_PATCH = [
+  ['PATCH 1.1', [
+    ['MENU', [
+      ['MENU PRINCIPALE', 'GIOCA, REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, RICONOSCIMENTI ed ESCI, che porta al sito. Stile Backrooms con la scritta che sfarfalla come un neon.'],
+      ['SFONDO', 'La telecamera gira in una zona libera del labirinto, lontana dai muri. Shrek, Mosconi e Massari si nascondono dietro i pilastri, solo nel menu: in partita stanno dove sono sempre stati.'],
+      ['MOUSE E TASTIERA', 'Tutti i menu si usano con frecce, INVIO ed ESC oppure con il mouse. Un riquadro INDIETRO in basso a destra dice sempre dove si torna.'],
+      ['PAGINE', 'REGOLE (con la storia dell\'elefante), COMANDI, STATISTICHE in tabella e RICONOSCIMENTI come titoli di coda a scorrimento. Sono grandi e centrate.'],
+      ['SUONI', 'Tre suoni per muoversi nel menu, confermare e tornare indietro.']
+    ]],
+    ['PARTITA', [
+      ['DIFFICOLTÀ', 'Dopo GIOCA si sceglie FACILE, NORMALE o DIFFICILE: cambiano velocità, vita e danno dei nemici, la loro vista e le munizioni. La scelta viene ricordata.'],
+      ['PAUSA', 'P mette in pausa con un menu: RIPRENDI, RICOMINCIA, REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, MENU PRINCIPALE.'],
+      ['GAME OVER E VITTORIA', 'Game over con RIGIOCA, DIFFICOLTÀ e MENU PRINCIPALE. La vittoria dice SEI RIUSCITO A SCAPPARE, con RIGIOCA e MENU PRINCIPALE.'],
+      ['MOUSE', 'Il mouse fa girare lo sguardo a destra e a sinistra. Il clic spara.'],
+      ['HUD', 'Nuovo HUD moderno e tondeggiante: vita, munizioni, chiavi, nemici e uccisi, con i numeri grandi. Vita e munizioni diventano rosse quando stanno per finire.']
+    ]],
+    ['IMPOSTAZIONI', [
+      ['AUDIO', 'Linea di regolazione per il volume degli effetti. Il volume parte al massimo e i suoni di voci, barriti e porta sono stati portati allo stesso livello.'],
+      ['SCHERMO', 'Schermo intero e modalità CRT con righe da vecchio monitor. Le scelte restano salvate.'],
+      ['STATISTICHE', 'Partite, vittorie, sconfitte, nemici uccisi, record e tempo di gioco restano salvati nel browser.'],
+      ['FONT', 'Tutti i testi usano il carattere Syne Mono (serve internet, senza torna al carattere di sistema).'],
+      ['VERSIONE', 'In basso a sinistra del menu principale compare il numero di versione: un clic apre queste note.']
+    ]]
+  ]],
+  ['PATCH 1.0', [
+    ['DAL GIOCO DI PARTENZA', [
+      ['NASCE DOOM-BOH', 'Il piccolo sparatutto in 3D di lezione (doomlike) diventa un FPS nelle Backrooms: moquette gialla, corridoi infiniti e luce al neon.'],
+      ['PROTAGONISTA', 'Un elefante: spara acqua con la proboscide e usa le zanne da vicino (tasto F).'],
+      ['NEMICI', 'I bug in pixel sono sostituiti da Germano Mosconi, Shrek e Iginio Massari, con la loro foto e le loro frasi. Ne insegue uno solo alla volta.'],
+      ['OBIETTIVO', 'Una chiave sola diventa tre chiavi (gialla, rossa e blu) e bisogna uccidere un numero minimo di nemici prima di raggiungere la porta, in stile Minecraft.']
+    ]],
+    ['COSE DA TROVARE', [
+      ['CIBO', 'Pane, mortadella e yogurt ridanno vita.'],
+      ['POZZE D\'ACQUA', 'Fermandosi su una pozza blu si ricaricano i colpi, fino alla capacità della pozza.'],
+      ['SUONI', 'Barriti d\'elefante e voci dei nemici. Tutti i suoni e le immagini sono dentro il file.'],
+      ['COME SI GIOCA', 'Una schermata con le istruzioni prima di cominciare.']
+    ]]
+  ]]
+]
+function htmlPatch() {
+  var html = ''
+  NOTE_PATCH.forEach(function (versione) {
+    html += '<div class="vTit">' + versione[0] + '</div>'
+    versione[1].forEach(function (gruppo) {
+      html += '<p class="sotto">' + gruppo[0] + '</p><ul>'
+      gruppo[1].forEach(function (riga) { html += '<li><b>' + riga[0] + '</b> ' + riga[1] + '</li>' })
+      html += '</ul>'
+    })
+  })
+  return pagina('NOTE DELLA PATCH', '<div class="patch">' + html + '</div>')
 }
-function closeHelp() {
-  helpOpen = false
+function htmlComandi() {
+  var righe = [['FRECCE o W A S D', 'cammina e gira'], ['MOUSE', 'gira a destra e a sinistra'], ['SPAZIO o clic', 'spara acqua con la proboscide'], ['F', 'zanne (solo da vicino)'], ['GIÙ (o S) + Q', 'giro di 180°'], ['P', 'pausa'], ['INVIO', 'conferma nei menu'], ['ESC o CANC', 'torna indietro nei menu']]
+  var t = ''
+  for (var i = 0; i < righe.length; i++) t += '<tr><td>' + righe[i][0] + '</td><td>' + righe[i][1] + '</td></tr>'
+  return pagina('COMANDI', '<table class="tab">' + t + '</table>')
+}
+function htmlStatistiche() {
+  var righe = [['Partite giocate', stat.partite], ['Vittorie', stat.vittorie], ['Sconfitte', stat.sconfitte], ['Nemici uccisi', stat.uccisi], ['Record', bestTime ? formatTime(bestTime) : '--:--'], ['Tempo di gioco', formatTime(stat.tempo)]]
+  var t = ''
+  for (var i = 0; i < righe.length; i++) t += '<tr><td class="nome">' + righe[i][0] + '</td><td class="val">' + righe[i][1] + '</td></tr>'
+  return pagina('STATISTICHE', '<table class="tab stat">' + t + '</table>')
+}
+// IMPOSTAZIONI: due sottomenu, AUDIO e SCHERMO. Ogni riga ha data-r (il numero) per il mouse e la tastiera.
+function htmlImpostazioni() {
+  return pagina('IMPOSTAZIONI',
+    '<div class="riga centro' + (paginaSel === 0 ? ' scelta' : '') + '" data-r="0">AUDIO</div>' +
+    '<div class="riga centro' + (paginaSel === 1 ? ' scelta' : '') + '" data-r="1">SCHERMO</div>')
+}
+// AUDIO: il selettore a linea del volume degli effetti (niente numeri): la parte piena e un pallino. Un clic sulla linea sposta il volume.
+function htmlAudio() {
+  var perc = Math.round(VOLUME * 100)
+  return pagina('AUDIO',
+    '<div class="riga scelta"><span>EFFETTI</span><span class="barra" data-barra="1"><span class="riempi" style="width:' + perc + '%"></span><span class="pomello" style="left:' + perc + '%"></span></span></div>')
+}
+function htmlSchermo() {
+  var pieno = !!document.fullscreenElement
+  return pagina('SCHERMO',
+    '<div class="riga' + (paginaSel === 0 ? ' scelta' : '') + '" data-r="0"><span>SCHERMO INTERO</span><span>' + (pieno ? 'SÌ' : 'NO') + '</span></div>' +
+    '<div class="riga' + (paginaSel === 1 ? ' scelta' : '') + '" data-r="1"><span>MODALITÀ CRT</span><span>' + (crtAcceso ? 'SÌ' : 'NO') + '</span></div>')
+}
+// La modalità CRT: si accende e si spegne, e il gioco se la ricorda
+var crtAcceso = false
+try { crtAcceso = localStorage.getItem('doomboh-crt') === '1' } catch (e) {}
+function applicaCrt() { byId('crt').style.display = crtAcceso ? 'block' : 'none' }
+applicaCrt()                                            // all'avvio si rispetta la scelta salvata
+function cambiaCrt() {
+  crtAcceso = !crtAcceso
+  try { localStorage.setItem('doomboh-crt', crtAcceso ? '1' : '0') } catch (e) {}
+  applicaCrt()
+  disegnaPagina()
+}
+function toccaRigaSchermo(n) { if (n === 0) schermoIntero(); else cambiaCrt() }
+// I RICONOSCIMENTI: titoli di coda, gli stessi di Scotty the Egg (stessa squadra). Ogni voce è [ruolo, nome, nome...].
+var CREDITI = [
+  ['DEVELOPED BY', 'Kyrus Productions'],
+  ['GAME DIRECTOR', 'Emanuele Maffei'],
+  ['CREATIVE DIRECTOR', 'Emanuele Maffei'],
+  ['PRODUCER', 'Claudio Codice'],
+  ['GAME DESIGN', 'Emanuele Maffei', 'Claudio Codice'],
+  ['PROGRAMMING', 'Claudio Codice'],
+  ['ART DIRECTION', 'Emanuele Maffei'],
+  ['STARRING', 'Un elefante finito nelle Backrooms'],
+  ['E CON LA PARTECIPAZIONE DI', 'Shrek', 'Germano Mosconi', 'Iginio Massari'],
+  ['3D ENGINE', 'Three.js'],
+  ['SPECIAL THANKS', 'Marialucia Briamonte'],
+  ['SUPPORTO MORALE', 'Mattia Esposito', 'Francesco Di Zenzo']
+]
+var yCrediti = 0                                        // dove sta il blocco dei nomi (in pixel, dall'alto): sale piano
+function avviaCrediti() {
+  var html = ''
+  for (var i = 0; i < CREDITI.length; i++) {
+    html += '<span class="ruolo">' + CREDITI[i][0] + '</span>'
+    for (var k = 1; k < CREDITI[i].length; k++) html += '<span class="nome">' + CREDITI[i][k] + '</span>'
+  }
+  html += '<span class="nome finale">GRAZIE PER AVER GIOCATO!</span>'
+  byId('crediti').querySelector('.dentro').innerHTML = html
+  yCrediti = stageHeight                                // si parte da sotto lo schermo
+  byId('crediti').querySelector('.dentro').style.top = yCrediti + 'px'
+}
+function aggiornaCrediti(dt) {                          // si chiama a ogni fotogramma mentre i titoli sono aperti
+  var dentro = byId('crediti').querySelector('.dentro')
+  yCrediti -= stageHeight * 0.085 * dt                  // sale piano, in proporzione alla grandezza dello schermo
+  dentro.style.top = yCrediti + 'px'
+  if (yCrediti + dentro.offsetHeight < stageHeight * 0.17) chiudiPagina()   // finiti i nomi, i titoli si chiudono da soli
+}
+function apriPagina(nome) {
+  menuPage = nome
+  paginaSel = 0
+  if (nome === 'riconoscimenti') { avviaCrediti(); byId('crediti').style.display = 'block' }
+  else { disegnaPagina(); byId('regole').style.display = 'flex' }
+  byId('cartello').style.display = 'none'               // con una pagina aperta, dietro non si vedono né il logo né il menu
+  byId('menuBr').style.display = 'none'
+  aggiornaIndietro()
+}
+function disegnaPagina() {
+  var f = { regole: htmlRegole, comandi: htmlComandi, patch: htmlPatch, statistiche: htmlStatistiche, impostazioni: htmlImpostazioni, audio: htmlAudio, schermo: htmlSchermo, }[menuPage]
+  if (f) byId('regole').innerHTML = f()
+}
+function chiudiPagina() {
+  var eraAperta = menuPage !== 'main'
+  menuPage = 'main'
+  byId('crediti').style.display = 'none'
+  if (eraAperta && menuAttivo()) {                      // si torna all'elenco: riappaiono il menu e (tranne in pausa) il logo
+    byId('menuBr').style.display = 'block'
+    byId('cartello').style.display = paused ? 'none' : ''
+    fitTitle()                                          // il logo si rimisura: nel frattempo la finestra può essere cambiata (schermo intero)
+  }
   byId('regole').style.display = 'none'
+  aggiornaIndietro()
 }
-addEventListener('keydown', function (e) {
-  if (helpOpen) {                                      // a regole aperte nessun tasto arriva al motore
-    if (e.code === 'KeyH' || e.code === 'Enter' || e.code === 'Escape' || e.code === 'Backspace') closeHelp()
-    e.stopImmediatePropagation()
-    e.preventDefault()
+// INDIETRO dalle pagine: da AUDIO e SCHERMO si torna a IMPOSTAZIONI, dalle altre al menu
+function indietroPagina() {
+  var era = menuPage
+  if (era === 'audio' || era === 'schermo') { apriPagina('impostazioni'); paginaSel = era === 'audio' ? 0 : 1; disegnaPagina() }
+  else chiudiPagina()
+}
+// Il riquadro INDIETRO si vede in tutti i menu tranne l'elenco principale (e solo quando il menu è in uso)
+function aggiornaIndietro() {
+  var si = menuAttivo() && (inDifficolta || menuPage !== 'main')
+  byId('indietroBr').style.display = si ? 'block' : 'none'
+  // dalle cinque pagine si torna a dove si era (menu principale o pausa); da AUDIO e SCHERMO si torna alle impostazioni; dalla difficoltà, al menu
+  var sottomenu = menuPage === 'audio' || menuPage === 'schermo' || inDifficolta
+  byId('indietroBr').textContent = sottomenu ? 'INDIETRO' : (gameState === 'play' ? 'TORNA ALLA PAUSA' : 'TORNA AL MENU PRINCIPALE')
+}
+
+// ---------- le voci ----------
+function confermaVoce(i) {
+  var v = voci()[i]
+  if (!inDifficolta && v !== 'RICOMINCIA' && v !== 'RIGIOCA') suonoMenu('conferma')   // (quando parte la partita si sente già la sua musichetta)
+  if (inDifficolta) {
+    applicaDifficolta(i); inDifficolta = false; startGame()
     return
   }
-  if (e.code === 'KeyH' && !e.repeat && gameState === 'menu') { openHelp(); e.stopImmediatePropagation() }
+  if (v === 'GIOCA' || v === 'DIFFICOLTÀ') apriDifficolta()
+  else if (v === 'RICOMINCIA' || v === 'RIGIOCA') startGame()
+  else if (v === 'RIPRENDI') resumeGame()
+  else if (v === 'MENU PRINCIPALE') { paused = false; gameState = 'menu'; showScreen('menu') }
+  else if (v === 'ESCI') window.location.href = PAGINA_SITO
+  else apriPagina(v.toLowerCase())
+}
+// I suoni dei menu: tre piccoli suoni sintetici, sempre gli stessi in tutti i menu
+function suonoMenu(tipo) {
+  if (tipo === 'sposta') tone(SUONO_MENU_SPOSTA[0], SUONO_MENU_SPOSTA[1], 4, 0.6)       // le due note formano un "bip" che scivola dall'una all'altra
+  else playMelody(tipo === 'conferma' ? SUONO_MENU_CONFERMA : SUONO_MENU_INDIETRO, 4)
+}
+function cambiaVolume(delta) { impostaVolume(Math.round(VOLUME * 10) + delta) }
+function impostaVolume(tacche) {                        // tacche da 0 a 10
+  VOLUME = Math.max(0, Math.min(1, Math.round(tacche) / 10))
+  SUONI_ATTIVI = VOLUME > 0                              // il barrito e la porta si spengono con il volume a zero
+  try { localStorage.setItem('doomboh-effetti', String(VOLUME)) } catch (e) {}
+  playMelody(SUONO_START, 6)                             // un suono di prova
+  disegnaPagina()
+}
+function schermoIntero() {
+  try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen() } catch (e) {}
+  setTimeout(disegnaPagina, 300)
+}
+try { var vsalvato = parseFloat(localStorage.getItem('doomboh-effetti')); if (vsalvato >= 0 && vsalvato <= 1) { VOLUME = vsalvato; SUONI_ATTIVI = VOLUME > 0 } } catch (e) {}
+
+addEventListener('keydown', function (e) {
+  if (!menuAttivo()) return
+  var c = e.code
+  var su = c === 'ArrowUp' || c === 'KeyW', giu = c === 'ArrowDown' || c === 'KeyS'
+  var sx = c === 'ArrowLeft' || c === 'KeyA', dx = c === 'ArrowRight' || c === 'KeyD'
+  var ok = c === 'Enter' || c === 'Space', indietro = c === 'Escape' || c === 'Backspace'
+  if (!(su || giu || sx || dx || ok || indietro)) return   // gli altri tasti (F5, F12...) vanno avanti normali
+  e.stopImmediatePropagation()
+  e.preventDefault()
+  unlockAudio()
+  if (e.repeat && ok) return
+  if (fineAttiva() && screenWait > 0) return   // mezzo secondo dopo la fine i tasti non scelgono niente (si stava sparando!)
+  if (indietro && (menuPage !== 'main' || inDifficolta || gameState === 'play')) suonoMenu('indietro')
+  else if ((su || giu) && !(menuPage === 'main' && voci().length < 2)) suonoMenu('sposta')
+  if (menuPage === 'main') {
+    if (indietro && inDifficolta) { chiudiDifficolta(); return }
+    if (indietro && gameState === 'play') { resumeGame(); return }   // in pausa ESC riprende
+    if (su) menuSel = (menuSel + voci().length - 1) % voci().length
+    if (giu) menuSel = (menuSel + 1) % voci().length
+    if (ok) confermaVoce(menuSel)
+    if (menuPage === 'main') disegnaMenu()
+    return
+  }
+  if (indietro) { indietroPagina(); return }
+  if (menuPage === 'patch') {
+    var pn = byId('regole').querySelector('.patch')
+    if (su || giu) pn.scrollTop += (giu ? 1 : -1) * stageHeight * 0.12
+    if (ok) { suonoMenu('indietro'); chiudiPagina() }
+    return
+  }
+  if (menuPage === 'impostazioni') {
+    if (su || giu) { paginaSel = 1 - paginaSel; disegnaPagina() }
+    if (ok) { suonoMenu('conferma'); apriPagina(paginaSel === 0 ? 'audio' : 'schermo') }
+    return
+  }
+  if (menuPage === 'audio') { if (sx || dx) cambiaVolume(sx ? -1 : 1); return }
+  if (menuPage === 'schermo') {
+    if (su || giu) { paginaSel = 1 - paginaSel; disegnaPagina() }
+    if (ok || sx || dx) { suonoMenu('conferma'); toccaRigaSchermo(paginaSel) }
+    return
+  }
+  if (ok) { suonoMenu('indietro'); chiudiPagina() }
 }, true)
+addEventListener('pointermove', function (e) {
+  if (!menuAttivo() || !e.target.closest) return
+  var t = e.target.closest('[data-i]')
+  if (t && menuPage === 'main' && +t.getAttribute('data-i') !== menuSel) { menuSel = +t.getAttribute('data-i'); suonoMenu('sposta'); disegnaMenu() }
+  var r = e.target.closest('[data-r]')
+  if (r && (menuPage === 'impostazioni' || menuPage === 'schermo') && +r.getAttribute('data-r') !== paginaSel) { paginaSel = +r.getAttribute('data-r'); suonoMenu('sposta'); disegnaPagina() }
+})
 addEventListener('pointerdown', function (e) {
-  if (!helpOpen) return
-  closeHelp()
-  e.stopImmediatePropagation()                         // il clic che chiude non deve anche iniziare la partita
+  if (!menuAttivo()) return
+  e.stopImmediatePropagation()                           // nel menu un clic non fa iniziare la partita da solo
+  unlockAudio()
+  if (fineAttiva() && screenWait > 0) return   // mezzo secondo dopo la fine i clic non scelgono niente
+  if (!e.target.closest) return
+  if (e.target.closest('[data-back]')) { suonoMenu('indietro'); if (inDifficolta) chiudiDifficolta(); else if (menuPage !== 'main') indietroPagina(); return }
+  if (menuPage === 'main') {
+    if (e.target.closest('#versione')) { suonoMenu('conferma'); apriPagina('patch'); return }
+    var t = e.target.closest('[data-i]')
+    if (t) { menuSel = +t.getAttribute('data-i'); confermaVoce(menuSel) }
+    return
+  }
+  if (menuPage === 'riconoscimenti') { suonoMenu('indietro'); chiudiPagina(); return }   // un clic chiude i titoli di coda
+  if (menuPage === 'impostazioni') {
+    var r = e.target.closest('[data-r]')
+    if (r) { suonoMenu('conferma'); apriPagina(+r.getAttribute('data-r') === 0 ? 'audio' : 'schermo') }
+    return                                              // il clic che apre il sottomenu finisce qui: non deve anche premere qualcosa dentro di lui
+  }
+  if (menuPage === 'audio') {
+    var barra = e.target.closest('.riga')                // si clicca sulla riga: la linea va dove hai cliccato
+    var linea = byId('regole').querySelector('.barra')
+    if (barra && linea) { var rc = linea.getBoundingClientRect(); impostaVolume((e.clientX - rc.left) / rc.width * 10) }
+  }
+  if (menuPage === 'schermo') {
+    var rs = e.target.closest('[data-r]')
+    if (rs) { paginaSel = +rs.getAttribute('data-r'); suonoMenu('conferma'); toccaRigaSchermo(paginaSel) }
+  }
 }, true)
 
 // ------------------------------------------------------------
@@ -1599,9 +2033,10 @@ function update(dt) {
   } else {
     stopVoices()                                       // pausa, menu, fine partita: silenzio
   }
+  if (menuPage === 'riconoscimenti') aggiornaCrediti(dt)
+  var vedi = gameState === 'menu' && menuPage === 'main' && !inDifficolta ? 'block' : 'none'     // la versione si vede solo nell'elenco del menu principale
+  if (byId('versione').style.display !== vedi) { byId('versione').style.display = vedi; byId('versione').textContent = 'Version ' + VERSIONE }
   if (gameState === 'menu') player.angle = player.angle + dt * 0.2   // nel menu ci si guarda intorno
-  var hint = (gameState === 'menu' && !helpOpen) ? 'block' : 'none'   // 'H: COME SI GIOCA' si vede solo nel menu principale
-  if (byId('aiuto').style.display !== hint) byId('aiuto').style.display = hint
   updateEnemies(dt)
   updateTusks(dt)
   updateCamera()
@@ -1735,6 +2170,76 @@ function findStart() {
 }
 function placePlayer() {
   player.x = mapStart.col; player.z = mapStart.row; player.angle = mapStart.angle
+}
+// Il punto del labirinto dove la telecamera del menu gira su se stessa: in mezzo a una sala, lontano dai muri.
+// Da ogni cella si guardano 16 direzioni e si misura quanto spazio libero c'è (al massimo 8 celle):
+// vince la cella con più spazio in media, purché nessun muro sia troppo vicino.
+function menuSpot() {
+  var best = { col: mapStart.col, row: mapStart.row }, bestScore = -1
+  function muro(r, c) { return r < 0 || r >= mapHeight || c < 0 || c >= mapRows[r].length || mapRows[r][c] === '#' }
+  for (var r = 0; r < mapHeight; r++) for (var c = 0; c < mapRows[r].length; c++) {
+    if (mapRows[r][c] === '#') continue
+    var somma = 0, minimo = 99
+    for (var k = 0; k < 16; k++) {
+      var dx = Math.cos(k * Math.PI / 8), dz = Math.sin(k * Math.PI / 8), t = 0
+      while (t < 8 && !muro(Math.round(r + dz * t), Math.round(c + dx * t))) t += 0.25
+      somma += t
+      if (t < minimo) minimo = t
+    }
+    var punteggio = (minimo >= 1.5 ? 100 : 0) + somma / 16     // prima di tutto: nessun muro vicino; poi: il più aperto
+    if (punteggio > bestScore) { bestScore = punteggio; best = { col: c, row: r } }
+  }
+  return best
+}
+// I PERSONAGGI NASCOSTI DEL MENU: mentre la telecamera gira, Shrek, Iginio e Mosconi sbucano da dietro tre pilastri.
+// Sono sprite a parte (non sono in 'enemies'): si vedono solo nel menu principale e sulla mappa non toccano niente,
+// quindi le posizioni dei nemici in partita restano esattamente quelle della mappa.
+var nascosti = []                                       // gli sprite del menu
+function creaNascosti(spot) {
+  var tipi = ['shrek', 'massari', 'mosconi']
+  function pavimento(r, c) { return r >= 0 && r < mapHeight && c >= 0 && c < mapRows[r].length && mapRows[r][c] !== '#' }
+  // i pilastri: muri isolati, con pavimento tutto intorno, non lontani dalla telecamera
+  var pilastri = []
+  for (var r = 1; r < mapHeight - 1; r++) for (var c = 1; c < mapRows[r].length - 1; c++) {
+    if (mapRows[r][c] !== '#') continue
+    var liberi = 0
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) if ((dr || dc) && pavimento(r + dr, c + dc)) liberi++
+    var dist = Math.hypot(c - spot.col, r - spot.row)
+    // il pilastro deve vedersi dalla telecamera: lungo la linea che li unisce non ci può essere nessun altro muro
+    var visibile = true
+    for (var t = 0; t < 1 - 0.9 / Math.max(dist, 1); t += 0.02) {
+      if (!pavimento(Math.round(spot.row + (r - spot.row) * t), Math.round(spot.col + (c - spot.col) * t))) { visibile = false; break }
+    }
+    if (visibile && liberi >= 8 && dist >= 2 && dist <= 8) pilastri.push({ col: c, row: r, dist: dist, ang: Math.atan2(r - spot.row, c - spot.col) })
+  }
+  // se ne scelgono tre il più possibile in direzioni diverse (si provano tutte le terne: vince quella con i pilastri più distanziati),
+  // così durante il giro compaiono uno alla volta e nessuno nasconde l'altro
+  function distAng(x, y) { var d = Math.abs(x.ang - y.ang); return d > Math.PI ? 2 * Math.PI - d : d }
+  var scelti = pilastri.slice(0, tipi.length), migliore = -1
+  for (var i = 0; i < pilastri.length; i++) for (var j = i + 1; j < pilastri.length; j++) for (var k2 = j + 1; k2 < pilastri.length; k2++) {
+    var minimo = Math.min(distAng(pilastri[i], pilastri[j]), distAng(pilastri[i], pilastri[k2]), distAng(pilastri[j], pilastri[k2]))
+    if (minimo > migliore) { migliore = minimo; scelti = [pilastri[i], pilastri[j], pilastri[k2]] }
+  }
+  for (var n = 0; n < scelti.length; n++) {
+    var ch = PERSONAGGI[tipi[n]]
+    var sprite = new THREE.Sprite(getMaterials(ch).normal)
+    var h = 0.8 * ALTEZZA_MURI * spriteRatio(SPRITE_NEMICO), w = h / ch.proporzione        // la stessa grandezza che hanno in partita
+    if (w > LARGHEZZA_MAX_PERSONAGGI) { var k = LARGHEZZA_MAX_PERSONAGGI / w; w *= k; h *= k }
+    sprite.scale.set(w, h, 1)
+    var p = scelti[n]
+    var dx = (p.col - spot.col) / p.dist, dz = (p.row - spot.row) / p.dist             // la direzione in cui guarda la telecamera
+    var lato = n % 2 === 0 ? 1 : -1                     // metà a destra, metà a sinistra
+    var sbuca = 0.5 + 0.25 * w                          // di lato: quasi tutto dietro il pilastro, ne sbuca una parte
+    sprite.position.set(p.col + dx * 0.75 + (-dz) * lato * sbuca, h / 2, p.row + dz * 0.75 + dx * lato * sbuca)
+    nascosti.push(sprite)
+  }
+}
+function mostraNascosti(si) {
+  // i veri nemici della mappa restano dove sono ma, nel menu, non si vedono: sennò ci sarebbero Shrek, Iginio e Mosconi doppi
+  for (var e = 0; e < enemies.length; e++) enemies[e].sprite.visible = !si
+  for (var i = 0; i < nascosti.length; i++) {
+    if (si) scene.add(nascosti[i]); else scene.remove(nascosti[i])        // fuori dal menu non esistono nella scena: nemmeno lo sparo li trova
+  }
 }
 function farthestFloor(fromCol, fromRow) {
   var best = { col: fromCol, row: fromRow }, bestD = -1
@@ -1888,8 +2393,18 @@ addEventListener('keydown', function (e) {
 })
 addEventListener('keyup', function (e) { keys[e.code] = false })
 addEventListener('blur', function () { keys = {} })
+// IL MOUSE PER GUARDARSI INTORNO: in partita il cursore sparisce (pointer lock) e muovere il mouse a destra e a sinistra fa girare.
+// Il primo clic lo attiva; ESC lo disattiva e il gioco va in pausa, dove il mouse torna normale per scegliere le voci.
+function bloccaMouse() { try { var el = byId('gioco'); if (!document.pointerLockElement && el.requestPointerLock) { var p = el.requestPointerLock(); if (p && p.catch) p.catch(function () {}) } } catch (e) {} }
+function sbloccaMouse() { try { if (document.pointerLockElement) document.exitPointerLock() } catch (e) {} }
+addEventListener('mousemove', function (e) {
+  if (document.pointerLockElement && gameState === 'play' && !paused) player.angle = player.angle - e.movementX * SENSIBILITA_MOUSE   // a destra: l'angolo cala (le frecce a sinistra lo fanno salire)
+})
+document.addEventListener('pointerlockchange', function () {
+  if (!document.pointerLockElement && gameState === 'play' && !paused) pauseGame()      // ESC: si esce dal blocco e il gioco si ferma
+})
 addEventListener('pointerdown', function () {
-  if (gameState === 'play') { if (renderer) shoot() }
+  if (gameState === 'play') { bloccaMouse(); if (renderer) shoot() }
   else pressStart()
 })
 function pressStart() {
@@ -1918,6 +2433,7 @@ function resizeStage() {
   fitTitle()
 }
 function fitTitle() {                                        // il titolo si stringe finché entra nello schermo
+  if (byId('cartello').style.display === 'none') return      // nascosto (pagina aperta o pausa): non si può misurare, si rimisura quando riappare
   var el = byId('titolo'), base = stageWidth / 48 * titleBig
   el.style.fontSize = base + 'px'                            // prima grande, poi si misura davvero
   var scale = Math.min(1, stageWidth * 0.88 / (el.offsetWidth || 1), stageHeight * 0.34 / (el.offsetHeight || 1))
@@ -1930,9 +2446,9 @@ function setTitle(text, big) {
   titleBig = big
   fitTitle()
 }
-function setHud(id, text) {                                  // riscrivere un testo costa: solo quando cambia
+function setHud(id, html) {                                  // riscrivere costa: solo quando cambia
   var el = byId(id)
-  if (el.textContent !== text) el.textContent = text
+  if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html) }
 }
 function formatTime(seconds) {
   var s = Math.floor(seconds), m = Math.floor(s / 60), r = s % 60
@@ -1945,13 +2461,26 @@ function bar(life) {
 function updateHud() {
   var alive = 0
   for (var i = 0; i < enemies.length; i++) if (enemies[i].deadTimer === 0) alive++
-  setHud('vita', 'VITA ' + player.life + ' ' + bar(player.life))
-  setHud('munizioni', 'MUNIZIONI ' + player.ammo)
-  setHud('chiave', totalKeys === 0 ? '' : 'CHIAVI ' + (totalKeys - keyItems.length) + '/' + totalKeys)
-  setHud('nemici', 'NEMICI ' + alive + (killsNeeded() > 0 ? '  UCCISI ' + Math.min(kills, killsNeeded()) + '/' + killsNeeded() : ''))
+  var perc = Math.max(0, Math.min(100, Math.round(player.life / Math.max(1, VITA_GIOCATORE) * 100)))
+  setHud('vita', '<span class="et">VITA:</span><span class="num">' + player.life + '</span><span class="barra"><i style="width:' + perc + '%"></i></span>')
+  byId('vita').classList.toggle('pericolo', player.life <= VITA_GIOCATORE * 0.3)       // sotto il 30% di vita il numero diventa rosso e lampeggia
+  setHud('munizioni', '<span class="et">MUNIZIONI:</span><span class="num">' + player.ammo + ' <span class="tot">/ ' + MUNIZIONI + '</span></span>')
+  byId('munizioni').classList.toggle('poche', player.ammo <= 5)
+  var presenti = ''
+  for (var k in COLORI_CHIAVE) {
+    if (!keyOnMap(k)) continue
+    var presa = true
+    for (var j = 0; j < keyItems.length; j++) if (keyItems[j].nome === COLORI_CHIAVE[k].nome) presa = false
+    presenti += '<b class="' + (presa ? 'presa' : '') + '" style="' + (presa ? 'background:' + COLORI_CHIAVE[k].medio + ';color:' + COLORI_CHIAVE[k].chiaro : '') + '"></b>'
+  }
+  setHud('chiave', totalKeys === 0 ? '' : '<span class="et">CHIAVI: ' + (totalKeys - keyItems.length) + '/' + totalKeys + '</span><span class="chiavi">' + presenti + '</span>')
+  var serve = killsNeeded()
+  setHud('nemici', '<span class="et">NEMICI: ' + alive + '</span>' + (serve > 0 ? '<span class="et">UCCISI:</span><span class="num">' + Math.min(kills, serve) + '<span class="tot"> / ' + serve + '</span></span><span class="barra"><i style="width:' + Math.round(Math.min(kills, serve) / serve * 100) + '%"></i></span>' : ''))
   setHud('tempo', formatTime(elapsed))
-  setHud('record', bestTime ? 'RECORD ' + formatTime(bestTime) : 'RECORD --:--')
+  setHud('record', bestTime ? 'RECORD: ' + formatTime(bestTime) : 'RECORD: --:--')
 }
+// vero se sulla mappa c'è almeno una chiave di quel tipo (K, R, B)
+function keyOnMap(letter) { return (Array.isArray(MAPPA) ? MAPPA.join('') : String(MAPPA)).toUpperCase().indexOf(letter) >= 0 }
 var messageTimer = 0
 function showMessage(text) {
   setHud('avviso', text)
@@ -1959,7 +2488,10 @@ function showMessage(text) {
   messageTimer = 2.2
 }
 function showScreen(name, isRecord) {
-  var play = name === 'play', menu = name === 'menu'
+  var play = name === 'play', menu = name === 'menu', over = name === 'gameover' || name === 'win'
+  var conElenco = menu || over                              // il menu principale e il game over hanno un elenco di voci
+  inDifficolta = false
+  mostraNascosti(menu)                                      // Shrek, Iginio e Mosconi si nascondono solo nel menu principale
   byId('schermo').style.display = play ? 'none' : 'flex'
   byId('schermo').style.background = menu ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.72)'
   var hud = ['vita', 'munizioni', 'chiave', 'nemici', 'tempo', 'record', 'mirino', 'arma']
@@ -1968,6 +2500,13 @@ function showScreen(name, isRecord) {
   byId('ferita').style.opacity = 0
   byId('lampo').style.display = 'none'
   screenWait = (play || menu) ? 0 : 0.5
+  var altre = ['riga1', 'riga2', 'inizia']                 // sotto il logo del menu c'è solo l'elenco delle voci; le altre schermate hanno le loro righe
+  for (var j = 0; j < altre.length; j++) byId(altre[j]).style.display = conElenco ? 'none' : ''
+  byId('menuBr').style.display = conElenco ? 'block' : 'none'
+  byId('cartello').style.display = ''                      // il logo c'è in tutte le schermate, tranne che in pausa
+  chiudiPagina()
+  if (over) { menuSel = 0; disegnaMenu() }
+  if (menu) { menuSel = 0; disegnaMenu(); var punto = menuSpot(); player.x = punto.col; player.z = punto.row; if (nascosti.length === 0) { creaNascosti(punto); mostraNascosti(true) } }   // la telecamera del menu gira in mezzo a uno spazio aperto
   if (menu) {
     setTitle(TITOLO, 6)
     byId('riga1').textContent = 'FRECCE O W A S D: CAMMINA E GIRA.  SPAZIO: SPARA.'
@@ -1976,18 +2515,9 @@ function showScreen(name, isRecord) {
     byId('inizia').textContent = 'INVIO PER INIZIARE'
   }
   if (name === 'gameover') {
-    setTitle('GAME OVER', 5)
-    byId('riga1').textContent = 'PRESO DAI BUG DOPO ' + formatTime(elapsed)
-    byId('riga2').textContent = bestTime ? 'RECORD ' + formatTime(bestTime) : 'NESSUN RECORD, ANCORA'
-    byId('inizia').textContent = 'INVIO PER RIGIOCARE'
+    setTitle('GAME OVER', 5)                            // il titolo e sotto solo l'elenco delle voci
   }
-  if (name === 'win') {
-    setTitle('SEI FUORI!', 5)
-    byId('riga1').textContent = 'USCITO IN ' + formatTime(elapsed)
-    byId('riga2').textContent = isRecord ? 'NUOVO RECORD!' : 'RECORD ' + formatTime(bestTime)
-    byId('inizia').textContent = 'INVIO PER RIGIOCARE'
-  }
-  if (menu && pendingMessage) byId('riga2').textContent = pendingMessage
+  if (name === 'win') setTitle('SEI RIUSCITO A SCAPPARE', 5)   // come il game over: il titolo e sotto l'elenco delle voci
 }
 var screenWait = 0, flashTimer = 0, hurtTimer = 0, impactTimer = 0, impact = null, gunKick = 0
 function showGunFlash() { flashTimer = 0.06; gunKick = 1; byId('lampo').style.display = 'block' }
@@ -2050,7 +2580,7 @@ function noteFreq(n) { return 440 * Math.pow(2, (noteNumber(n) - 69) / 12) }
 function tone(note, endNote, frames, volume, delayFrames) {
   if (!ac || SUONI_ATTIVI === false) return
   var t = ac.currentTime + (delayFrames || 0) / 60, d = Math.max(0.02, (frames || 8) / 60)
-  var v = 0.25 * Math.max(0, Math.min(1, VOLUME)) * (volume == null ? 1 : volume)
+  var v = 0.16 * Math.max(0, Math.min(1, VOLUME)) * (volume == null ? 1 : volume)   // 0.16: lo stesso livello delle voci (vedi GUADAGNO)
   if (v <= 0) return
   var gain = ac.createGain()
   gain.gain.setValueAtTime(v, t); gain.gain.setValueAtTime(v, t + d * 0.6); gain.gain.exponentialRampToValueAtTime(0.0001, t + d)
