@@ -115,7 +115,7 @@ var MURI_ATTIVI = false         // MODIFICA 9   true = i bordi uccidono, false =
 
 // I SUONI: le note si scrivono come 'C-5' (do), 'D-5' (re), 'E-5' (mi) ... il numero è l'ottava
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
-var VOLUME = 0.5                // MODIFICA 10  da 0 (muto) a 1 (massimo)
+var VOLUME = 1                  // MODIFICA 10  da 0 (muto) a 1 (massimo)
 var ONDA = 'triangle'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
 var SUONO_START = ['G-5', 'D-5', 'E-5', 'D-5', 'A-6', 'G-6', 'G-6']   // MODIFICA 10  la melodia di inizio partita (note a caso, scala pentatonica)
 var SUONO_CIBO = ['C-5']   // MODIFICA 10  il cibo: la nota di partenza, poi sale di mezzo tono a ogni boccone
@@ -124,12 +124,12 @@ var SUONO_GAMEOVER = ['A-4', 'G-4', 'A-4', 'E-3', 'C-3']   // MODIFICA 10  la me
 var SUONO_RECORD = ['A-6', 'E-5', 'D-6', 'D-6', 'A-6', 'G-5', 'C-5', 'G-6', 'C-6']   // MODIFICA 10  la melodia del nuovo record
 var SUONO_ORO = ['D-6', 'D-6', 'A-7', 'E-7']   // MODIFICA 10  il cibo d'oro
 var MUSICA_ATTIVA = true         // MUSICA  true = musica di sottofondo accesa, false = spenta
-var VOLUME_MUSICA = 0.5             // MUSICA  da 0 a 1 (rispetto agli effetti sonori)
+var VOLUME_MUSICA = 1               // MUSICA  da 0 a 1 (rispetto agli effetti sonori)
 var MUSICA_PASSO = 330              // MUSICA  quanti millisecondi dura un passo: più è alto, più è lenta (prova 250 o 420)
 var SUONO_ACQUA = ['A-2']   // MODIFICA 10  il tuffo: un tonfo grave più un fruscio
 
 // Per i BONUS e per chi vuole provare
-var ACCELERA = 0.2                // BONUS  caselle al secondo in più dopo ogni cibo (0 = sempre uguale)
+var ACCELERA = 0.1                // BONUS  caselle al secondo in più dopo ogni cibo (0 = sempre uguale)
 var NUMERO_CIBI = 3           // BONUS  quanti cibi ci sono sullo schermo insieme
 var PUNTI_CIBO = 100             //        quanti punti vale un cibo
 var DIMENSIONE_CELLA = 8        //        quanti pixel è grande una casella (prova 4, 6, 10, 12)
@@ -141,10 +141,13 @@ var LIVELLI_FINESTRA = 0                // MENU   toni di blu dello sfondo: 0 = 
 var COLORE_FINESTRA_BORDO = '#F2F4F8'   // MENU   il bordo esterno, bianco
 var COLORE_FINESTRA_FILO = '#8C95AE'    // MENU   il filo grigio dentro il bordo
 var COLORE_ORO = '#17171F'            // BONUS  il colore del chocobo speciale (nero, quello che vale di più)
-var GRANDEZZA_ORO = 1.5              // BONUS  quanto è grande il chocobo nero rispetto agli altri (1 = uguale, 2 = doppio)
+var GRANDEZZA_ORO = 2                // BONUS  quanto è grande il chocobo nero rispetto agli altri (1 = uguale, 2 = doppio)
 var PUNTI_ORO = 500                  // BONUS  quanti punti vale il cibo d'oro
 var DURATA_ORO = 5                   // BONUS  dopo quanti secondi sparisce
 var ORO_OGNI = 5                     // BONUS  compare ogni tot cibi mangiati
+var CACTUAR_OGNI = 3                 // BONUS  ogni tot chocobo mangiati compare un kyactus
+var CACTUAR_MAX = 3                  // BONUS  quanti kyactus possono stare nel campo insieme
+var CACTUAR_DANNO = 1                // BONUS  di quanti pezzi si accorcia il serpente se ne tocca uno
 var COLORE_FANGO = '#5B5330'         // PALUDE il fango
 var COLORE_ACQUA = '#2B9A8A'         // PALUDE l'acqua (in profondità diventa più scura da sola)
 var COLORE_CANNE = '#9CCB5A'         // PALUDE le canne sulla riva
@@ -198,11 +201,27 @@ var score = 0
 var recordSuonato = false            // il suono del record è già partito in questa partita?
 var eaten = 0                        // quanti cibi ha mangiato in questa partita
 var bestScore = 300                    // il record della sessione (si azzera chiudendo la pagina)
-var gameState = 'menu'               // la macchina a stati: 'menu', 'regole', 'comandi', 'uscita', 'play', 'pause', 'gameover'
-var VOCI_MENU = ['GIOCA', 'REGOLE', 'COMANDI', 'ESCI']   // le scelte del menu principale
+var daGameOver = false               // true se la pagina STATISTICHE è stata aperta dal game over: il pulsante in basso riporta lì
+var daPausa = false                  // true se REGOLE, COMANDI o IMPOSTAZIONI sono stati aperti dalla pausa: il pulsante in basso riporta alla pausa
+var gameState = 'menu'               // la macchina a stati: 'menu', 'regole', 'comandi', 'statistiche', 'impostazioni', 'riconoscimenti', 'uscita', 'play', 'pause', 'gameover'
+var VOCI_MENU = ['GIOCA', 'REGOLE', 'COMANDI', 'STATISTICHE', 'IMPOSTAZIONI', 'RICONOSCIMENTI', 'ESCI']   // le scelte del menu principale
 var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta ESCI: la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
+var VERSIONE = '1.1'                // il numero della patch: si legge in basso a sinistra nel menu principale
 var sceltaMenu = 0                   // quale voce è evidenziata (0 = la prima)
-var VOCI_PAUSA = ['RIPRENDI', 'RICOMINCIA', 'MENU PRINCIPALE']   // le scelte del menu pausa
+// LE STATISTICHE: contano quello che succede dall'apertura della pagina (come il record, si azzerano chiudendola)
+var stat = { partite: 0, punti: 0, chocobo: 0, neri: 0, lungo: 0, fotogrammi: 0 }
+var VOCI_PAUSA = ['RIPRENDI', 'RICOMINCIA', 'REGOLE', 'COMANDI', 'STATISTICHE', 'IMPOSTAZIONI', 'MENU PRINCIPALE']   // le scelte del menu pausa
+// La difficoltà: moltiplica la velocità di partenza e l'accelerazione (VELOCITA e ACCELERA sono i valori del livello NORMALE)
+var DIFFICOLTA = [
+  { nome: 'FACILE', fattore: 0.7 },
+  { nome: 'NORMALE', fattore: 1 },
+  { nome: 'DIFFICILE', fattore: 1.3 }
+]
+var livello = 1                      // quale difficoltà è attiva (0 = facile, 1 = normale, 2 = difficile)
+var VOCI_GAMEOVER = ['RIGIOCA', 'DIFFICOLTÀ', 'STATISTICHE', 'MENU PRINCIPALE']   // le scelte del game over
+var difficoltaDaGameOver = false     // true se il menu DIFFICOLTÀ è stato aperto dal game over (Backspace torna lì)
+var cactus = []                      // i kyactus nel campo: ognuno è { x, y }
+var sceltaOver = 0                   // la voce evidenziata nel game over
 var sceltaPausa = 0                  // quale voce è evidenziata (0 = la prima)
 var inizioPausa = 0                  // a che ora (time()) è iniziata la pausa: serve a non far scadere l'oro mentre si è fermi
 
@@ -230,11 +249,30 @@ function placeFood(food) {
   for (var tries = 0; tries < 500; tries++) {
     food.x = Math.floor(Math.random() * COLONNE)
     food.y = Math.floor(Math.random() * RIGHE)
-    if (!onSnake(food.x, food.y)) return
+    if (!onSnake(food.x, food.y) && cactusAt(food.x, food.y) < 0) return
+  }
+}
+
+// c'è un kyactus nella casella x, y? Restituisce la sua posizione nell'elenco, oppure -1
+function cactusAt(x, y) {
+  for (var i = 0; i < cactus.length; i++) {
+    if (cactus[i].x === x && cactus[i].y === y) return i
+  }
+  return -1
+}
+
+// Mette un kyactus in una casella libera (non sul serpente, non sui cibi, non su un altro kyactus)
+function placeCactus() {
+  for (var tries = 0; tries < 500; tries++) {
+    var x = Math.floor(Math.random() * COLONNE), y = Math.floor(Math.random() * RIGHE)
+    var libero = !onSnake(x, y) && cactusAt(x, y) < 0 && !(gold !== null && gold.x === x && gold.y === y)
+    for (var f = 0; f < foods.length; f++) if (foods[f].x === x && foods[f].y === y) libero = false
+    if (libero) { cactus.push({ x: x, y: y }); return }
   }
 }
 
 function startGame() {
+  stat.partite++                                       // una partita in più
   snake = []
   var startX = Math.floor(COLONNE / 2), startY = Math.floor(RIGHE / 2)
   for (var i = 0; i < Math.max(1, LUNGHEZZA_INIZIALE); i++) {
@@ -243,11 +281,12 @@ function startGame() {
   direction = { x: 1, y: 0 }
   nextDirection = { x: 1, y: 0 }
   growLeft = 0
-  speed = VELOCITA
+  speed = VELOCITA * DIFFICOLTA[livello].fattore
   moveTimer = 0
   score = 0
   eaten = 0
   gold = null                                          // a inizio partita l'oro non c'è
+  cactus = []                                          // e nemmeno i kyactus
   headInWater = false
   recordSuonato = false
   makeSwamp()                                          // e ogni partita ha una palude nuova
@@ -263,6 +302,7 @@ function startGame() {
 
 function gameOver() {
   gameState = 'gameover'
+  sceltaOver = 0
   tone('noise', 'C-3', null, 12, 0.6)                 // il colpo
   melody(SUONO_GAMEOVER, ONDA, 9, 4)                  // la melodia che scende
   if (score > bestScore) bestScore = score          // il record si aggiorna (il suono è già partito, appena l'hai battuto)
@@ -283,10 +323,19 @@ function checkRecord() {
 // Il serpente mangia? Si guarda se la testa è sopra uno dei cibi.
 function eat() {
   var head = snake[0]
+  var k = cactusAt(head.x, head.y)
+  if (k >= 0) {                                        // la testa ha toccato un kyactus: punge!
+    cactus.splice(k, 1)
+    tone('noise', 'C-4', null, 8, 0.6)
+    tone(ONDA, 'E-3', 'C-3', 8, 0.7)
+    if (snake.length <= CACTUAR_DANNO) { gameOver(); return }     // se non c'è più niente da perdere, finisce la partita
+    for (var d = 0; d < CACTUAR_DANNO; d++) snake.pop()            // il serpente perde i pezzi di coda
+  }
   for (var i = 0; i < foods.length; i++) {
     if (gold !== null && head.x === gold.x && head.y === gold.y) {
       growLeft = growLeft + CRESCITA * 2
       score = score + PUNTI_ORO
+      stat.punti += PUNTI_ORO; stat.chocobo++; stat.neri++   // le statistiche
       checkRecord()
       gold = null
       melody(SUONO_ORO, ONDA, 3)
@@ -295,9 +344,11 @@ function eat() {
     if (head.x === food.x && head.y === food.y) {
       growLeft = growLeft + CRESCITA      // si allungherà di CRESCITA pezzi
       score = score + PUNTI_CIBO          // i punti salgono
+      stat.punti += PUNTI_CIBO; stat.chocobo++   // le statistiche
       checkRecord()                       // e se hai battuto il record, suona subito
-      speed = speed + ACCELERA            // BONUS: un po' più veloce
+      speed = speed + ACCELERA * DIFFICOLTA[livello].fattore            // BONUS: un po' più veloce
       eaten++
+      if (eaten % CACTUAR_OGNI === 0 && cactus.length < CACTUAR_MAX) placeCactus()   // ogni tanto compare un kyactus
       if (eaten % ORO_OGNI === 0 && gold === null) {
         gold = { x: 0, y: 0, scade: time() + DURATA_ORO * 1000}
         placeFood(gold)
@@ -564,19 +615,29 @@ function drawUnderwater(x, y) {
 }
 
 // ------------------------------------------------------------
-// IL CHOCOBO: disegnato a pixel, una griglia di 8 x 8 (come una casella).
-// Ogni lettera è un pixel:  B = piume (il colore del chocobo)  L = piume più chiare (l'ala)
-//                           O = becco e zampe arancioni      E = occhio      . = niente
+// IL CHOCOBO: disegnato a pixel, una griglia di 16 x 16 (il doppio dei pixel di una casella, quindi più dettagliato).
+// Ogni lettera è un pixel:  B = piume (il colore del chocobo)   L = piume più chiare (l'ala)   S = piume più scure (la pancia)
+//                           D = il contorno                    O = becco   P = becco sotto e zampe (arancione scuro)
+//                           E = occhio (scuro)  I = iride azzurra   . = niente
+// Come il chocobo di Final Fantasy VII: ciuffo di tre piume, becco grande, collo lungo, ala, coda e zampe con tre dita.
 // ------------------------------------------------------------
 var CHOCOBO = [
-  '...B.B..',    // il ciuffo
-  '...BBB..',    // la testa
-  '...BBEOO',    // l'occhio e il becco
-  '..BBBB..',    // il collo
-  '.BBBBBB.',    // il corpo
-  'BBLLLBB.',    // la coda, a sinistra, e l'ala
-  '.BBBBB..',
-  '..O.O...'     // le zampe
+  '.....D...DDD....',    // il ciuffo
+  '....DBDDDBBBD...',
+  '.D..DBBBBBBBBD..',
+  'DBD.DBBBBEEBBD..',    // l'occhio grande (E scuro, I iride azzurra); a sinistra l'ala a piume
+  'DBBDBBBBBEIBBDDD',
+  '.DBBBBBBBEIBOOOP',    // il becco grosso
+  '..DBBBBBBBBOOOPD',
+  '...DBBBBBBBDPPPD',
+  '..DBBBBBBBBDDD..',
+  '.DBBBLLBBBBBD...',    // la piuma chiara del corpo
+  '.DBBLLLBBBBBD...',
+  '..DBBLLBBBBD....',
+  '..DSBBBBBBSD....',
+  '...DSSSSSSD.....',    // la pancia
+  '...PPP..PPP.....',    // le zampe
+  '..PPPPP.PPPPP...' 
 ]
 var chocoboColori = {}               // i colori già calcolati per ogni chocobo (così non si rifanno a ogni fotogramma)
 
@@ -589,22 +650,69 @@ function drawChocobo(px, py, corpo, scala) {
     cc = {
       B: cssOf(c),
       L: luce > 180 ? cssOf(mixRgb(c, [0, 0, 0], 0.18)) : cssOf(mixRgb(c, [255, 255, 255], 0.4)),   // l'ala: più scura se già chiaro, più chiara altrimenti
-      O: '#E8832A',
+      S: luce > 70 ? cssOf(mixRgb(c, [0, 0, 0], 0.22)) : cssOf(mixRgb(c, [255, 255, 255], 0.12)),    // la pancia, un po' più scura
+      D: luce > 70 ? cssOf(mixRgb(c, [0, 0, 0], 0.8)) : cssOf(mixRgb(c, [255, 255, 255], 0.3)),     // il contorno: scuro, ma chiaro se le piume sono nere
+      O: '#F7A63A',
+      I: '#4A90E2',                                        // l'iride dell'occhio
+      P: '#C96A12',
       E: luce > 70 ? '#101010' : '#F2F2F2'                 // l'occhio è nero, ma bianco se le piume sono nere
     }
     chocoboColori[corpo] = cc
   }
-  var u = DIMENSIONE_CELLA / 8 * scala                     // quanto è grande un pixel dello sprite (1 se la casella è 8 e la scala 1)
-  var margine = Math.floor((u * 8 - DIMENSIONE_CELLA) / 2)  // se è più grande della casella, lo centra: sborda un po' da tutti i lati
-  px -= margine
-  py -= margine
-  for (var r = 0; r < 8; r++) {
-    for (var k = 0; k < 8; k++) {
+  var u = DIMENSIONE_CELLA / 16 * scala                    // quanto è grande un pixel dello sprite, in pixel di gioco (0,5 se la casella è 8 e la scala 1)
+  var margine = (u * 16 - DIMENSIONE_CELLA) / 2            // se è più grande della casella, lo centra: sborda un po' da tutti i lati
+  var x0 = (px - margine) * S, y0 = (py - margine) * S     // l'angolo in alto a sinistra, in pixel veri dello schermo (qui si disegna anche a mezzo pixel di gioco)
+  for (var r = 0; r < 16; r++) {
+    for (var k = 0; k < 16; k++) {
       var ch = CHOCOBO[r].charAt(k)
       if (ch === '.') continue
-      var x0 = Math.round(k * u), x1 = Math.round((k + 1) * u)       // dove inizia e dove finisce questo pixel dello sprite
-      var y0 = Math.round(r * u), y1 = Math.round((r + 1) * u)       // (si arrotonda il bordo, così i pixel vicini combaciano)
-      rect(px + x0, py + y0, x1 - x0, y1 - y0, cc[ch])
+      var xa = Math.round(x0 + k * u * S), xb = Math.round(x0 + (k + 1) * u * S)       // dove inizia e dove finisce questo pixel dello sprite
+      var ya = Math.round(y0 + r * u * S), yb = Math.round(y0 + (r + 1) * u * S)       // (si arrotonda il bordo, così i pixel vicini combaciano)
+      g.fillStyle = cc[ch]
+      g.fillRect(xa, ya, xb - xa, yb - ya)
+    }
+  }
+}
+
+// IL KYACTUS: 22 x 22 pixel, di fronte: tre spine in testa, occhi e bocca ovali neri (in verticale), braccia piegate e gambe ad angolo, in sensi opposti. K = contorno e tratti neri, D / G / M = verdi (dal più scuro al più chiaro), L e H = luci
+var CACTUAR = [
+  '........K..K..K.......',
+  '........D..D..D.......',
+  '.......KDKKDKKD.......',
+  '......KKLMMGDDKK......',
+  '......KLLMMGGDDK.KKKKK',
+  '......KHHMMGGDDK.KHGDK',
+  '......KLLKKGKKDKKKLMGD',
+  '......KLLKKGKKDKKLMGGD',
+  '......KLLKKGKKDKKLMGGD',
+  'KKKK..KHHHMMMGGGDDDKMG',
+  'KMGK.KKLLMKKGGGDDDKKKK',
+  'KMGKKKLLMMKKGDDKKKK...',
+  'KLGDKLLMMMKKGDDK......',
+  'KKHHHMMMGGGGDDDK......',
+  '.KLLLMMMGGGGDDDK......',
+  '.KKKKKKLLMMGGDDK......',
+  '......KLLMMGGDDK......',
+  '......KKHMMGDDKKKKKK..',
+  '.......KMGKKLLMGGDDK..',
+  '..KKKKKKMGKKLLMGGDDK..',
+  '..KLLMGGDDKKKKKKKMGK..',
+  '..KHHMGGDDK.....KMGK..'
+]
+var COLORI_CACTUAR = { K: '#050505', D: '#1F5A0A', G: '#3E9A12', M: '#4FAF18', L: '#9ADB36', H: '#D2F57A' }
+
+function drawCactuar(px, py) {
+  var u = 0.5                                              // ogni pixel dello sprite è mezzo pixel di gioco (come i chocobo)
+  var margine = (u * 22 - DIMENSIONE_CELLA) / 2            // è un po' più grande della casella: lo centra
+  var x0 = (px - margine) * S, y0 = (py - margine) * S
+  for (var r = 0; r < 22; r++) {
+    for (var k = 0; k < 22; k++) {
+      var ch = CACTUAR[r].charAt(k)
+      if (ch === '.') continue
+      var xa = Math.round(x0 + k * u * S), xb = Math.round(x0 + (k + 1) * u * S)
+      var ya = Math.round(y0 + r * u * S), yb = Math.round(y0 + (r + 1) * u * S)
+      g.fillStyle = COLORI_CACTUAR[ch]
+      g.fillRect(xa, ya, xb - xa, yb - ya)
     }
   }
 }
@@ -649,6 +757,10 @@ function drawField() {
   for (var f = 0; f < foods.length; f++) {                  // i chocobo normali, ognuno del suo colore
     drawChocobo(CAMPO_X + foods[f].x * DIMENSIONE_CELLA, CAMPO_Y + foods[f].y * DIMENSIONE_CELLA, foods[f].colore)
     drawUnderwater(foods[f].x, foods[f].y)                  // se è in acqua, sembra sommerso
+  }
+  for (var kc = 0; kc < cactus.length; kc++) {              // i kyactus
+    drawCactuar(CAMPO_X + cactus[kc].x * DIMENSIONE_CELLA, CAMPO_Y + cactus[kc].y * DIMENSIONE_CELLA)
+    drawUnderwater(cactus[kc].x, cactus[kc].y)
   }
   if (gold !== null) {                                      // il chocobo nero, quello speciale
     drawChocobo(CAMPO_X + gold.x * DIMENSIONE_CELLA, CAMPO_Y + gold.y * DIMENSIONE_CELLA, COLORE_ORO, GRANDEZZA_ORO)
@@ -712,38 +824,25 @@ function dentroRimpicciolito(i, j, w, h, r, k) {
          dentroTondo(i - k, j + k, w, h, r) && dentroTondo(i + k, j + k, w, h, r)
 }
 
-// Disegna (una volta sola) la finestra in una tela nascosta:
-// bordo bianco spesso 2 pixel, filo grigio spesso 1, e dentro il blu in diagonale
+// Disegna (una volta sola) la finestra in una tela nascosta, a mezza risoluzione (P = 2 pixel della tela per ogni pixel di gioco):
+// il bordo è abbastanza spesso, gli angoli sono tondi ma restano un poco a scalini (pixel art morbida). Dentro, il blu in diagonale.
+var P = 2
 function ffCrea(w, h, r) {
   var cv2 = document.createElement('canvas')
-  cv2.width = w
-  cv2.height = h
+  cv2.width = w * P
+  cv2.height = h * P
   var ctx = cv2.getContext('2d')
-  var img = ctx.createImageData(w, h)
-  var alto = rgbOf(COLORE_FINESTRA_ALTO), basso = rgbOf(COLORE_FINESTRA_BASSO)
-  var bordo = rgbOf(COLORE_FINESTRA_BORDO), filo = rgbOf(COLORE_FINESTRA_FILO)
-  var wi = w - 6, hi = h - 6                                        // l'interno: 3 pixel di bordo e filo su ogni lato
-  for (var j = 0; j < h; j++) {
-    for (var i = 0; i < w; i++) {
-      var c = null
-      if (dentroRimpicciolito(i, j, w, h, r, 3)) {                  // dentro: il blu
-        var t = ((i - 3) / (wi - 1) + (j - 3) / (hi - 1)) / 2       // 0 in alto a sinistra ... 1 in basso a destra: la diagonale
-        if (LIVELLI_FINESTRA > 1) {                                 // se vuoi un blu a gradini con il retino (dithering)
-          var passi = (LIVELLI_FINESTRA - 1) * t
-          var sotto = Math.floor(passi)
-          var soglia = (BAYER[(j & 3) * 4 + (i & 3)] + 0.5) / 16
-          t = (sotto + (passi - sotto > soglia ? 1 : 0)) / (LIVELLI_FINESTRA - 1)
-        }
-        c = mixRgb(alto, basso, t)
-      } else if (dentroRimpicciolito(i, j, w, h, r, 2)) c = filo    // il filo grigio, 1 pixel
-      else if (dentroTondo(i, j, w, h, r)) c = bordo                // il bordo bianco, 2 pixel
-      if (c !== null) {
-        var k = (j * w + i) * 4
-        img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255
-      }
-    }
-  }
-  ctx.putImageData(img, 0, 0)
+  var raggio = r * 0.8 * P                                          // quanto sono tondi gli angoli
+  var sfumatura = ctx.createLinearGradient(0, 0, w * P, h * P)      // dall'angolo in alto a sinistra a quello in basso a destra
+  sfumatura.addColorStop(0, COLORE_FINESTRA_ALTO)
+  sfumatura.addColorStop(1, COLORE_FINESTRA_BASSO)
+  var spessore = P * 1.5                                            // il bordo: un pixel e mezzo di gioco
+  ctx.beginPath(); ctx.roundRect(spessore / 2, spessore / 2, w * P - spessore, h * P - spessore, raggio)
+  ctx.fillStyle = sfumatura; ctx.fill()
+  ctx.lineWidth = spessore; ctx.strokeStyle = COLORE_FINESTRA_BORDO; ctx.stroke()
+  var interno = P * 2.5                                             // un filo grigio sottile dentro il bordo
+  ctx.beginPath(); ctx.roundRect(interno, interno, w * P - interno * 2, h * P - interno * 2, Math.max(0, raggio - interno))
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(140, 149, 174, 0.7)'; ctx.stroke()
   return cv2
 }
 
@@ -756,12 +855,22 @@ function ffWindow(x, y, w, h, r) {
 }
 
 // Una voce di menu: il testo, e se è quella scelta un riquadro scuro dietro (le altre sono più spente)
-function drawVoce(testo, y, scelta) {
-  if (scelta) {
-    var larg = textWidth(testo, GRANDEZZA_FONT) + 14                 // largo quanto il testo, più un po' di margine
-    roundRect(Math.floor((240 - larg) / 2), y - 3, larg, 12, 2, 'rgba(0, 2, 24, 0.6)')   // scuro e semitrasparente, angoli appena smussati
-  }
-  printCentered(testo, y, scelta ? 'white' : '#AEB9DC')
+function drawVoce(testo, y, scelta, centro, ingrandisci) {   // centro: la x al centro del testo (se manca, il centro dello schermo); ingrandisci: 1 = normale, 1.3 = più grande...
+  centro = centro === undefined ? 120 : centro
+  ingrandisci = ingrandisci || 1
+  var scala = GRANDEZZA_FONT * ingrandisci
+  var larg = textWidth(testo, scala)
+  if (scelta) roundRect(Math.floor(centro - (larg + 14) / 2), y - 3, larg + 14, Math.round(12 * ingrandisci), 2, 'rgba(0, 2, 24, 0.6)')   // scuro e semitrasparente, angoli appena smussati
+  var x = centro - larg / 2
+  print(testo, x + 1, y + 1, '#050A2A', scala)           // l'ombra
+  print(testo, x, y, scelta ? 'white' : '#AEB9DC', scala)
+}
+
+// Una riga larga delle impostazioni: il riquadro scuro occupa tutta la riga, il nome sta a sinistra
+function drawRiga(testo, y, scelta) {
+  if (scelta) roundRect(26, y - 4, 188, 14, 2, 'rgba(0, 2, 24, 0.6)')
+  print(testo, 37, y + 1, '#050A2A', GRANDEZZA_FONT)
+  print(testo, 36, y, scelta ? 'white' : '#AEB9DC', GRANDEZZA_FONT)
 }
 
 function printCentered(text, y, color, scale) {
@@ -771,27 +880,104 @@ function printCentered(text, y, color, scale) {
   print(text, x, y, color, scale)
 }
 
+// IL MENU PRINCIPALE A DUE COLONNE: le prime tre voci a sinistra, le altre tre a destra, ESCI da sola sotto, al centro
+var MENU_Y = 68                       // l'altezza della prima riga
+var MENU_RIGA = 12                    // la distanza tra le righe
+var MENU_COLONNA = [68, 172]          // il centro delle due colonne
+function menuX(i) { return i === 6 ? 120 : MENU_COLONNA[i < 3 ? 0 : 1] }                       // dove sta il centro della voce i
+function menuYVoce(i) { return i === 6 ? MENU_Y + 3 * MENU_RIGA + 5 : MENU_Y + (i % 3) * MENU_RIGA }   // e a che altezza
+// Il mouse è sopra la scritta "Version" in basso a sinistra? (è cliccabile: apre le note della patch)
+function versioneSopra() {
+  var larg = textWidth('Version ' + VERSIONE, GRANDEZZA_FONT * 0.7)
+  return mouse.x >= 0 && mouse.x <= 2 + larg + 3 && mouse.y >= 127 && mouse.y <= 136
+}
+
 function drawMenu() {
   cls(COLORE_SFONDO)
   drawSwamp()                                            // la palude anche nel menu
-  ffWindow(14, 18, 212, 108, 8)                          // la finestra blu del menu
+  ffWindow(14, 18, 212, 108, 8)                          // la finestra blu del menu: al centro della parte di schermo sotto la riga dei punti (alta 7 pixel)
   if (isArt()) printArt(TITOLO, 40, COLORE_TESTA)
-  else printCentered(TITOLO, 26, COLORE_TESTA, 4)
-  var lung = 12, x0 = Math.floor((240 - lung * DIMENSIONE_CELLA) / 2)   // un serpente di esempio, al centro
-  for (var k = 0; k < lung; k++) drawPiece(x0 + k * DIMENSIONE_CELLA, 58, lung - 1 - k, 1, 0)   // la testa è a destra, guarda a destra
-  for (var i = 0; i < VOCI_MENU.length; i++) {
-    var y = 70 + i * 12
-    var scelta = i === sceltaMenu
-    drawVoce(VOCI_MENU[i], y, scelta)
+  else printCentered(TITOLO, 29, COLORE_TESTA, 4)
+  // Il serpente di esempio striscia verso destra e, come Pac-Man, uscendo da un lato rientra dall'altro.
+  // La riga è larga CASELLE_MENU caselle: ogni pezzo sta nella casella (testa - k), contata a giro con il resto della divisione (%).
+  var lung = 12, CASELLE_MENU = 26
+  var testa = Math.floor(time() * VELOCITA / 1000)                 // in che casella è la testa: avanza di una casella ogni 1/VELOCITA di secondo
+  g.save(); g.beginPath(); g.rect(17 * S, 46 * S, 206 * S, 16 * S); g.clip()   // il serpente si vede solo dentro la finestra blu
+  for (var k = lung - 1; k >= 0; k--) {                            // dalla coda alla testa, così la testa sta sopra
+    var casella = ((testa - k) % CASELLE_MENU + CASELLE_MENU) % CASELLE_MENU
+    drawPiece(16 + casella * DIMENSIONE_CELLA, 51, k, 1, 0)       // la testa (k = 0) guarda a destra
   }
+  g.restore()
+  for (var i = 0; i < VOCI_MENU.length; i++) drawVoce(VOCI_MENU[i], menuYVoce(i), i === sceltaMenu, menuX(i))
+  print('Version ' + VERSIONE, 3, 130, '#06160C', GRANDEZZA_FONT * 0.7)       // in basso a sinistra, fuori dalla finestra blu (l'ombra)
+  print('Version ' + VERSIONE, 2, 129, versioneSopra() ? COLORE_TESTA : COLORE_TESTO, GRANDEZZA_FONT * 0.7)   // si accende col mouse sopra: è cliccabile
 }
 
-// Il pulsante in basso a destra, uguale per le pagine Regole e Comandi
-function drawTornaIndietro() {
-  var indietro = 'Backspace: indietro'                 // in basso a destra, non centrato
-  var xInd = 218 - textWidth(indietro, GRANDEZZA_FONT)       // 218 = il margine destro dentro la finestra; si parte da lì e si va a sinistra
-  print(indietro, xInd + 1, 120, '#050A2A', GRANDEZZA_FONT)  // l'ombra
-  print(indietro, xInd, 119, 13, GRANDEZZA_FONT)
+// Muove la voce scelta con le frecce: su e giù dentro la colonna (da sotto si arriva a ESCI), sinistra e destra cambiano colonna
+function menuMoveTasti(scelta) {
+  var vecchia = scelta
+  if (anyKey(TASTI_SU, true)) scelta = scelta === 6 ? 2 : scelta % 3 === 0 ? 6 : scelta - 1
+  if (anyKey(TASTI_GIU, true)) scelta = scelta === 6 ? 0 : scelta % 3 === 2 ? 6 : scelta + 1
+  if (anyKey(TASTI_SINISTRA, true) && scelta >= 3 && scelta < 6) scelta -= 3
+  if (anyKey(TASTI_DESTRA, true) && scelta < 3) scelta += 3
+  if (scelta !== vecchia) tone(ONDA, 'G-4', null, 2, 0.4)
+  return scelta
+}
+// Il mouse: sopra una voce la sceglie, il clic la conferma
+function menuMoveMouse(scelta) {
+  for (var i = 0; i < VOCI_MENU.length; i++) {
+    var sopra = Math.abs(mouse.x - menuX(i)) < textWidth(VOCI_MENU[i], GRANDEZZA_FONT) / 2 + 8 && mouse.y >= menuYVoce(i) - 3 && mouse.y <= menuYVoce(i) + 9
+    if (!sopra) continue
+    if (mouse.movedNow && i !== scelta) { scelta = i; tone(ONDA, 'G-4', null, 2, 0.4) }
+    if (mouseClicked()) { scelta = i; fresh[50] = true }
+  }
+  return scelta
+}
+
+// QUALE VOCE È SOTTO IL MOUSE: le voci stanno a "passo" pixel una dall'altra, la prima a primaY (-1 = nessuna)
+function mouseRow(quante, primaY, passo, margine, meta) {
+  if (mouse.y < 0 || mouse.x < 0) return -1
+  var i = Math.floor((mouse.y - primaY + margine) / passo)
+  var sopra = i >= 0 && i < quante && Math.abs(mouse.x - 120) < meta
+  return sopra ? i : -1
+}
+// Muove la voce scelta col mouse: passandoci sopra la sceglie, il clic la conferma (preme INVIO al posto tuo)
+function mouseChoice(scelta, quante, primaY, passo) {
+  var i = mouseRow(quante, primaY, passo, 3, 70)
+  if (i < 0) return scelta
+  if (mouse.movedNow && i !== scelta) { scelta = i; tone(ONDA, 'G-4', null, 2, 0.4) }
+  if (mouseClicked()) { scelta = i; fresh[50] = true }
+  return scelta
+}
+
+// Il pulsante in basso a destra, uguale per le pagine Regole, Comandi, Statistiche...: col mouse sopra si illumina, il clic torna indietro
+var tornaRect = null                 // dove sta il pulsante in questo fotogramma (lo scrive drawTornaIndietro)
+function mouseSuIndietro() {
+  var b = tornaRect
+  return !!b && mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h
+}
+function indietroCliccato() { return mouseSuIndietro() && mouseClicked() }
+function drawTornaIndietro(etichetta) {   // etichetta: cosa scrivere; se manca, TORNA AL MENU PRINCIPALE
+  var indietro = etichetta || (daPausa ? 'TORNA ALLA PAUSA' : daGameOver ? 'INDIETRO' : 'TORNA AL MENU PRINCIPALE')                 // in basso a destra, non centrato
+  var scala = GRANDEZZA_FONT * 0.7                                        // più piccolo del testo normale
+  var xInd = 218 - textWidth(indietro, scala)                // 218 = il margine destro dentro la finestra; si parte da lì e si va a sinistra
+  tornaRect = { x: xInd - 3, y: 117, w: 218 - xInd + 6, h: 11 }   // la zona sensibile è un po' più grande della scritta
+  print(indietro, xInd + 1, 121, '#050A2A', scala)           // l'ombra
+  print(indietro, xInd, 120, mouseSuIndietro() ? COLORE_TESTA : 13, scala)   // giallo-verde col mouse sopra
+}
+
+// Un elenco puntato, ogni voce su una sola riga. Il blocco sta al centro della finestra, le voci sono allineate a sinistra.
+function drawElenco(righe, primaY, passo) {
+  var larghezza = 0
+  for (var i = 0; i < righe.length; i++) larghezza = Math.max(larghezza, textWidth(righe[i], GRANDEZZA_FONT))
+  var x0 = Math.floor((240 - (larghezza + 8)) / 2)                       // il puntino (8 pixel) più la voce più larga: il blocco sta al centro
+  for (var j = 0; j < righe.length; j++) {
+    var y = primaY + j * passo
+    rect(x0 + 1, y + 3, 3, 3, '#050A2A')                                 // il puntino, con l'ombra
+    rect(x0, y + 2, 3, 3, COLORE_TESTA)
+    print(righe[j], x0 + 9, y + 1, '#050A2A', GRANDEZZA_FONT)            // l'ombra del testo
+    print(righe[j], x0 + 8, y, COLORE_TESTO, GRANDEZZA_FONT)
+  }
 }
 
 // La schermata "REGOLE": i numeri (punti, secondi...) li legge dalle impostazioni, così restano sempre giusti
@@ -800,14 +986,22 @@ function drawRegole() {
   drawSwamp()
   ffWindow(14, 12, 212, 118, 8)
   printCentered('REGOLE', 18, COLORE_TESTA, 1.6)
-  var righe = [
-    'Mangia i chocobo: +' + PUNTI_CIBO + ' punti e il serpente cresce',
-    'Ogni ' + ORO_OGNI + ' chocobo arriva quello nero: +' + PUNTI_ORO + ' punti,',
-    'ma sparisce dopo ' + DURATA_ORO + ' secondi!',
-    'Se ti mordi, la partita finisce',
-    MURI_ATTIVI ? 'Anche i bordi del campo fanno male' : "I bordi sono aperti: esci da un lato, rientri dall'altro"
+  // La storia, in tre righe centrate (colore più spento, per distinguerla dalle regole)
+  var lore = [
+    'Sei il Midgarsormr, il serpente delle paludi',
+    'delle Grasslands. Nessuno ti ha mai fermato:',
+    'ti nutri solo di chocobo.'
   ]
-  for (var i = 0; i < righe.length; i++) printCentered(righe[i], 44 + i * 11, COLORE_TESTO)
+  for (var l = 0; l < lore.length; l++) printCentered(lore[l], 31 + l * 9, '#AEB9DC', GRANDEZZA_FONT)
+  rect(40, 59, 160, 1, '#5B6BA8')                                        // una linea sottile separa la storia dalle regole
+  drawElenco([
+    'Mangia i chocobo: +' + PUNTI_CIBO + ' punti e cresci',
+    'Ogni ' + ORO_OGNI + ' chocobo ne arriva uno nero: +' + PUNTI_ORO + ' punti',
+    'Il chocobo nero sparisce dopo ' + DURATA_ORO + ' secondi',
+    'I kyactus pungono: perdi ' + CACTUAR_DANNO + ' pezzo di coda',
+    'Se ti mordi la coda, la partita finisce',
+    MURI_ATTIVI ? 'Anche i bordi del campo fanno male' : "I bordi sono aperti: esci da un lato, rientri dall'altro"
+  ], 63, 9)
   drawTornaIndietro()
 }
 
@@ -817,21 +1011,287 @@ function drawComandi() {
   drawSwamp()
   ffWindow(14, 12, 212, 118, 8)
   printCentered('COMANDI', 18, COLORE_TESTA, 1.6)
-  var righe = [
+  drawElenco([
     'Frecce o W A S D: gira il serpente',
     'P: pausa',
-    'INVIO o SPAZIO: conferma nei menu'
+    'INVIO o SPAZIO: conferma nei menu',
+    'Mouse: sceglie e conferma nei menu',
+    'Backspace: torna indietro nei menu'
+  ], 42, 13)
+  drawTornaIndietro()
+}
+
+// La schermata "STATISTICHE": una tabella con due colonne (nome e valore), senza riga del titolo, una riga per ogni statistica
+function drawStatistiche() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  printCentered('STATISTICHE', 18, COLORE_TESTA, 1.6)
+  var secondi = Math.floor(stat.fotogrammi / 60)
+  var tempo = Math.floor(secondi / 60) + ':' + (secondi % 60 < 10 ? '0' : '') + (secondi % 60)   // minuti:secondi
+  var righe = [
+    ['Partite giocate', stat.partite],
+    ['Record', bestScore],
+    ['Punti totali', stat.punti],
+    ['Chocobo mangiati', stat.chocobo],
+    ['Chocobo neri', stat.neri],
+    ['Serpente più lungo', stat.lungo],
+    ['Tempo di gioco', tempo]
   ]
-  for (var i = 0; i < righe.length; i++) printCentered(righe[i], 46 + i * 12, COLORE_TESTO)
+  var X = 36, LARGHEZZA = 168, DIVISIONE = 140, ALTEZZA = 10     // la tabella: dove sta, quanto è larga, dove finisce la prima colonna, quanto è alta una riga
+  var Y = 38, linea = 'rgba(235, 244, 255, 0.45)'
+  for (var i = 0; i < righe.length; i++) {
+    var y = Y + i * ALTEZZA
+    if (i % 2 === 0) rect(X, y, LARGHEZZA, ALTEZZA, 'rgba(255, 255, 255, 0.07)')   // una riga sì e una no più chiara: si legge meglio
+    print(righe[i][0], X + 6, y + 3, '#050A2A', GRANDEZZA_FONT)     // l'ombra
+    print(righe[i][0], X + 5, y + 2, COLORE_TESTO, GRANDEZZA_FONT)
+    var valore = String(righe[i][1]), xv = X + LARGHEZZA - 5 - textWidth(valore, GRANDEZZA_FONT)   // il valore è allineato a destra
+    print(valore, xv + 1, y + 3, '#050A2A', GRANDEZZA_FONT)
+    print(valore, xv, y + 2, COLORE_TESTA, GRANDEZZA_FONT)
+  }
+  var fondo = Y + ALTEZZA * righe.length
+  for (var r = 1; r < righe.length; r++) rect(X, Y + r * ALTEZZA, LARGHEZZA, 1, linea)   // le linee orizzontali tra le righe
+  rect(X + DIVISIONE - 28, Y, 1, fondo - Y, linea)                  // la linea verticale tra le due colonne
+  rectb(X, Y, LARGHEZZA + 1, fondo - Y + 1, 'rgba(235, 244, 255, 0.8)')   // il bordo esterno
+  drawTornaIndietro()
+}
+
+// LE IMPOSTAZIONI: il volume degli effetti e della musica (0-10) e lo schermo intero
+// LE IMPOSTAZIONI: un menu con due voci, AUDIO (volume di effetti e musica, da 0 a 10) e SCHERMO (schermo intero)
+var VOCI_IMPOSTAZIONI = ['AUDIO', 'SCHERMO']
+var VOCI_AUDIO = ['EFFETTI', 'MUSICA']
+var paginaImp = 'menu'               // quale pagina: 'menu', 'audio' o 'schermo'
+var sceltaImpostazioni = 0           // la voce evidenziata nel menu delle impostazioni
+var sceltaAudio = 0                  // la riga evidenziata nella pagina AUDIO
+function livelloVolume(v) { return Math.round(v * 10) }     // da 0..1 a 0..10 (le tacche)
+function impostaVolume(riga, livello) {                        // livello da 0 a 10
+  livello = Math.max(0, Math.min(10, livello)) / 10
+  if (riga === 0) VOLUME = livello; else VOLUME_MUSICA = livello
+  tone(ONDA, 'G-4', null, 3, 0.5)                              // un suono di prova al nuovo volume
+}
+function cambiaVolume(riga, passo) { impostaVolume(riga, livelloVolume(riga === 0 ? VOLUME : VOLUME_MUSICA) + passo) }
+function schermoIntero() { return !!document.fullscreenElement }
+function cambiaSchermoIntero() {
+  try { if (schermoIntero()) document.exitFullscreen(); else cv.requestFullscreen() } catch (e) {}
+}
+
+// LE IMPOSTAZIONI DELLO SCHERMO: schermo intero e effetto retrò (le righe nere di un vecchio monitor)
+var VOCI_SCHERMO = ['SCHERMO INTERO', 'EFFETTO RETRÒ']
+var sceltaSchermo = 0                // la riga evidenziata nella pagina SCHERMO
+var effettoRetro = false
+var righeRetro = document.createElement('div')          // un velo a righe sopra lo schermo, acceso solo con EFFETTO RETRÒ
+righeRetro.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;background:repeating-linear-gradient(to bottom, rgba(0,0,0,0.28) 0, rgba(0,0,0,0.28) 1px, transparent 1px, transparent 3px)'
+document.body.appendChild(righeRetro)
+function attivaSchermo(riga) {                           // INVIO o clic su una riga: si accende o si spegne
+  if (riga === 0) cambiaSchermoIntero()
+  else { effettoRetro = !effettoRetro; righeRetro.style.display = effettoRetro ? 'block' : 'none'; tone(ONDA, 'G-4', null, 3, 0.5) }
+}
+function valoreSchermo(riga) { return (riga === 0 ? schermoIntero() : effettoRetro) ? 'SI' : 'NO' }
+
+// La schermata che si apre premendo GIOCA: si sceglie la difficoltà e parte la partita
+function drawDifficolta() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  printCentered('DIFFICOLTÀ', 18, COLORE_TESTA, 1.6)
+  for (var m = 0; m < DIFFICOLTA.length; m++) drawVoce(DIFFICOLTA[m].nome, 50 + m * 20, m === livello, 120, 1.4)
+  drawTornaIndietro(difficoltaDaGameOver ? 'INDIETRO' : undefined)
+}
+
+function drawImpostazioni() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  if (paginaImp === 'menu') {
+    printCentered('IMPOSTAZIONI', 18, COLORE_TESTA, 1.6)
+    for (var m = 0; m < VOCI_IMPOSTAZIONI.length; m++) drawVoce(VOCI_IMPOSTAZIONI[m], 63 + m * 16, m === sceltaImpostazioni)
+  } else if (paginaImp === 'audio') {
+    printCentered('AUDIO', 18, COLORE_TESTA, 1.6)
+    var volumi = [livelloVolume(VOLUME), livelloVolume(VOLUME_MUSICA)]
+    for (var i = 0; i < VOCI_AUDIO.length; i++) {
+      var y = 62 + i * 18
+      var scelta = i === sceltaAudio
+      drawRiga(VOCI_AUDIO[i], y, scelta)
+      for (var k = 0; k < 10; k++) rect(132 + k * 7, y + 1, 6, 6, k < volumi[i] ? (scelta ? 'white' : '#AEB9DC') : '#2A3A7A')   // la striscia: 10 tacche
+    }
+  } else {
+    printCentered('SCHERMO', 18, COLORE_TESTA, 1.6)
+    for (var r = 0; r < VOCI_SCHERMO.length; r++) {                // due righe, a metà dello spazio tra il titolo e il pulsante in basso
+      var ys = 63 + r * 17
+      var sel = r === sceltaSchermo
+      drawRiga(VOCI_SCHERMO[r], ys, sel)
+      var val = valoreSchermo(r)
+      print(val, 133, ys + 1, '#050A2A', GRANDEZZA_FONT)
+      print(val, 132, ys, sel ? 'white' : '#AEB9DC', GRANDEZZA_FONT)
+    }
+  }
+  drawTornaIndietro(paginaImp === 'menu' ? undefined : 'INDIETRO')
+}
+
+// I RICONOSCIMENTI: scorrono dal basso verso l'alto dentro la finestra
+var RICONOSCIMENTI = [
+  ['Sviluppato da', ['Kyrus Productions']],
+  ['Game director', ['Emanuele Maffei']],
+  ['Producer', ['Claudio Codice']],
+  ['Game design', ['Emanuele Maffei', 'Claudio Codice']],
+  ['Programmazione', ['Claudio Codice']],
+  ['Basato su', ['Snake']],
+  ['Supporto morale', ['Marialucia Briamonte', 'Mattia Esposito', 'Francesco Di Zenzo']],
+  ['', ['Grazie per aver giocato!']]
+]
+// LE NOTE DELLA PATCH: ogni blocco è una versione con l'elenco delle novità (ogni voce va a capo da sola se è lunga)
+var NOTE_PATCH = [
+  ['PATCH 1.1', [
+    'Menu principale a due colonne: GIOCA, REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, RICONOSCIMENTI ed ESCI',
+    'Tutti i menu si usano anche con il mouse',
+    'Il serpente del menu scorre come in Pac-Man: esce da un lato e rientra dall\'altro',
+    'REGOLE con la storia del Midgarsormr; REGOLE e COMANDI diventano elenchi, una voce per riga',
+    'STATISTICHE: una tabella con partite, record, punti totali, chocobo, chocobo neri, serpente più lungo e tempo di gioco',
+    'IMPOSTAZIONI: AUDIO (effetti e musica a 10 tacche, già al massimo) e SCHERMO (schermo intero, effetto retrò)',
+    'Il volume generale è un po\' più basso di prima',
+    'Il menu pausa ha anche REGOLE, COMANDI, STATISTICHE e IMPOSTAZIONI. Dalla pausa la musica resta ferma e Backspace riprende la partita',
+    'Due note che salgono o scendono quando si entra o si esce da un menu',
+    'La scelta della difficoltà dopo GIOCA: FACILE, NORMALE o DIFFICILE (cambiano velocità e accelerazione)',
+    'Il game over ha il suo menu: RIGIOCA, DIFFICOLTÀ, STATISTICHE e MENU PRINCIPALE',
+    'I chocobo sono ridisegnati in pixel art 16x16 con contorno, occhio grande, becco grosso e zampe; quello nero è lo stesso sprite, il doppio più grande',
+    'Nuovi nemici: i kyactus. Ogni 3 chocobo ne compare uno (al massimo 3). Se li tocchi perdi un pezzo di coda; se il serpente è lungo uno, la partita finisce',
+    'Accelerazione più lieve a ogni chocobo mangiato',
+    'Le finestre hanno un bordo più sottile, un po\' pixelato, con gli angoli arrotondati',
+    'ESCI riporta alla pagina dei giochi',
+    'Version 1.1 cliccabile, con queste note'
+  ]],
+  ['PATCH 1.0', [
+    'Da Snake a Midgarsormr: un serpente verde a squame in una palude disegnata a pixel, diversa a ogni partita',
+    'I chocobo al posto delle sfere, di colori a caso. Ogni 5 ne compare uno nero: vale 500 punti e sparisce dopo 5 secondi',
+    'Nell\'acqua il serpente e i chocobo si vedono sott\'acqua, con un tuffo quando la testa ci entra',
+    'Menu e finestre in stile Final Fantasy VII: blu in diagonale, bordo bianco e voce scelta su riquadro scuro',
+    'Pausa con P: RIPRENDI, RICOMINCIA, MENU PRINCIPALE',
+    'Musica di sottofondo e suoni nuovi, con il suono del record appena lo superi',
+    'Il serpente muore se si morde; 3 chocobo in campo insieme; la velocità aumenta a ogni chocobo',
+    'Il font è Cinzel, da Google Fonts'
+  ]],
+  ['IL PUNTO DI PARTENZA: SNAKE', [
+    'Un serpente quadrato mangia una sfera alla volta e si allunga',
+    'Sbattere contro i bordi finisce la partita; mordersi non faceva niente',
+    'Velocità sempre uguale, menu con INVIO per iniziare e per rigiocare'
+  ]]
+]
+var PATCH_SOPRA = 34, PATCH_SOTTO = 114          // la fascia dove scorrono le note
+var patchScroll = 0                              // di quanti pixel sono scese le note
+var patchRighe = null                            // le righe già a capo e con la loro altezza (si calcolano alla prima apertura)
+var patchPremuto = false, patchYprima = 0        // per trascinare le note con il mouse
+addEventListener('pointerdown', function (e) { if (e.button === 0 && gameState === 'patch' && mouse.y > PATCH_SOPRA && mouse.y < PATCH_SOTTO) { patchPremuto = true; patchYprima = mouse.y } })
+addEventListener('pointerup', function () { patchPremuto = false })
+addEventListener('wheel', function (e) { if (gameState === 'patch') { e.preventDefault(); patchScroll += e.deltaY * 0.1 } }, { passive: false })
+
+// Spezza un testo lungo in righe che stanno nella larghezza data (si va a capo tra una parola e l'altra)
+function aCapo(testo, larghezza) {
+  var parole = testo.split(' '), righe = [], riga = ''
+  for (var i = 0; i < parole.length; i++) {
+    var prova = riga ? riga + ' ' + parole[i] : parole[i]
+    if (riga && textWidth(prova, GRANDEZZA_FONT) > larghezza) { righe.push(riga); riga = parole[i] }
+    else riga = prova
+  }
+  righe.push(riga)
+  return righe
+}
+
+// Prepara le righe: { testo, y, tipo }. tipo: 'titolo', 'punto' (prima riga di una voce) o 'seguito' (le righe dopo)
+function preparaPatch() {
+  patchRighe = []
+  var y = 0
+  NOTE_PATCH.forEach(function (blocco) {
+    patchRighe.push({ testo: blocco[0], y: y, tipo: 'titolo' }); y += 13
+    blocco[1].forEach(function (voce) {
+      aCapo(voce, 168).forEach(function (riga, k) {
+        patchRighe.push({ testo: riga, y: y, tipo: k === 0 ? 'punto' : 'seguito' }); y += 9
+      })
+      y += 2
+    })
+    y += 6
+  })
+  patchRighe.altezza = y
+}
+
+function drawPatch() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  printCentered('NOTE DELLA PATCH', 18, COLORE_TESTA, 1.6)
+  if (!patchRighe) preparaPatch()
+  var massimo = Math.max(0, patchRighe.altezza - (PATCH_SOTTO - PATCH_SOPRA))
+  if (key(TASTI_SU[0]) || key(TASTI_SU[1])) patchScroll -= 1.5          // frecce o W/S: scorre
+  if (key(TASTI_GIU[0]) || key(TASTI_GIU[1])) patchScroll += 1.5
+  if (patchPremuto) { patchScroll += patchYprima - mouse.y; patchYprima = mouse.y }   // il mouse trascina le note
+  patchScroll = Math.max(0, Math.min(massimo, patchScroll))
+  g.save(); g.beginPath(); g.rect(20 * S, PATCH_SOPRA * S, 200 * S, (PATCH_SOTTO - PATCH_SOPRA) * S); g.clip()   // fuori dalla fascia il testo è tagliato
+  for (var i = 0; i < patchRighe.length; i++) {
+    var r = patchRighe[i], y = PATCH_SOPRA + r.y - patchScroll
+    if (y < PATCH_SOPRA - 12 || y > PATCH_SOTTO) continue
+    if (r.tipo === 'titolo') {
+      print(r.testo, 33, y + 1, '#050A2A', GRANDEZZA_FONT * 1.1)
+      print(r.testo, 32, y, COLORE_TESTA, GRANDEZZA_FONT * 1.1)
+    } else {
+      if (r.tipo === 'punto') { rect(33, y + 3, 2, 2, '#050A2A'); rect(32, y + 2, 2, 2, COLORE_TESTA) }
+      print(r.testo, 40, y + 1, '#050A2A', GRANDEZZA_FONT)
+      print(r.testo, 39, y, COLORE_TESTO, GRANDEZZA_FONT)
+    }
+  }
+  g.restore()
+  if (massimo > 0) {                                                      // la barra di scorrimento, a destra
+    var pista = PATCH_SOTTO - PATCH_SOPRA, mano = Math.max(8, Math.round(pista * pista / patchRighe.altezza))
+    rect(219, PATCH_SOPRA, 2, pista, '#0A1650')
+    rect(219, PATCH_SOPRA + Math.round((pista - mano) * patchScroll / massimo), 2, mano, '#AEB9DC')
+  }
+  drawTornaIndietro()
+}
+
+var RIC_SOPRA = 38, RIC_SOTTO = 112     // la finestra dove scorrono i titoli
+var scorrimentoRic = 0
+function drawRiconoscimenti() {
+  cls(COLORE_SFONDO)
+  drawSwamp()
+  ffWindow(14, 12, 212, 118, 8)
+  printCentered('MIDGARSORMR', 18, COLORE_TESTA, 1.6)
+  scorrimentoRic += 0.3
+  var altezza = 0
+  RICONOSCIMENTI.forEach(function (blocco) { altezza += (blocco[0] ? 11 : 0) + blocco[1].length * 11 + 8 })
+  if (RIC_SOTTO - scorrimentoRic + altezza < RIC_SOPRA) scorrimentoRic = 0          // finiti: si riparte
+  g.save(); g.beginPath(); g.rect(20 * S, RIC_SOPRA * S, 200 * S, (RIC_SOTTO - RIC_SOPRA) * S); g.clip()   // fuori da questa fascia il testo viene tagliato
+  var y = RIC_SOTTO - scorrimentoRic
+  RICONOSCIMENTI.forEach(function (blocco) {
+    if (blocco[0]) { printCentered(blocco[0], y, '#AEB9DC', 0.9); y += 11 }
+    blocco[1].forEach(function (nome) { printCentered(nome, y, COLORE_TESTO); y += 11 })
+    y += 8
+  })
+  g.restore()
   drawTornaIndietro()
 }
 
 function drawGameOver() {
   drawField()
-  ffWindow(50, 40, 140, 56, 7)
-  printCentered('GAME OVER', 46, COLORE_TESTA, 2)
-  printCentered('punti ' + score + '    record ' + bestScore, 66, COLORE_TESTO)
-  printCentered('INVIO per rigiocare', 80, 13)
+  ffWindow(50, 24, 140, 84, 7)
+  printCentered('GAME OVER', 32, COLORE_TESTA, 2)
+  for (var i = 0; i < VOCI_GAMEOVER.length; i++) {
+    drawVoce(VOCI_GAMEOVER[i], 56 + i * 12, i === sceltaOver)
+  }
+}
+
+function cambiaDifficolta(verso) {
+  livello = (livello + DIFFICOLTA.length + verso) % DIFFICOLTA.length
+  tone(ONDA, 'G-4', null, 2, 0.4)
+}
+
+function updateGameOver() {
+  if (anyKey(TASTI_SU, true)) { sceltaOver = (sceltaOver + VOCI_GAMEOVER.length - 1) % VOCI_GAMEOVER.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+  if (anyKey(TASTI_GIU, true)) { sceltaOver = (sceltaOver + 1) % VOCI_GAMEOVER.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+  sceltaOver = mouseChoice(sceltaOver, VOCI_GAMEOVER.length, 56, 12)   // il mouse sceglie e conferma
+  if (anyKey(TASTI_START, true)) {
+    if (sceltaOver === 0) startGame()                          // rigioca
+    else if (sceltaOver === 1) { difficoltaDaGameOver = true; gameState = 'difficolta'; suonoEntra() }   // DIFFICOLTÀ: si apre lo stesso menu che c'è dopo GIOCA
+    else if (sceltaOver === 2) { daGameOver = true; gameState = 'statistiche'; suonoEntra() }   // STATISTICHE
+    else { gameState = 'menu'; suonoIndietro() }              // torna al menu principale
+  }
 }
 
 // ------------------------------------------------------------
@@ -859,24 +1319,40 @@ function resumeGame() {
 function drawPause() {
   drawField()                                            // il campo resta visibile, fermo, sotto al pannello
   rect(0, 0, 240, 136, 'rgba(6, 22, 12, 0.6)')           // un velo scuro su tutto lo schermo
-  ffWindow(60, 28, 120, 80, 7)
-  printCentered('PAUSA', 34, COLORE_TESTA, 2)
+  ffWindow(60, 14, 120, 110, 7)
+  printCentered('PAUSA', 20, COLORE_TESTA, 2)
   for (var i = 0; i < VOCI_PAUSA.length; i++) {
     var scelta = i === sceltaPausa
-    drawVoce(VOCI_PAUSA[i], 56 + i * 12, scelta)
+    drawVoce(VOCI_PAUSA[i], 42 + i * 11, scelta)
   }
-  printCentered('su/giù e INVIO   P = riprendi', 96, 13)
 }
 
 function updatePause() {
   if (anyKey(TASTI_SU, true)) { sceltaPausa = (sceltaPausa + VOCI_PAUSA.length - 1) % VOCI_PAUSA.length; tone(ONDA, 'G-4', null, 2, 0.4) }
   if (anyKey(TASTI_GIU, true)) { sceltaPausa = (sceltaPausa + 1) % VOCI_PAUSA.length; tone(ONDA, 'G-4', null, 2, 0.4) }
-  if (anyKey(TASTI_PAUSA, true)) { resumeGame(); return }          // P di nuovo: si riprende subito
+  sceltaPausa = mouseChoice(sceltaPausa, VOCI_PAUSA.length, 42, 11)   // il mouse sceglie e conferma
+  if (anyKey(TASTI_PAUSA, true) || keyp(51)) { resumeGame(); return }   // P di nuovo o Backspace: si riprende subito
   if (anyKey(TASTI_START, true)) {
     if (sceltaPausa === 0) resumeGame()
     else if (sceltaPausa === 1) startGame()                        // ricomincia da capo
-    else gameState = 'menu'                                        // torna al menu principale
+    else if (sceltaPausa === 2) { daPausa = true; gameState = 'regole'; suonoEntra() }       // REGOLE
+    else if (sceltaPausa === 3) { daPausa = true; gameState = 'comandi'; suonoEntra() }      // COMANDI
+    else if (sceltaPausa === 4) { daPausa = true; gameState = 'statistiche'; suonoEntra() }    // STATISTICHE
+    else if (sceltaPausa === 5) { daPausa = true; gameState = 'impostazioni'; paginaImp = 'menu'; sceltaImpostazioni = 0; suonoEntra() }   // IMPOSTAZIONI
+    else { gameState = 'menu'; suonoIndietro() }                                        // torna al menu principale
   }
+}
+
+// I suoni dei menu: due note che salgono quando si entra in un menu, due che scendono quando si esce
+function suonoEntra() { melody(['C-5', 'G-5'], ONDA, 4) }
+function suonoIndietro() { melody(['G-5', 'C-5'], ONDA, 4) }
+
+// Si esce da una pagina (Regole, Comandi, Impostazioni...): si torna alla pausa se si veniva da lì, altrimenti al menu principale
+function esciDaPagina() {
+  suonoIndietro()
+  gameState = daPausa ? 'pause' : daGameOver ? 'gameover' : 'menu'
+  daPausa = false
+  daGameOver = false
 }
 
 // ------------------------------------------------------------
@@ -906,7 +1382,7 @@ function musicaSuonaPasso(n, ritardo) {
   var passo = n % 8                                            // il passo dentro la battuta: 0..7
   var b = MUSICA_BATTUTE[Math.floor(n / 8) % MUSICA_BATTUTE.length]
   var fr = MUSICA_PASSO / (1000 / 60)                          // quanti fotogrammi dura un passo
-  var v = VOLUME_MUSICA
+  var v = VOLUME_MUSICA * 0.5            // la musica al massimo suona come prima con il volume a metà (così non copre gli effetti)
   tone('triangle', b.arp[MUSICA_ARPEGGIO[passo]], null, fr * 1.8, 0.45 * v, ritardo)      // l'arpa
   if (passo === 0 || passo === 4) tone('sine', b.basso, null, fr * 3.6, 0.9 * v, ritardo)  // il basso
   if (passo === 0) tone('triangle', b.mel[0], null, fr * 3.8, 0.5 * v, ritardo)           // la melodia
@@ -929,15 +1405,21 @@ function musicaTick() {
 }
 
 function TIC() {
+  tornaRect = null                                  // il pulsante in basso lo riscrive drawTornaIndietro()
+  mouse.movedNow = mouse.moved; mouse.moved = false  // il movimento del mouse vale per un solo fotogramma
   if (gameState === 'menu') {
     drawMenu()
     musicaTick()
-    if (anyKey(TASTI_SU, true)) { sceltaMenu = (sceltaMenu + VOCI_MENU.length - 1) % VOCI_MENU.length; tone(ONDA, 'G-4', null, 2, 0.4) }
-    if (anyKey(TASTI_GIU, true)) { sceltaMenu = (sceltaMenu + 1) % VOCI_MENU.length; tone(ONDA, 'G-4', null, 2, 0.4) }
+    sceltaMenu = menuMoveTasti(sceltaMenu)
+    sceltaMenu = menuMoveMouse(sceltaMenu)   // il mouse sceglie la voce e il clic conferma
+    if (versioneSopra() && mouseClicked()) { gameState = 'patch'; patchScroll = 0; patchRighe = null; suonoEntra(); return }   // clic su Version: le note della patch
     if (anyKey(TASTI_START, true)) {
-      if (sceltaMenu === 0) startGame()                  // GIOCA
-      else if (sceltaMenu === 1) gameState = 'regole'    // REGOLE
-      else if (sceltaMenu === 2) gameState = 'comandi'   // COMANDI
+      if (sceltaMenu === 0) { difficoltaDaGameOver = false; gameState = 'difficolta'; suonoEntra() }   // GIOCA: prima si sceglie la difficoltà
+      else if (sceltaMenu === 1) { gameState = 'regole'; suonoEntra() }    // REGOLE
+      else if (sceltaMenu === 2) { gameState = 'comandi'; suonoEntra() }   // COMANDI
+      else if (sceltaMenu === 3) { gameState = 'statistiche'; suonoEntra() }   // STATISTICHE
+      else if (sceltaMenu === 4) { gameState = 'impostazioni'; paginaImp = 'menu'; sceltaImpostazioni = 0; suonoEntra() }   // IMPOSTAZIONI
+      else if (sceltaMenu === 5) { gameState = 'riconoscimenti'; scorrimentoRic = 0; suonoEntra() }     // RICONOSCIMENTI
       else {                                             // ESCI: si torna al sito hub (dopo mezzo secondo, per sentire il suono)
         gameState = 'uscita'
         tone(ONDA, 'C-4', 'G-3', 8, 0.5)
@@ -947,15 +1429,77 @@ function TIC() {
     return
   }
   if (gameState === 'uscita') { drawMenu(); musicaTick(); return }
+  if (gameState === 'difficolta') {
+    drawDifficolta()
+    musicaTick()
+    if (anyKey(TASTI_SU, true)) cambiaDifficolta(-1)
+    if (anyKey(TASTI_GIU, true)) cambiaDifficolta(1)
+    var rigaD = mouseRow(DIFFICOLTA.length, 50, 20, 4, 94)           // il mouse: passandoci sopra scegli la riga, il clic conferma
+    if (rigaD >= 0) {
+      if (mouse.movedNow && rigaD !== livello) { livello = rigaD; tone(ONDA, 'G-4', null, 2, 0.4) }
+      if (mouseClicked()) { livello = rigaD; startGame(); return }
+    }
+    if (keyp(51) || indietroCliccato()) { gameState = difficoltaDaGameOver ? 'gameover' : 'menu'; suonoIndietro(); return }   // Backspace o il pulsante: si torna a dov'eri
+    if (anyKey(TASTI_START, true)) startGame()
+    return
+  }
   if (gameState === 'regole' || gameState === 'comandi') {
     if (gameState === 'regole') drawRegole(); else drawComandi()
+    if (!daPausa) musicaTick()   // dalla pausa la musica resta ferma
+    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true) || indietroCliccato()) esciDaPagina()   // Backspace (o INVIO o P, o il pulsante) per tornare indietro
+    return
+  }
+  if (gameState === 'patch') {
+    drawPatch()
     musicaTick()
-    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true)) gameState = 'menu'   // Backspace (o INVIO o P) per tornare indietro
+    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true) || indietroCliccato()) esciDaPagina()   // Backspace, INVIO, P o il pulsante: si torna al menu
+    return
+  }
+  if (gameState === 'statistiche' || gameState === 'riconoscimenti') {
+    if (gameState === 'statistiche') drawStatistiche(); else drawRiconoscimenti()
+    if (!daPausa && !daGameOver) musicaTick()
+    if (keyp(51) || anyKey(TASTI_START, true) || anyKey(TASTI_PAUSA, true) || indietroCliccato()) esciDaPagina()   // Backspace (o INVIO o P, o il pulsante) per tornare indietro
+    return
+  }
+  if (gameState === 'impostazioni') {
+    drawImpostazioni()
+    if (!daPausa) musicaTick()
+    var indietro = keyp(51) || indietroCliccato()                  // Backspace o il pulsante: un passo indietro
+    if (paginaImp === 'menu') {
+      if (anyKey(TASTI_PAUSA, true)) indietro = true
+      if (indietro) { esciDaPagina(); return }
+      if (anyKey(TASTI_SU, true)) { sceltaImpostazioni = (sceltaImpostazioni + 1) % 2; tone(ONDA, 'G-4', null, 2, 0.4) }
+      if (anyKey(TASTI_GIU, true)) { sceltaImpostazioni = (sceltaImpostazioni + 1) % 2; tone(ONDA, 'G-4', null, 2, 0.4) }
+      sceltaImpostazioni = mouseChoice(sceltaImpostazioni, 2, 63, 16)          // il mouse sceglie, il clic conferma
+      if (anyKey(TASTI_START, true)) { paginaImp = sceltaImpostazioni === 0 ? 'audio' : 'schermo'; sceltaAudio = 0; sceltaSchermo = 0; suonoEntra() }
+    } else if (paginaImp === 'audio') {
+      if (indietro) { paginaImp = 'menu'; sceltaImpostazioni = 0; suonoIndietro(); return }
+      if (anyKey(TASTI_SU, true) || anyKey(TASTI_GIU, true)) { sceltaAudio = 1 - sceltaAudio; tone(ONDA, 'G-4', null, 2, 0.4) }
+      var riga = mouseRow(2, 62, 18, 4, 94)                         // il mouse: passandoci sopra scegli la riga
+      if (riga >= 0) {
+        if (mouse.movedNow && riga !== sceltaAudio) { sceltaAudio = riga; tone(ONDA, 'G-4', null, 2, 0.4) }
+        if (mouseClicked()) {
+          sceltaAudio = riga
+          if (mouse.x >= 131 && mouse.x <= 202) impostaVolume(riga, Math.floor((mouse.x - 132) / 7) + 1)   // clic su una tacca: il volume arriva lì
+        }
+      }
+      if (anyKey(TASTI_SINISTRA, true)) cambiaVolume(sceltaAudio, -1)
+      if (anyKey(TASTI_DESTRA, true)) cambiaVolume(sceltaAudio, 1)
+    } else {
+      if (indietro) { paginaImp = 'menu'; sceltaImpostazioni = 1; suonoIndietro(); return }
+      if (anyKey(TASTI_SU, true) || anyKey(TASTI_GIU, true)) { sceltaSchermo = 1 - sceltaSchermo; tone(ONDA, 'G-4', null, 2, 0.4) }
+      var rigaS = mouseRow(2, 63, 17, 4, 94)                        // il mouse: passandoci sopra scegli la riga
+      if (rigaS >= 0) {
+        if (mouse.movedNow && rigaS !== sceltaSchermo) { sceltaSchermo = rigaS; tone(ONDA, 'G-4', null, 2, 0.4) }
+        if (mouseClicked()) { sceltaSchermo = rigaS; attivaSchermo(rigaS) }   // il clic accende o spegne
+      }
+      if (anyKey(TASTI_START, true) || anyKey(TASTI_SINISTRA, true) || anyKey(TASTI_DESTRA, true)) attivaSchermo(sceltaSchermo)
+    }
     return
   }
   if (gameState === 'gameover') {
     drawGameOver()
-    if (anyKey(TASTI_START, true)) startGame()
+    updateGameOver()
     return
   }
   if (gameState === 'pause') {
@@ -972,6 +1516,8 @@ function TIC() {
     moveTimer -= 1
     moveSnake()
   }
+  stat.fotogrammi++                       // il tempo di gioco: un fotogramma = 1/60 di secondo
+  stat.lungo = Math.max(stat.lungo, snake.length)
   drawField()
 }
 
@@ -1110,6 +1656,22 @@ addEventListener('keyup', function (e) { var k = CODE[e.code]; if (k != null) he
 addEventListener('blur', function () { held = {} })
 addEventListener('pointerdown', function () { cv.focus(); unlockAudio() })
 
+// ---------- il mouse nei menu ----------
+// Il mouse si legge in pixel del browser: lo trasformo in pixel dello schermo di gioco (240 x 136), tenendo conto delle bande ai lati.
+var mouse = { x: -1, y: -1, moved: false, movedNow: false, clickAt: 0 }
+function mouseToGame(e) {
+  var r = cv.getBoundingClientRect()
+  var scala = Math.min(r.width / W, r.height / H)            // quanti pixel del browser vale un pixel di gioco
+  mouse.x = (e.clientX - r.left - (r.width - W * scala) / 2) / scala
+  mouse.y = (e.clientY - r.top - (r.height - H * scala) / 2) / scala
+}
+cv.addEventListener('pointermove', function (e) { mouseToGame(e); mouse.moved = true })
+cv.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; mouseToGame(e); mouse.clickAt = performance.now() })
+function mouseClicked() {                                    // true una volta sola per ogni clic (e solo se è recente)
+  if (performance.now() - mouse.clickAt < 150) { mouse.clickAt = 0; return true }
+  return false
+}
+
 // ---------- i suoni: onde 8 bit con Web Audio ----------
 // Il browser accende l'audio solo dopo il primo tasto o clic: ci pensa unlockAudio().
 var ac = null
@@ -1130,7 +1692,7 @@ function soundOn() { return !!ac && SUONI_ATTIVI !== false }
 function tone(wave, note, endNote, frames, volume, delayFrames) {
   if (!soundOn()) return
   var t = ac.currentTime + (delayFrames || 0) / 60, d = Math.max(0.02, (frames || 8) / 60)
-  var v = 0.25 * Math.max(0, Math.min(1, VOLUME)) * (volume == null ? 1 : volume)
+  var v = 0.1 * Math.max(0, Math.min(1, VOLUME)) * (volume == null ? 1 : volume)
   if (v <= 0) return
   var gain = ac.createGain()
   gain.gain.setValueAtTime(v, t); gain.gain.setValueAtTime(v, t + d * 0.6); gain.gain.exponentialRampToValueAtTime(0.0005, t + d)

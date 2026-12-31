@@ -1,6 +1,6 @@
 # MIDGARSORMR
 
-Note della patch 1.0 · 27 dicembre 2026
+Note della patch 1.1
 
 Il gioco era Snake, l'Esercizio 2 di Programmazione I, e adesso e' Midgarsormr: un serpentone verde che striscia in una palude, ispirato al mostro di Final Fantasy VII e ai suoi chocobo.
 
@@ -8,21 +8,59 @@ Il gioco era Snake, l'Esercizio 2 di Programmazione I, e adesso e' Midgarsormr: 
 
 ## Come si gioca
 
+Sei il Midgarsormr, il serpente delle paludi delle Grasslands, e ti nutri solo di chocobo.
+
 Il serpente mangia i chocobo e si allunga.
 Se si morde la coda, la partita finisce.
 Ogni 5 chocobo ne compare uno NERO, piu' grande: vale 500 punti, ma sparisce dopo 5 secondi se non lo prendi.
+Ogni 3 chocobo compare un KYACTUS (al massimo 3 insieme): se lo tocchi perdi un pezzo di coda, e se il serpente e' lungo uno la partita finisce.
 I bordi del campo sono aperti: esci da un lato e rientri dall'altro.
 Nell'acqua il serpente e i chocobo si vedono sott'acqua.
+Dopo GIOCA si sceglie la difficolta': FACILE (velocita' al 70%), NORMALE o DIFFICILE (130%).
 
 | Tasto | Cosa fa |
 |---|---|
 | frecce oppure W A S D | gira |
 | INVIO o SPAZIO | conferma nei menu |
+| mouse | sceglie e conferma in tutti i menu |
+| Backspace | torna indietro nei menu (dalla pausa riprende la partita) |
 | P | pausa durante la partita |
 
 ---
 
-## Novità
+## Novità della patch 1.1
+
+### Menu
+- Il menu principale ha due colonne: GIOCA, REGOLE, COMANDI | STATISTICHE, IMPOSTAZIONI, RICONOSCIMENTI, con ESCI al centro in basso. ESCI riporta alla pagina dei giochi.
+- Tutti i menu si usano anche con il mouse: passandoci sopra si sceglie la voce, il clic conferma.
+- Il serpente del menu scorre come in Pac-Man: esce da un lato e rientra dall'altro.
+- Dopo GIOCA si apre la scelta della DIFFICOLTA' (FACILE, NORMALE, DIFFICILE): cambia la velocita' di partenza e l'accelerazione.
+- REGOLE ha la storia del Midgarsormr e, come COMANDI, e' un elenco con una voce per riga.
+- STATISTICHE: una tabella con partite giocate, record, punti totali, chocobo mangiati, chocobo neri, serpente piu' lungo e tempo di gioco. Si azzerano chiudendo la pagina.
+- IMPOSTAZIONI: AUDIO (effetti e musica, 10 tacche, al massimo all'inizio) e SCHERMO (schermo intero, effetto retro').
+- RICONOSCIMENTI: i titoli di coda scorrono sotto il titolo del gioco.
+- Il menu pausa ha anche REGOLE, COMANDI, STATISTICHE e IMPOSTAZIONI. Dalle pagine aperte dalla pausa la musica resta ferma, e Backspace riprende la partita.
+- Il game over ha il suo menu: RIGIOCA, DIFFICOLTA', STATISTICHE e MENU PRINCIPALE. DIFFICOLTA' apre la stessa schermata che si vede dopo GIOCA.
+- "Version 1.1" in basso a sinistra e' cliccabile: apre le NOTE DELLA PATCH (si scorrono con frecce o W/S, rotella o trascinando col mouse).
+- Le finestre hanno un bordo piu' sottile, un po' pixelato, con gli angoli arrotondati.
+
+### Aspetto
+- I chocobo sono ridisegnati in pixel art 16x16: contorno scuro, testa tonda con occhio grande e iride azzurra, becco grosso, ala a piume, zampe corte con i piedi larghi. Il colore del corpo cambia (giallo, blu, bianco, rosa, rosso, viola).
+- Il chocobo nero e' lo stesso sprite, ma il doppio piu' grande (`GRANDEZZA_ORO` 2).
+- Il kyactus e' un nuovo sprite 22x22: tre spine in testa, occhi e bocca ovali neri, braccia e gambe piegate in sensi opposti.
+
+### Suoni
+- Due note che salgono quando si entra in un menu e due che scendono quando si esce.
+- Il volume generale e' circa il 20% piu' basso di prima; effetti e musica partono al massimo nelle impostazioni.
+
+### Gioco
+- I kyactus: ogni `CACTUAR_OGNI` (3) chocobo ne compare uno, al massimo `CACTUAR_MAX` (3) nel campo. Toccarli toglie `CACTUAR_DANNO` (1) pezzo di coda; se non c'e' piu' niente da perdere la partita finisce.
+- Le tre difficolta' moltiplicano `VELOCITA` e `ACCELERA` per 0,7 / 1 / 1,3 (tabella `DIFFICOLTA`).
+- L'accelerazione per ogni chocobo e' piu' lieve (`ACCELERA` da 0,2 a 0,1).
+
+---
+
+## Novità della patch 1.0
 
 ### Menu
 - Nuovo menu principale: GIOCA e COME SI GIOCA. Si sceglie con su/giu' (o W/S) e INVIO.
@@ -73,7 +111,7 @@ Nell'acqua il serpente e i chocobo si vedono sott'acqua.
 | `FONT` | 'Cinzel' | il font (serve internet) |
 | `GRANDEZZA_FONT` | 0,85 | grandezza del testo |
 | `VELOCITA` | 10 | caselle al secondo |
-| `ACCELERA` | 0,2 | caselle al secondo in piu' a ogni cibo |
+| `ACCELERA` | 0,1 | caselle al secondo in piu' a ogni cibo |
 | `LUNGHEZZA_INIZIALE` | 2 | pezzi all'inizio |
 | `CRESCITA` | 1 | pezzi in piu' a ogni cibo |
 | `MURI_ATTIVI` | false | false = i bordi sono aperti |
@@ -82,7 +120,7 @@ Nell'acqua il serpente e i chocobo si vedono sott'acqua.
 | `PUNTI_ORO` | 500 | punti del chocobo nero |
 | `DURATA_ORO` | 5 | secondi prima che sparisca |
 | `ORO_OGNI` | 5 | ogni quanti chocobo compare |
-| `GRANDEZZA_ORO` | 1,5 | grandezza del chocobo nero (1 = uguale) |
+| `GRANDEZZA_ORO` | 2 | grandezza del chocobo nero (1 = uguale) |
 | `COLORI_CHOCOBO` | | i colori dei chocobo normali |
 | `COLORE_ORO` | '#17171F' | il nero del chocobo speciale |
 | `COLORI_SQUAME` | | i toni di verde del corpo |
@@ -92,8 +130,13 @@ Nell'acqua il serpente e i chocobo si vedono sott'acqua.
 | `COPERTURA_ACQUA` | 0,6 | quanto si vede sott'acqua (0-1) |
 | `COLORE_FINESTRA_ALTO` / `_BASSO` | | i due blu della finestra |
 | `LIVELLI_FINESTRA` | 0 | 0 = sfumatura liscia, 4 o 6 = a gradini |
-| `VOLUME` | 0,5 | effetti sonori |
+| `VOLUME` | 1 | effetti sonori |
 | `MUSICA_ATTIVA` | true | false = niente musica |
-| `VOLUME_MUSICA` | 0,5 | volume della musica |
+| `VOLUME_MUSICA` | 1 | volume della musica |
 | `MUSICA_PASSO` | 330 | millisecondi per passo (piu' alto = piu' lenta) |
 | `TASTI_PAUSA` | [16] | il tasto P |
+| `VERSIONE` | '1.1' | il numero scritto nel menu principale |
+| `DIFFICOLTA` | | le tre difficolta' e il loro fattore (0,7 / 1 / 1,3) |
+| `CACTUAR_OGNI` | 3 | ogni quanti chocobo compare un kyactus |
+| `CACTUAR_MAX` | 3 | kyactus insieme nel campo |
+| `CACTUAR_DANNO` | 1 | pezzi di coda persi toccandone uno |
