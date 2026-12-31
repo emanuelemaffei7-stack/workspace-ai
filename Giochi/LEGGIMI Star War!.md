@@ -1,6 +1,6 @@
 # STAR WAR!
 
-Note della patch 1.3 · 28 dicembre 2026
+Note della patch 1.4
 
 Il gioco era Spacewar!, poi diventato Spacewar! Reload e adesso Star War!, ispirato a Star Wars.
 
@@ -23,7 +23,32 @@ Contro il computer l'X-wing si guida anche con le frecce e M.
 
 ---
 
-## Novità
+## Novità della patch 1.4
+
+### Menu
+- Tutti i menu si usano anche con il mouse: il cursore sceglie la voce, il clic sinistro la conferma.
+- SPAZIO conferma come INVIO (alla fine di una partita c'e' mezzo secondo di attesa, per non confermare per sbaglio mentre si spara).
+- La voce scelta e' una spada laser, con elsa e alone luminoso al posto di `> <`.
+- Menu piu' piccoli e centrati, logo abbassato, stella arancione spostata.
+- La scritta Backspace e' sostituita da un pulsante in basso a destra: INDIETRO (in GIOCA e IMPOSTAZIONI) oppure TORNA AL MENU PRINCIPALE / TORNA ALLA PAUSA (in REGOLE, COMANDI, RICONOSCIMENTI). Verde, giallo col mouse sopra.
+- REGOLE e COMANDI riorganizzati e centrati.
+- Menu principale a sei voci: GIOCA, REGOLE, COMANDI, IMPOSTAZIONI, RICONOSCIMENTI, ESCI. La pausa ha anche IMPOSTAZIONI.
+- In basso a sinistra del menu principale c'e' "Version 1.4". E' cliccabile e apre le **note della patch**: una pagina che scorre (rotella, trascinamento, W/S, frecce) con le novita' di tutte le versioni, dalla 1.0 alla 1.4. Il pulsante in basso a destra torna al menu.
+
+### Impostazioni e riconoscimenti
+- AUDIO: volume di effetti e musica da 0 a 10 (frecce o clic a sinistra/destra).
+- SCHERMO: schermo intero.
+- SPADA LASER: colore della spada a scelta tra verde, blu, giallo, viola, bianco, rosso (non viene salvato: a ogni apertura del gioco torna verde).
+- RICONOSCIMENTI: i titoli scorrono dal basso verso l'alto.
+
+### Gioco
+- Dopo 1 VS CPU si sceglie la difficolta': FACILE, NORMALE (i valori di prima) o DIFFICILE. Cambiano `AI_AIM`, `AI_RELOAD_TIME`, `AI_WOBBLE` e `AI_RANGE`. L'equilibrio non e' stato provato in partita.
+- Nel menu di fine partita contro il computer c'e' CAMBIA DIFFICOLTA'.
+
+---
+
+## Novità della patch 1.3
+
 
 ### Menu
 - Nuovo menu principale con quattro voci: GIOCA, REGOLE, COMANDI, ESCI.

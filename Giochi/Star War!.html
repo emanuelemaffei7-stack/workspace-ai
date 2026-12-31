@@ -184,6 +184,23 @@ var AI_AIM = 0.20               // MODIFICA: precisione dell'AI (più piccolo = 
 var AI_RELOAD_TIME = 45         // MODIFICA: fotogrammi di attesa tra due colpi dell'AI
 var AI_WOBBLE = 0.35            // MODIFICA: quanto ondeggia la mira dell'AI, in radianti (0 = mira perfetta)
 var AI_RANGE = 110              // MODIFICA: l'AI spara solo se il nemico è più vicino di questi pixel
+// Le tre difficoltà contro il computer: ognuna cambia le quattro impostazioni AI qui sopra. NORMALE usa i valori originali.
+//   aim     quanto deve essere allineato prima di sparare (radianti; più grande = spara anche se mira peggio)
+//   reload  fotogrammi tra due colpi (più piccolo = spara più spesso)
+//   wobble  quanto ondeggia la mira (più piccolo = mira meglio)
+//   range   da che distanza spara, in pixel
+var DIFFICULTY_OPTIONS = ['FACILE', 'NORMALE', 'DIFFICILE']
+var AI_LEVELS = [
+  { aim: 0.12, reload: 80, wobble: 0.60, range: 85 },     // FACILE: spara poco e male, solo da vicino
+  { aim: 0.20, reload: 45, wobble: 0.35, range: 110 },    // NORMALE
+  { aim: 0.22, reload: 28, wobble: 0.12, range: 140 }     // DIFFICILE: spara spesso, mira bene, da lontano
+]
+var difficulty = 1              // la difficoltà scelta (parte da NORMALE)
+function applyDifficulty(level) {
+  difficulty = level
+  AI_AIM = AI_LEVELS[level].aim; AI_RELOAD_TIME = AI_LEVELS[level].reload
+  AI_WOBBLE = AI_LEVELS[level].wobble; AI_RANGE = AI_LEVELS[level].range
+}
 var STAR = { x: SCREEN_WIDTH / 2, y: SCREEN_HEIGHT / 2, radius: 9 }   // la Morte Nera al centro (il raggio vale anche per le collisioni)
 var GRAVITY = 0.008              // MODIFICA: quanto tira la Morte Nera a 50 pixel di distanza (più vicino tira di più)
 
@@ -219,15 +236,16 @@ var bullets = []                // tutti i colpi in volo
 var particles = []              // tutti i pezzetti delle esplosioni
 var winner = null               // la nave che ha vinto, quando c'è
 var gameState = 'menu'          // la macchina a stati: 'menu', poi 'play' durante la partita, 'pause' se la fermi, poi 'win'
-var PAUSE_OPTIONS = ['RIPRENDI', 'RICOMINCIA', 'REGOLE', 'COMANDI', 'MENU PRINCIPALE']   // le voci del menu pausa
+var PAUSE_OPTIONS = ['RIPRENDI', 'RICOMINCIA', 'REGOLE', 'COMANDI', 'IMPOSTAZIONI', 'MENU PRINCIPALE']   // le voci del menu pausa
 var pauseChoice = 0             // quale voce è selezionata (0 = la prima)
-var END_OPTIONS = ['RIVINCITA', 'MENU PRINCIPALE']   // le voci del menu di fine partita
+var END_OPTIONS = ['RIVINCITA', 'MENU PRINCIPALE']   // le voci del menu di fine partita (contro il computer se ne aggiunge una: CAMBIA DIFFICOLTÀ)
 var endChoice = 0               // quale voce è selezionata (0 = la prima)
-var pauseScreen = 'main'        // quale schermata della pausa: 'main' (le voci), 'rules' (regole) o 'controls' (comandi)
-var MAIN_OPTIONS = ['GIOCA', 'REGOLE', 'COMANDI', 'ESCI']   // le voci del menu principale
+var pauseScreen = 'main'        // quale schermata della pausa: 'main' (le voci), 'rules' (regole), 'controls' (comandi) o 'settings' (impostazioni)
+var MAIN_OPTIONS = ['GIOCA', 'REGOLE', 'COMANDI', 'IMPOSTAZIONI', 'RICONOSCIMENTI', 'ESCI']   // le voci del menu principale
+var VERSION = '1.4'               // il numero di versione, scritto in basso a sinistra nel menu principale
 var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'   // dove porta ESCI: la pagina del sito con l'elenco dei giochi (%20 = lo spazio)
-var PLAY_OPTIONS = ['1 VS CPU', '1 VS 1', 'INDIETRO']  // le voci del sottomenu GIOCA
-var menuScreen = 'main'         // quale schermata del menu: 'main' (principale), 'play' (sottomenu GIOCA), 'rules' (regole), 'controls' (comandi), 'exit' (si sta uscendo)
+var PLAY_OPTIONS = ['1 VS CPU', '1 VS 1']  // le voci del sottomenu GIOCA
+var menuScreen = 'main'         // quale schermata del menu: 'main' (principale), 'play' (sottomenu GIOCA), 'difficulty' (scelta della difficoltà, dopo 1 VS CPU), 'rules' (regole), 'controls' (comandi), 'settings' (impostazioni), 'credits' (riconoscimenti), 'exit' (si sta uscendo)
 var menuChoice = 0              // quale voce è selezionata nel menu
 
 function enemyOf(ship) {
@@ -546,7 +564,7 @@ function drawShip(ship) {
 // (g.measureText) e mettono la lettera dopo subito dopo, con solo un piccolo spazio fisso in mezzo.
 var LETTER_SPACING = 0.8          // MODIFICA: lo spazio extra tra una lettera e l'altra, in pixel
 
-function textFont(small) { return 'bold ' + (small ? 5 : 7) * S + 'px "Audiowide", monospace' }   // lo stesso font di print()
+function textFont(small) { return 'bold ' + (small === 'micro' ? 3.5 : small === 'tiny' ? 4 : small === 'mid' ? 6 : small ? 5 : 7) * S + 'px "Audiowide", monospace' }   // lo stesso font di print()
 
 // Quanto è largo un testo, in pixel dello schermo di gioco
 function textWidth(text, small) {
@@ -630,7 +648,7 @@ function drawPlanets() {
 // Alcune stelle più grandi e leggermente colorate, per dare profondità: x, y, raggio, colore
 var BIG_STARS = [
   [70, 30, 1, '#fff6c4'],      // gialla
-  [96, 102, 2, '#ffd3a0'],     // arancione
+  [30, 108, 2, '#ffd3a0'],     // arancione (a sinistra, lontana dalle scritte dei menu)
   [160, 60, 1, '#c4daff'],     // blu
   [205, 100, 1, '#ffd0e8'],    // rosa
 ]
@@ -714,8 +732,10 @@ function updateMusic() {
   musicTimer = MUSIC_STEP_FRAMES
   var note = MELODY[musicStep % MELODY.length]
   var bass = BASS[musicStep % BASS.length]
+  inMusic = true                                             // da qui i suoni usano il volume della musica
   if (note) sfx(3, note, 10, 0, 5)                           // melodia: suono "quadro", volume basso
   if (bass) sfx(2, bass, 22, 1, 7)                           // basso: suono più morbido
+  inMusic = false
   musicStep++
 }
 
@@ -766,9 +786,9 @@ function drawMenu() {
   for (var i = 0; i < 40; i++) pix((i * 97) % SCREEN_WIDTH, (i * 61) % SCREEN_HEIGHT, starColor(i))
   drawPlanets()                                                                      // i pianeti dello sfondo
   drawBigStars()                                                                     // alcune stelle più grandi
-  if (menuScreen === 'rules' || menuScreen === 'controls') {                         // le pagine Regole e Comandi non hanno il logo
+  if (menuScreen !== 'main' && menuScreen !== 'play' && menuScreen !== 'difficulty') {                              // le pagine (Regole, Comandi, Impostazioni, Riconoscimenti) non hanno il logo
     drawVeil()
-    if (menuScreen === 'rules') drawRules(); else drawControls()
+    if (menuScreen === 'rules') drawRules(); else if (menuScreen === 'controls') drawControls(); else if (menuScreen === 'settings') drawSettings(); else if (menuScreen === 'credits') drawCredits(); else if (menuScreen === 'patch') drawPatch()
     return
   }
   // Per centrare il titolo misuro dove inizia e dove finisce la parte scritta (ogni carattere è largo 4 pixel)
@@ -778,16 +798,104 @@ function drawMenu() {
     lastColumn = Math.max(lastColumn, TITLE_ART[r].trimEnd().length)     // l'ultima colonna con qualcosa scritto
   }
   var titleX = (SCREEN_WIDTH - (lastColumn - firstColumn) * 4) / 2 - firstColumn * 4             // il titolo: font piccolo a passo fisso
-  for (var row = 0; row < TITLE_ART.length; row++) print(TITLE_ART[row], titleX, 15 + row * 6, '#ffe81f', true, 1, true)
-  drawOptions(menuScreen === 'play' ? PLAY_OPTIONS : MAIN_OPTIONS, menuChoice, 74)   // le voci: quelle del menu principale o del sottomenu
+  for (var row = 0; row < TITLE_ART.length; row++) print(TITLE_ART[row], titleX, 10 + row * 6, '#ffe81f', true, 1, true)
+  drawOptions(menuScreen === 'play' ? PLAY_OPTIONS : menuScreen === 'difficulty' ? DIFFICULTY_OPTIONS : MAIN_OPTIONS, menuChoice, menuScreen === 'play' ? 88 : menuScreen === 'difficulty' ? 83 : 70)   // sotto il logo le due voci di GIOCA stanno più in basso, a metà dello spazio che resta
+  if (menuScreen === 'play' || menuScreen === 'difficulty') drawBackHint('INDIETRO')
+    if (menuScreen === 'main') {                                                       // la versione, in basso a sinistra: è un pulsante, il clic apre le note della patch
+    var vText = 'Version ' + VERSION, vWidth = textWidth(vText, 'micro')
+    versionButton = { x: 2, y: SCREEN_HEIGHT - 11, w: vWidth + 4, h: 10 }
+    var vHover = mouseOnVersion()
+    drawText(vText, 4, SCREEN_HEIGHT - 8, vHover ? '#ffe81f' : '#8a95a8', 'micro')
+    if (vHover) drawRect(4, SCREEN_HEIGHT - 3, vWidth, 1, '#ffe81f')               // sottolineata quando ci passi sopra
+  }
 }
 
-// Scrive una lista di voci una sotto l'altra. La voce scelta è verde (come la spada laser di Luke) e ha le frecce ai lati.
-function drawOptions(options, choice, firstY) {   // le voci stanno a 11 pixel una dall'altra: in 4 entrano sopra la scritta in basso
+// IL MOUSE NEI MENU: il cursore sceglie la voce, il clic sinistro la conferma (come INVIO).
+// Il mouse si legge in pixel del browser: lo trasformo in pixel dello schermo di gioco (240 x 136), tenendo conto delle bande nere.
+var mouse = { x: -1, y: -1, moved: false, clickAt: 0 }
+function mouseToGame(e) {
+  var r = cv.getBoundingClientRect()
+  var scale = Math.min(r.width / W, r.height / H)            // quanti pixel del browser vale un pixel di gioco
+  mouse.x = (e.clientX - r.left - (r.width - W * scale) / 2) / scale
+  mouse.y = (e.clientY - r.top - (r.height - H * scale) / 2) / scale
+}
+cv.addEventListener('pointermove', function (e) { mouseToGame(e); mouse.moved = true })
+cv.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; mouseToGame(e); mouse.clickAt = performance.now() })
+function mouseClicked() {                                    // true una volta sola per ogni clic (e solo se è recente)
+  if (performance.now() - mouse.clickAt < 150) { mouse.clickAt = 0; return true }
+  return false
+}
+// Dove mettere titolo e voci di un menu con n voci, perché il blocco stia al centro dello schermo (alto 136)
+function menuTitleY(n) { return Math.round(66 - (7 + 14 + n * ROW_STEP - 3) / 2) }   // il titolo
+function menuFirstY(n) { return menuTitleY(n) + 21 }                                    // la prima voce, 21 pixel sotto il titolo
+var lastGameState = null, gameStateSince = 0   // per sapere da quanto tempo siamo nello stato di gioco attuale
+var ROW_STEP = 10               // quanto sono distanti le voci dei menu, in pixel (le voci sono scritte in grandezza media)
+var optionRows = null           // dove sono le voci disegnate in questo fotogramma: l'ultima drawOptions() lo scrive
+// Sposta la voce con il mouse: restituisce la voce scelta. Il clic su una voce la sceglie e preme INVIO al posto tuo.
+function mouseRow(halfWidth) {    // quale voce è sotto il cursore (-1 = nessuna). halfWidth: quanto è larga la zona sensibile, dal centro
+  if (!optionRows || mouse.y < 0) return -1
+  var i = Math.floor((mouse.y - optionRows.y + 2) / ROW_STEP)   // le voci stanno a ROW_STEP pixel una dall'altra
+  var onRow = i >= 0 && i < optionRows.count && Math.abs(mouse.x - SCREEN_WIDTH / 2) < (halfWidth || 62)
+  return onRow ? i : -1
+}
+function mouseChoice(choice) {
+  var i = mouseRow()
+  if (i < 0) return choice
+  if (mouse.movedNow && i !== choice) { choice = i; soundMove() }
+  if (mouseClicked()) { choice = i; fresh.add(50) }
+  return choice
+}
+
+// I colori della spada laser (si scelgono in IMPOSTAZIONI > SPADA LASER).
+//   main  il colore della lama   core  il centro, quasi bianco   glow  i tre numeri (rosso, verde, blu) dell'alone luminoso
+var SABER_COLORS = [
+  { name: 'VERDE',  main: '#3dff5a', core: '#e8fff0', glow: '61, 255, 90' },
+  { name: 'BLU',    main: '#3d8bff', core: '#e8f2ff', glow: '61, 139, 255' },
+  { name: 'GIALLO', main: '#ffe81f', core: '#fffbe0', glow: '255, 232, 31' },
+  { name: 'VIOLA',  main: '#b44dff', core: '#f6e8ff', glow: '180, 77, 255' },
+  { name: 'BIANCO', main: '#f4f4f4', core: '#ffffff', glow: '255, 255, 255' },
+  { name: 'ROSSO',  main: '#ff2a2a', core: '#ffe8e8', glow: '255, 42, 42' }
+]
+var saberColor = 0              // il colore scelto (0 = verde)
+
+// La voce scelta è una spada laser: a sinistra l'elsa, poi la lama verde che passa sotto la scritta, con un alone luminoso.
+// textX e textRight dicono dove inizia e dove finisce la scritta; y è la sua altezza.
+function drawSaber(textX, textRight, y) {
+  var c = SABER_COLORS[saberColor]
+  var cy = y + 5                                            // la lama passa dietro il centro della scritta
+  var bladeX = textX - 5                                    // la lama parte un po' prima della scritta...
+  var bladeW = textRight + 7 - bladeX                       // ...e finisce un po' dopo
+  var hiltX = bladeX - 14                                   // l'elsa è lunga 14 pixel, subito prima della lama
+  // L'ALONE (effetto glow): tanti strati verdi sempre più larghi e quasi trasparenti, uno sopra l'altro.
+  // Dove si sovrappongono la luce si somma: è più forte vicino alla lama e sfuma piano piano.
+  for (var d = 7; d >= 1; d--) {
+    drawRect(bladeX, cy - 2 - d, bladeW + d - 1, 4 + d * 2, 'rgba(' + c.glow + ', 0.06)')      // sopra e sotto di d pixel, e quasi d pixel oltre la punta
+    drawRect(bladeX + bladeW + d - 1, cy - 1 - d, 1, 2 + d * 2, 'rgba(' + c.glow + ', 0.06)')    // l'ultima colonna è più bassa: gli angoli dell'alone sono arrotondati
+  }
+  drawRect(bladeX, cy - 2, bladeW, 4, c.main)                 // la lama, sottile: 4 pixel di verde acceso
+  drawRect(bladeX + bladeW, cy - 1, 1, 2, c.main)            // la punta arrotondata
+  drawRect(bladeX, cy - 1, bladeW, 2, c.core)                 // il centro quasi bianco, come nelle vere spade laser
+  drawRect(hiltX, cy - 2, 2, 4, '#566c86')                       // l'elsa: il fondo
+  drawRect(hiltX + 2, cy - 2, 9, 4, '#8a8f99')                   // l'impugnatura grigia
+  drawRect(hiltX + 4, cy - 2, 1, 4, '#3a3d46'); drawRect(hiltX + 7, cy - 2, 1, 4, '#3a3d46')   // le due scanalature
+  drawRect(hiltX + 5, cy - 1, 1, 2, '#ef4444')                   // il pulsante rosso
+  drawRect(hiltX + 11, cy - 3, 3, 6, '#d8dce4')                  // l'emettitore, da cui esce la lama
+}
+
+// Scrive una lista di voci una sotto l'altra. La voce scelta è la spada laser (drawSaber), le altre sono scritte grigie.
+function drawOptions(options, choice, firstY) {   // le voci stanno a ROW_STEP pixel una dall'altra
+  optionRows = { y: firstY, count: options.length }   // lo ricorda il mouse
   for (var i = 0; i < options.length; i++) {
     var selected = i === choice
-    var text = selected ? '> ' + options[i] + ' <' : options[i]
-    printCentered(text, firstY + i * 11, selected ? '#3dff5a' : '#c8ccd4')
+    var y = firstY + i * ROW_STEP
+    var width = textWidth(options[i], 'mid')
+    var x = (SCREEN_WIDTH - width) / 2
+    if (selected) drawSaber(x, x + width, y)                // prima la lama, poi la scritta sopra
+    if (selected) {                                         // un contorno scuro intorno alla scritta, così si legge anche sopra la lama
+      drawText(options[i], x - 1, y, '#05060f', 'mid'); drawText(options[i], x + 1, y, '#05060f', 'mid')
+      drawText(options[i], x, y - 1, '#05060f', 'mid'); drawText(options[i], x, y + 1, '#05060f', 'mid')
+    }
+    drawText(options[i], x, y, selected ? '#ffffff' : '#c8ccd4', 'mid')   // 'mid' = scritta di grandezza media
   }
 }
 
@@ -795,7 +903,7 @@ function drawOptions(options, choice, firstY) {   // le voci stanno a 11 pixel u
 function menuMove(choice, count) {
   if (keyp(58)) { soundMove(); return (choice + count - 1) % count }   // freccia su
   if (keyp(59)) { soundMove(); return (choice + 1) % count }           // freccia giù
-  return choice
+  return mouseChoice(choice)                                           // il mouse sceglie con il cursore e conferma col clic
 }
 
 // I suoni dei menu: sfx(tipo, nota, durata in fotogrammi, canale, volume). Tipo 3 = suono "quadro".
@@ -821,9 +929,18 @@ function keysText(keys) {
 }
 
 // La riga in basso a destra, uguale per le pagine Regole e Comandi
-function drawBackHint() {
-  var backText = 'Backspace: indietro'
-  drawText(backText, SCREEN_WIDTH - 4 - textWidth(backText, true), 126, '#3dff5a', true)       // a destra: parte tanto più a sinistra quanto è lungo il testo
+// Il pulsante in basso a destra delle pagine Regole, Comandi e Riconoscimenti. Passandoci sopra col mouse si illumina; il clic torna indietro.
+var backButton = null           // dove sta il pulsante in questo fotogramma (lo scrive drawBackHint)
+function mouseOnBackButton() {
+  var b = backButton
+  return !!b && mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h
+}
+function backClicked() { return mouseOnBackButton() && mouseClicked() }
+function drawBackHint(label) {   // label: cosa scrivere; se manca, si torna al menu principale (o alla pausa)
+  var backText = label || (gameState === 'pause' ? 'TORNA ALLA PAUSA' : 'TORNA AL MENU PRINCIPALE')
+  var w = textWidth(backText, 'tiny')
+  backButton = { x: SCREEN_WIDTH - 4 - w - 2, y: SCREEN_HEIGHT - 12, w: w + 4, h: 10 }   // la zona sensibile è un po' più grande della scritta
+  drawText(backText, SCREEN_WIDTH - 4 - w, SCREEN_HEIGHT - 9, mouseOnBackButton() ? '#ffe81f' : '#3dff5a', 'tiny')   // verde, giallo col mouse sopra
 }
 
 // Scrive un elenco puntato: ogni voce ha il suo puntino. Una voce che inizia con uno spazio è la continuazione della riga sopra (niente puntino).
@@ -847,28 +964,43 @@ function controlsList(keys) {
 
 // La schermata "regole"
 // Le frasi lunghe vanno spezzate in due righe: più larghe di 240 pixel uscirebbero dallo schermo.
+// Quanto è largo un elenco puntato (il punto più la voce più lunga)
+function bulletsWidth(items) {
+  var widest = 0
+  items.forEach(function (item) { widest = Math.max(widest, textWidth(item.trim(), true)) })
+  return widest + 8
+}
+
 function drawRules() {
-  printCentered('REGOLE', 10, '#ffe81f')
-  drawBullets([
+  var items = [
     "Colpisci l'avversario per fare un punto.",
     'Il primo che arriva a ' + POINTS_TO_WIN + ' punti vince.',
     'Attenzione: la Morte Nera ti risucchia!',
     'Se ti risucchia, il punto va al tuo avversario.'
-  ], 16, 34, 16)
+  ]
+  var step = 12
+  var top = Math.round(66 - (19 + (items.length - 1) * step + 5) / 2)     // titolo + elenco formano un blocco, centrato nello schermo
+  printCentered('REGOLE', top, '#ffe81f')
+  drawBullets(items, Math.round((SCREEN_WIDTH - bulletsWidth(items)) / 2), top + 19, step)
   drawBackHint()
 }
 
-// La schermata "comandi": due colonne, una per nave
+// La schermata "comandi": due colonne, una per nave, centrate; sotto, due righe in più
 function drawControls() {
-  printCentered('COMANDI', 10, '#ffe81f')
-  drawText('X-WING', 16, 28, redShip.color)
-  drawBullets(controlsList(redShip.keys), 16, 42, 11)
-  drawText('CACCIA TIE', 126, 28, blueShip.color)
-  drawBullets(controlsList(blueShip.keys), 126, 42, 11)
-  drawBullets([
-    'P: pausa durante la partita',
-    'Contro la CPU puoi usare anche frecce e M'
-  ], 16, 94, 11)
+  var left = controlsList(redShip.keys), right = controlsList(blueShip.keys)
+  var extra = ['P: pausa durante la partita', 'Contro la CPU puoi usare anche frecce e M']
+  var step = 10
+  var top = Math.round(66 - 89 / 2)                      // l'altezza totale del blocco è circa 89 pixel
+  var leftWidth = bulletsWidth(left), rightWidth = bulletsWidth(right), gap = 24
+  var leftX = Math.round((SCREEN_WIDTH - (leftWidth + gap + rightWidth)) / 2)   // le due colonne insieme stanno al centro
+  var rightX = leftX + leftWidth + gap
+  var rowsY = top + 28
+  printCentered('COMANDI', top, '#ffe81f')
+  drawText('X-WING', leftX, top + 16, redShip.color)
+  drawBullets(left, leftX, rowsY, step)
+  drawText('CACCIA TIE', rightX, top + 16, blueShip.color)
+  drawBullets(right, rightX, rowsY, step)
+  drawBullets(extra, Math.round((SCREEN_WIDTH - bulletsWidth(extra)) / 2), rowsY + 4 * step + 6, step)
   drawBackHint()
 }
 
@@ -882,30 +1014,365 @@ function goToMenu() {
 // Cosa succede nel menu: le frecce scelgono la voce, INVIO la conferma
 function updateMenu() {
   if (menuScreen === 'exit') return                         // si sta già uscendo: non fare altro
-  if (menuScreen === 'rules' || menuScreen === 'controls') {
-    if (keyp(51) || keyp(50)) { menuScreen = 'main'; soundBack() }   // Backspace (o INVIO): indietro (resta scelta la voce di prima)
+  if (menuScreen === 'settings') { if (updateSettings()) { menuScreen = 'main'; menuChoice = 3 } return }   // si torna sulla voce IMPOSTAZIONI
+  if (menuScreen === 'patch') {
+    updatePatch()
+    if (keyp(51) || keyp(50) || backClicked()) { menuScreen = 'main'; soundBack() }   // Backspace, INVIO o il pulsante: si torna al menu principale
     return
   }
-  if (menuScreen === 'play' && keyp(51)) { menuScreen = 'main'; menuChoice = 0; soundBack(); return }   // Backspace: indietro (si riparte da GIOCA)
-  var options = menuScreen === 'main' ? MAIN_OPTIONS : PLAY_OPTIONS
+  if (menuScreen === 'main' && mouseOnVersion() && mouseClicked()) { menuScreen = 'patch'; patchScroll = 0; soundConfirm(); return }   // clic su "Version": note della patch
+  if (menuScreen === 'credits') {
+    if (keyp(51) || keyp(50) || backClicked()) { menuScreen = 'main'; menuChoice = 4; soundBack() }
+    return
+  }
+  if (menuScreen === 'rules' || menuScreen === 'controls') {
+    if (keyp(51) || keyp(50) || backClicked()) { menuScreen = 'main'; soundBack() }   // Backspace (o INVIO): indietro (resta scelta la voce di prima)
+    return
+  }
+  if (menuScreen === 'play' && (keyp(51) || backClicked())) { menuScreen = 'main'; menuChoice = 0; soundBack(); return }   // Backspace: indietro (si riparte da GIOCA)
+  if (menuScreen === 'difficulty' && (keyp(51) || backClicked())) { menuScreen = 'play'; menuChoice = 0; soundBack(); return }   // indietro: si torna a 1 VS CPU
+  var options = menuScreen === 'main' ? MAIN_OPTIONS : menuScreen === 'play' ? PLAY_OPTIONS : DIFFICULTY_OPTIONS
   menuChoice = menuMove(menuChoice, options.length)
   if (!keyp(50)) return                                     // se non hai premuto INVIO, non c'è altro da fare
-  var goesBack = menuScreen === 'play' && menuChoice === 2   // la voce INDIETRO ha il suo suono
-  var exits = menuScreen === 'main' && menuChoice === 3        // la voce ESCI ha il suo suono
-  if (goesBack) soundBack(); else if (exits) soundExit(); else soundConfirm()
+  var exits = menuScreen === 'main' && menuChoice === 5        // la voce ESCI ha il suo suono
+  if (exits) soundExit(); else soundConfirm()
   if (menuScreen === 'main') {
     if (menuChoice === 0) { menuScreen = 'play'; menuChoice = 0 }   // GIOCA: si apre il sottomenu
     else if (menuChoice === 1) menuScreen = 'rules'                  // REGOLE
     else if (menuChoice === 2) menuScreen = 'controls'               // COMANDI
+    else if (menuChoice === 3) { menuScreen = 'settings'; openSettings() }    // IMPOSTAZIONI
+    else if (menuChoice === 4) { menuScreen = 'credits'; creditsScroll = 0 }  // RICONOSCIMENTI
     else {                                                           // ESCI: si torna al sito hub (dopo mezzo secondo)
       menuScreen = 'exit'
       setTimeout(function () { window.location.href = PAGINA_SITO }, 500)
     }
+  } else if (menuScreen === 'play') {
+    if (menuChoice === 0) { menuScreen = 'difficulty'; menuChoice = difficulty }   // 1 VS CPU: prima si sceglie la difficoltà
+    else startGame(false)                                                           // 1 VS 1: niente difficoltà, si parte
   } else {
-    if (menuChoice === 0) startGame(true)                   // 1 VS CPU
-    else if (menuChoice === 1) startGame(false)             // 1 VS 1
-    else { menuScreen = 'main'; menuChoice = 0 }            // INDIETRO
+    applyDifficulty(menuChoice)                                                     // FACILE, NORMALE o DIFFICILE
+    startGame(true)
   }
+}
+
+// ============================================================
+// IMPOSTAZIONI (Audio, Schermo) e RICONOSCIMENTI
+// ============================================================
+var sfxVolume = 10              // il volume degli effetti, da 0 a 10
+var musicVolume = 10            // il volume della musica, da 0 a 10
+var inMusic = false             // true mentre suona la musica: così sfx() sa quale dei due volumi usare
+var baseSfx = window.baseSfx || sfx   // la sfx() del motore: la copio e ne faccio una nuova che ne abbassa il volume (il codice del gioco viene letto due volte: così la copia resta quella vera)
+sfx = function (id, note, frames, ch, vol) {
+  var scaled = (vol === undefined ? 15 : vol) * (inMusic ? musicVolume : sfxVolume) / 10
+  if (scaled <= 0) return                                  // volume a zero: niente suono
+  baseSfx(id, note, frames, ch, scaled)
+}
+
+var SET_MENU = ['AUDIO', 'SCHERMO', 'SPADA LASER']   // le voci delle impostazioni
+var setPage = 'menu'            // quale pagina delle impostazioni: 'menu', 'audio', 'screen' o 'saber'
+var setChoice = 0               // quale voce è scelta in quella pagina
+function openSettings() { setPage = 'menu'; setChoice = 0 }
+
+function isFullscreen() { return !!document.fullscreenElement }
+function toggleFullscreen() {
+  if (isFullscreen()) document.exitFullscreen()
+  else if (cv.requestFullscreen) cv.requestFullscreen()
+}
+
+// Un rettangolo pieno, in pixel dello schermo di gioco
+function drawRect(x, y, w, h, color) {
+  g.fillStyle = col(color)
+  g.fillRect(x * S, y * S, w * S, h * S)
+}
+
+function changeVolume(row, step) {   // row 0 = effetti, row 1 = musica
+  if (row === 0) sfxVolume = Math.max(0, Math.min(10, sfxVolume + step))
+  else musicVolume = Math.max(0, Math.min(10, musicVolume + step))
+  if (row === 0) soundMove()          // gli effetti si sentono subito; la musica si sente già da sola
+}
+
+function drawSettings() {
+  if (setPage === 'menu') {
+    printCentered('IMPOSTAZIONI', menuTitleY(SET_MENU.length), '#ffe81f')
+    drawOptions(SET_MENU, setChoice, menuFirstY(SET_MENU.length))
+    drawBackHint('INDIETRO')
+  } else if (setPage === 'screen') {
+    printCentered('SCHERMO', menuTitleY(1), '#ffe81f')
+    drawOptions(['SCHERMO INTERO: ' + (isFullscreen() ? 'SI' : 'NO')], setChoice, menuFirstY(1))
+    drawBackHint('INDIETRO')
+  } else if (setPage === 'saber') {
+    printCentered('SPADA LASER', menuTitleY(2), '#ffe81f')
+    var sy = menuFirstY(2)
+    optionRows = { y: sy, count: 1 }
+    drawSaber(50, 192, sy)                                          // la spada ha già il colore scelto: è l'anteprima
+    drawText('COLORE', 49, sy, '#05060f', 'mid'); drawText('COLORE', 51, sy, '#05060f', 'mid'); drawText('COLORE', 50, sy - 1, '#05060f', 'mid'); drawText('COLORE', 50, sy + 1, '#05060f', 'mid')
+    drawText('COLORE', 50, sy, '#ffffff', 'mid')
+    for (var k = 0; k < SABER_COLORS.length; k++) {                  // i sei colori: quello scelto ha un bordo bianco
+      var chosen = k === saberColor
+      drawRect(112 + k * 14 - 1, sy - 1, 10, 8, chosen ? '#ffffff' : '#05060f')
+      drawRect(112 + k * 14, sy, 8, 6, SABER_COLORS[k].main)
+    }
+    printCentered(SABER_COLORS[saberColor].name, sy + 18, SABER_COLORS[saberColor].main, 'mid')
+    drawBackHint('INDIETRO')
+  } else {
+    printCentered('AUDIO', menuTitleY(2), '#ffe81f')
+    optionRows = { y: menuFirstY(2), count: 2 }                       // anche qui il mouse sceglie la riga
+    var names = ['EFFETTI', 'MUSICA'], volumes = [sfxVolume, musicVolume]
+    for (var i = 0; i < 2; i++) {
+      var y = menuFirstY(2) + i * ROW_STEP, selected = i === setChoice
+      var color = selected ? '#ffffff' : '#c8ccd4'
+      if (selected) drawSaber(50, 180, y)                              // la riga scelta ha la spada laser sotto
+      if (selected) { drawText(names[i], 49, y, '#05060f', 'mid'); drawText(names[i], 51, y, '#05060f', 'mid'); drawText(names[i], 50, y - 1, '#05060f', 'mid'); drawText(names[i], 50, y + 1, '#05060f', 'mid') }
+      drawText(names[i], 50, y, color, 'mid')
+      for (var k = 0; k < 10; k++) {                                   // la striscia: 10 tacche
+        if (selected) {                                                // sulla spada laser: ogni tacca ha un bordo scuro, così si stacca dalla lama
+          drawRect(110 + k * 7, y, 6, 6, '#05060f')
+          drawRect(111 + k * 7, y + 1, 4, 4, k < volumes[i] ? '#ffffff' : '#0c0f1c')
+        } else drawRect(110 + k * 7, y, 6, 6, k < volumes[i] ? color : '#333c57')
+      }
+    }
+    drawBackHint('INDIETRO')
+  }
+}
+
+// Le impostazioni: restituisce true quando si esce (Backspace o INDIETRO dalla pagina principale)
+function updateSettings() {
+  if (keyp(51) || backClicked()) {                          // Backspace o il pulsante in basso: un passo indietro
+    soundBack()
+    if (setPage === 'menu') return true
+    setChoice = setPage === 'audio' ? 0 : setPage === 'screen' ? 1 : 2; setPage = 'menu'
+    return false
+  }
+  var count = setPage === 'menu' || setPage === 'audio' ? (setPage === 'menu' ? 3 : 2) : 1
+  if (setPage === 'saber') {                                // il colore: frecce sinistra e destra, oppure clic su un quadratino
+    if (keyp(60)) { saberColor = (saberColor + SABER_COLORS.length - 1) % SABER_COLORS.length; soundMove() }
+    if (keyp(61)) { saberColor = (saberColor + 1) % SABER_COLORS.length; soundMove() }
+    if (mouseClicked()) {
+      var swatch = Math.floor((mouse.x - 111) / 14)
+      var sRow = menuFirstY(2)
+      if (swatch >= 0 && swatch < SABER_COLORS.length && mouse.y >= sRow - 3 && mouse.y <= sRow + 9) { saberColor = swatch; soundConfirm() }
+    }
+  }
+  if (setPage === 'audio') {
+    var row = mouseRow(70)                                  // i volumi si cambiano col clic a sinistra (meno) o a destra (più) della riga
+    if (row >= 0) {
+      if (mouse.movedNow && row !== setChoice) { setChoice = row; soundMove() }
+      if (mouseClicked()) { setChoice = row; changeVolume(row, mouse.x < SCREEN_WIDTH / 2 ? -1 : 1) }
+    }
+    if (keyp(60)) changeVolume(setChoice, -1)               // freccia sinistra
+    if (keyp(61)) changeVolume(setChoice, 1)                // freccia destra
+  }
+  setChoice = menuMove(setChoice, count)
+  if (!keyp(50)) return false                               // INVIO (o clic) conferma
+  if (setPage === 'menu') {
+    soundConfirm(); setPage = setChoice === 0 ? 'audio' : setChoice === 1 ? 'screen' : 'saber'; setChoice = 0
+  } else if (setPage === 'screen') {
+    soundConfirm(); toggleFullscreen()
+  }
+  return false
+}
+
+// LE NOTE DELLA PATCH: si aprono col clic su "Version" nel menu principale.
+// Ogni versione è una lista di righe: ['#', 'titolo di sezione'] oppure ['-', 'voce dell'elenco'].
+var PATCH = [
+  { v: '1.4', righe: [
+    ['#', 'Menu'],
+    ['-', 'Tutti i menu si usano anche con il mouse: il cursore sceglie la voce e il clic la conferma.'],
+    ['-', 'SPAZIO conferma come INVIO.'],
+    ['-', 'La voce scelta è una spada laser con elsa e alone luminoso. Il colore si cambia in IMPOSTAZIONI.'],
+    ['-', 'Menu più piccoli e centrati, logo abbassato.'],
+    ['-', 'Pulsante in basso a destra al posto della scritta Backspace: INDIETRO oppure TORNA AL MENU PRINCIPALE. È verde e diventa giallo col mouse sopra.'],
+    ['-', 'REGOLE e COMANDI riorganizzati e centrati.'],
+    ['-', 'Il menu principale ha sei voci: GIOCA, REGOLE, COMANDI, IMPOSTAZIONI, RICONOSCIMENTI, ESCI. IMPOSTAZIONI c\'è anche nella pausa.'],
+    ['-', 'In basso a sinistra c\'è il numero di versione: cliccandolo si aprono queste note.'],
+    ['#', 'Impostazioni e riconoscimenti'],
+    ['-', 'AUDIO: volume di effetti e musica, da 0 a 10, con il mouse o con le frecce.'],
+    ['-', 'SCHERMO: schermo intero.'],
+    ['-', 'SPADA LASER: colore della spada a scelta tra verde, blu, giallo, viola, bianco e rosso.'],
+    ['-', 'RICONOSCIMENTI: i titoli scorrono dal basso verso l\'alto.'],
+    ['#', 'Gioco'],
+    ['-', 'Dopo 1 VS CPU si sceglie la difficoltà: FACILE, NORMALE o DIFFICILE. Cambiano mira, velocità di ricarica, precisione e distanza di tiro del computer.'],
+    ['-', 'Nel menu di fine partita contro il computer c\'è CAMBIA DIFFICOLTÀ.'],
+    ['-', 'Nel menu di fine partita SPAZIO non conferma subito: mezzo secondo di attesa, così chi stava sparando non sceglie per sbaglio.']
+  ] },
+  { v: '1.3', righe: [
+    ['#', 'Menu'],
+    ['-', 'Nuovo menu principale con GIOCA, REGOLE, COMANDI ed ESCI.'],
+    ['-', 'GIOCA apre un sottomenu con 1 VS CPU e 1 VS 1.'],
+    ['-', 'REGOLE: una riga per ogni regola. COMANDI: due colonne, X-WING e CACCIA TIE, con i tasti letti dalle impostazioni delle navi.'],
+    ['-', 'ESCI riporta al sito hub.'],
+    ['-', 'Menu pausa (tasto P): RIPRENDI, RICOMINCIA, REGOLE, COMANDI, MENU PRINCIPALE.'],
+    ['-', 'Menu di fine partita: RIVINCITA e MENU PRINCIPALE, sotto il titolo con il vincitore e con lo stesso velo scuro della pausa.'],
+    ['-', 'Il logo è giallo, come quello di Star Wars. Le voci scelte sono verdi, come la spada di Luke.'],
+    ['#', 'Suoni'],
+    ['-', 'Suoni dei menu: spostarsi, confermare, tornare indietro, uscire.'],
+    ['-', 'Suoni per l\'inizio della partita, la vittoria e la sconfitta.'],
+    ['#', 'Gioco'],
+    ['-', 'Contro il computer l\'X-wing si guida anche con le frecce e M.'],
+    ['-', 'Il motore accelera meno: da 0,25 a 0,12.']
+  ] },
+  { v: '1.2', righe: [
+    ['#', 'Nomi'],
+    ['-', 'Le due fazioni si chiamano RESISTENZA (rossa) e IMPERO (blu).'],
+    ['-', 'Un codice segreto, da digitare in pausa nella partita 1 VS 1, cambia i nomi in KYRUS e MAVY.'],
+    ['#', 'Suoni'],
+    ['-', 'Musichetta di sottofondo: una marcia in mi minore con melodia e basso, scritta per il gioco. Si spegne con MUSIC_ON.']
+  ] },
+  { v: '1.1', righe: [
+    ['#', 'Da Spacewar! a Star War!'],
+    ['-', 'La nave rossa diventa un X-wing e la blu un caccia TIE. Gli spari sono diversi: due colpi per l\'X-wing, uno doppio per il TIE.'],
+    ['-', 'La stella al centro diventa la Morte Nera, che tira le navi con la gravità: se ti avvicini troppo esplodi e il punto va all\'avversario.'],
+    ['-', 'Sfondo con stelle colorate e quattro pianeti: Hoth, Naboo, Tatooine, Mustafar.'],
+    ['-', 'Primo menu principale e menu pausa. Il primo che arriva a 10 punti vince.'],
+    ['#', 'Fixes'],
+    ['-', 'fire(): i colpi non si vedevano per un errore di maiuscola (SpeedX al posto di speedX).'],
+    ['-', 'explode(): mancavano le parentesi di Math.random(), Math.cos() e Math.sin(). Ora fa 20 particelle in tutte le direzioni.'],
+    ['-', 'onHit(): se due navi si scontravano il gioco si fermava con un errore. Ora il controllo della vittoria è dentro "se c\'è chi ha sparato".'],
+    ['-', 'bullets e particles partivano come [10] e [20] invece che vuote.'],
+    ['-', 'Collisioni: contano i bordi dello schermo, HIT_DISTANCE è 8 e lo scontro tra navi è a 12 pixel.']
+  ] },
+  { v: '1.0', righe: [
+    ['#', 'Spacewar! (il file originale)'],
+    ['-', 'Due astronavi si sfidano intorno a una stella, in due giocatori o contro il computer.'],
+    ['-', 'Si muovono, ma non sparano e nessuno fa punti: sono da completare fire(), onHit() ed explode().'],
+    ['-', 'Il computer segue poche regole scritte a mano. La gravità della stella è un bonus da scrivere.']
+  ] }
+]
+
+var PATCH_TOP = 22, PATCH_BOTTOM = 117      // la finestra dove scorrono le note
+var PATCH_LEFT = 14, PATCH_RIGHT = 226
+var patchScroll = 0                         // di quanti pixel sono scese le note
+var patchLines = null                       // le note già spezzate in righe (si preparano la prima volta)
+var patchHeight = 0                         // altezza totale delle note
+var patchDrag = null                        // se stai trascinando con il mouse: dove avevi cliccato
+var versionButton = null                    // dove sta la scritta Version in questo fotogramma (la scrive drawMenu)
+
+function mouseOnVersion() {
+  var b = versionButton
+  return !!b && mouse.x >= b.x && mouse.x <= b.x + b.w && mouse.y >= b.y && mouse.y <= b.y + b.h
+}
+
+// Spezza una frase in più righe, ognuna larga al massimo maxWidth pixel
+function wrapText(text, maxWidth, small) {
+  var words = text.split(' '), lines = [], line = ''
+  words.forEach(function (word) {
+    var tryLine = line ? line + ' ' + word : word
+    if (line && textWidth(tryLine, small) > maxWidth) { lines.push(line); line = word } else line = tryLine
+  })
+  if (line) lines.push(line)
+  return lines
+}
+
+// Prepara le righe da disegnare: per ogni riga il tipo, il testo e l'altezza a cui sta
+function buildPatchLines() {
+  patchLines = []
+  var y = 4                                  // un po' di spazio sopra il primo titolo
+  PATCH.forEach(function (version, index) {
+    if (index > 0) y += 8
+    patchLines.push({ kind: 'version', text: 'Version ' + version.v, y: y }); y += 15
+    version.righe.forEach(function (row) {
+      if (row[0] === '#') { y += 2; patchLines.push({ kind: 'head', text: row[1], y: y }); y += 10; return }
+      wrapText(row[1], PATCH_RIGHT - 10 - 30, true).forEach(function (part, i) {
+        patchLines.push({ kind: i === 0 ? 'bullet' : 'more', text: part, y: y }); y += 8
+      })
+      y += 2
+    })
+  })
+  patchHeight = y + 4
+}
+
+function patchMax() { return Math.max(0, patchHeight - (PATCH_BOTTOM - PATCH_TOP)) }
+function scrollPatch(pixels) { patchScroll = Math.max(0, Math.min(patchMax(), patchScroll + pixels)) }
+
+// La rotellina del mouse e il trascinamento (solo nella pagina delle note)
+if (!window.patchListeners) {       // il codice viene letto due volte: gli ascoltatori si aggiungono una volta sola
+  window.patchListeners = true
+cv.addEventListener('wheel', function (e) {
+  if (gameState === 'menu' && menuScreen === 'patch') { e.preventDefault(); scrollPatch(e.deltaY * 0.25) }
+}, { passive: false })
+cv.addEventListener('pointerdown', function (e) {
+  if (e.button === 0 && gameState === 'menu' && menuScreen === 'patch' && mouse.y > PATCH_TOP && mouse.y < PATCH_BOTTOM) patchDrag = { y: mouse.y, scroll: patchScroll }
+})
+cv.addEventListener('pointermove', function (e) { if (patchDrag) { patchScroll = patchDrag.scroll; scrollPatch(patchDrag.y - mouse.y) } })
+addEventListener('pointerup', function () { patchDrag = null })
+}
+
+// I tasti: W, S e le frecce su e giù fanno scorrere
+function updatePatch() {
+  if (!patchLines) buildPatchLines()
+  if (key(23) || key(58)) scrollPatch(-2)
+  if (key(19) || key(59)) scrollPatch(2)
+  scrollPatch(0)
+}
+
+function drawPatch() {
+  if (!patchLines) buildPatchLines()
+  var c = SABER_COLORS[saberColor]
+  printCentered('NOTE DELLA PATCH', 8, '#ffe81f')
+  // la cornice
+  var frame = '#3a4256'
+  drawRect(PATCH_LEFT, PATCH_TOP - 2, PATCH_RIGHT - PATCH_LEFT, 1, frame); drawRect(PATCH_LEFT, PATCH_BOTTOM + 1, PATCH_RIGHT - PATCH_LEFT, 1, frame)
+  drawRect(PATCH_LEFT, PATCH_TOP - 2, 1, PATCH_BOTTOM - PATCH_TOP + 4, frame); drawRect(PATCH_RIGHT - 1, PATCH_TOP - 2, 1, PATCH_BOTTOM - PATCH_TOP + 4, frame)
+  // il testo: tutto quello che esce dalla finestra viene tagliato
+  g.save(); g.beginPath(); g.rect((PATCH_LEFT + 1) * S, PATCH_TOP * S, (PATCH_RIGHT - PATCH_LEFT - 2) * S, (PATCH_BOTTOM - PATCH_TOP + 1) * S); g.clip()
+  patchLines.forEach(function (line) {
+    var y = PATCH_TOP + line.y - patchScroll
+    if (y < PATCH_TOP - 12 || y > PATCH_BOTTOM + 2) return                 // fuori dalla finestra: non si disegna
+    if (line.kind === 'version') {
+      drawText(line.text, 22, y, '#ffe81f', 'mid')
+      drawRect(22, y + 10, PATCH_RIGHT - 22 - 12, 1, c.main)               // una linea sotto il numero, del colore della spada
+    }
+    else if (line.kind === 'head') drawText(line.text, 22, y, '#41a6f6', true)
+    else {
+      if (line.kind === 'bullet') drawText('•', 22, y, '#ffe81f', true)
+      drawText(line.text, 30, y, '#c8ccd4', true)
+    }
+  })
+  g.restore()
+  // la barra a destra: dice a che punto sei
+  if (patchMax() > 0) {
+    var track = PATCH_BOTTOM - PATCH_TOP, thumb = Math.max(8, Math.round(track * track / patchHeight))
+    drawRect(PATCH_RIGHT - 5, PATCH_TOP, 2, track, 'rgba(255,255,255,0.12)')
+    drawRect(PATCH_RIGHT - 5, PATCH_TOP + Math.round((track - thumb) * patchScroll / patchMax()), 2, thumb, c.main)
+  }
+  drawBackHint()
+}
+
+// I riconoscimenti: scorrono dal basso verso l'alto
+var CREDITS = [
+  ['Developed by', ['Kyrus Productions']],
+  ['Game director', ['Emanuele Maffei']],
+  ['Producer', ['Claudio Codice']],
+  ['Game design', ['Emanuele Maffei', 'Claudio Codice']],
+  ['Programming', ['Claudio Codice']],
+  ['Basato su', ['Spacewar!', 'MIT, 1962']],
+  ['Ispirato a', ['TIC-80']],
+  ['Esercizio di', ['Programmazione I, IUDAV']],
+  ['Supporto morale', ['Marialucia Briamonte', 'Mattia Esposito', 'Francesco Di Zenzo']],
+  ['', ['Grazie per aver giocato!']]
+]
+var CREDITS_TOP = 24, CREDITS_BOTTOM = 118   // la finestra dove scorrono i titoli
+var creditsScroll = 0
+function creditsHeight() {
+  var h = 0
+  CREDITS.forEach(function (block) { h += (block[0] ? 10 : 0) + block[1].length * 11 + 8 })
+  return h
+}
+function drawCredits() {
+  creditsScroll += 0.3
+  if (CREDITS_BOTTOM - creditsScroll + creditsHeight() < CREDITS_TOP) creditsScroll = 0   // finiti: si riparte
+  var y = CREDITS_BOTTOM - creditsScroll
+  CREDITS.forEach(function (block) {
+    if (block[0]) { if (y >= CREDITS_TOP && y < CREDITS_BOTTOM - 6) printCentered(block[0], y, '#41a6f6', true); y += 10 }
+    block[1].forEach(function (name) {
+      if (y >= CREDITS_TOP && y < CREDITS_BOTTOM - 8) printCentered(name, y, '#f4f4f4')
+      y += 11
+    })
+    y += 8
+  })
+  drawRect(0, 0, SCREEN_WIDTH, CREDITS_TOP - 2, 'rgba(0,0,0,0.85)')     // una fascia sopra: i titoli spariscono sotto al titolo
+  printCentered('RICONOSCIMENTI', 8, '#ffe81f')
+  drawBackHint()
 }
 
 // Un velo nero semitrasparente sopra la partita (un solo grande triangolo che copre tutto lo schermo).
@@ -920,13 +1387,21 @@ function drawPause() {
   drawVeil()
   if (pauseScreen === 'rules') { drawRules(); return }              // le stesse pagine del menu principale
   if (pauseScreen === 'controls') { drawControls(); return }
-  printCentered('PAUSA', 30, '#ffe81f')
-  drawOptions(PAUSE_OPTIONS, pauseChoice, 52)
+  if (pauseScreen === 'settings') { drawSettings(); return }
+  printCentered('PAUSA', menuTitleY(PAUSE_OPTIONS.length), '#ffe81f')
+  drawOptions(PAUSE_OPTIONS, pauseChoice, menuFirstY(PAUSE_OPTIONS.length))
 }
 
 // TIC() è il GAME LOOP: TIC-80 la chiama 60 volte al secondo.
 // Ogni volta: si leggono i tasti, si aggiorna il mondo, si ridisegna lo schermo.
 function TIC() {
+  // Nei menu SPAZIO conferma come INVIO. Alla fine di una partita aspetto mezzo secondo: chi stava sparando con SPAZIO non deve confermare per sbaglio.
+  if (gameState !== lastGameState) { lastGameState = gameState; gameStateSince = performance.now() }
+  if (keyp(48) && gameState !== 'play' && (gameState !== 'win' || performance.now() - gameStateSince > 600)) fresh.add(50)
+  backButton = null                                                // il pulsante in basso lo riscrive drawBackHint()
+  versionButton = null                                             // e la scritta Version la riscrive drawMenu()
+  optionRows = null                                                // le voci le riscrive drawOptions() in questo fotogramma
+  mouse.movedNow = mouse.moved; mouse.moved = false                // il movimento del mouse vale per un solo fotogramma
   if (gameState === 'menu') {
     drawMenu()
     updateMenu()
@@ -939,21 +1414,27 @@ function TIC() {
     drawScene()
     drawVeil()                                                     // lo stesso velo scuro del menu pausa
     var endTitle = (winner.name === 'RESISTENZA' ? 'VINCE LA ' : winner.name === 'IMPERO' ? 'VINCE L\'' : 'VINCE ') + winner.name + '!'
-    printCentered(endTitle, 30, winner.color)
-    drawOptions(END_OPTIONS, endChoice, 58)
-    endChoice = menuMove(endChoice, END_OPTIONS.length)           // frecce su e giù
+    var endOptions = blueShip.isAI ? ['RIVINCITA', 'CAMBIA DIFFICOLTÀ', 'MENU PRINCIPALE'] : END_OPTIONS   // la difficoltà c'è solo contro il computer
+    printCentered(endTitle, menuTitleY(endOptions.length), winner.color)
+    drawOptions(endOptions, endChoice, menuFirstY(endOptions.length))
+    endChoice = menuMove(endChoice, endOptions.length)           // frecce su e giù
     if (keyp(51)) { soundBack(); goToMenu(); return }             // Backspace (non scritto sullo schermo): torna al menu principale
     if (keyp(50)) {                                               // INVIO: conferma la voce scelta
       soundConfirm()
       if (endChoice === 0) startGame(blueShip.isAI)               // rivincita contro lo stesso avversario
+      else if (endOptions[endChoice] === 'CAMBIA DIFFICOLTÀ') { gameState = 'menu'; menuScreen = 'difficulty'; menuChoice = difficulty }   // si sceglie un'altra difficoltà e si riparte
       else goToMenu()
     }
     return
   }
   if (gameState === 'pause') {
     drawPause()
+    if (pauseScreen === 'settings') {                                                        // le impostazioni dalla pausa
+      if (updateSettings()) { pauseScreen = 'main'; pauseChoice = 4 }
+      return
+    }
     if (pauseScreen !== 'main') {                                                            // si sta guardando Regole o Comandi
-      if (keyp(51) || keyp(50)) { pauseScreen = 'main'; soundBack() }                                         // Backspace o INVIO: indietro alla pausa
+      if (keyp(51) || keyp(50) || backClicked()) { pauseScreen = 'main'; soundBack() }                                         // Backspace o INVIO: indietro alla pausa
       return
     }
     checkSecretCode()                                                                        // il codice si digita solo qui, in pausa
@@ -966,7 +1447,8 @@ function TIC() {
       if (pauseChoice === 1) startGame(blueShip.isAI)                                        // ricomincia contro lo stesso avversario
       if (pauseChoice === 2) { pauseScreen = 'rules'; return }                               // REGOLE (la voce resta scelta)
       if (pauseChoice === 3) { pauseScreen = 'controls'; return }                            // COMANDI
-      if (pauseChoice === 4) goToMenu()
+      if (pauseChoice === 4) { pauseScreen = 'settings'; openSettings(); return }            // IMPOSTAZIONI
+      if (pauseChoice === 5) goToMenu()
       pauseChoice = 0
     }
     return
