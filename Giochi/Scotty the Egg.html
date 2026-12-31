@@ -51,6 +51,9 @@
 -->
 <html lang="it">
 <head>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scotty the Egg</title>
@@ -62,29 +65,83 @@
   #crediti .dentro { position: absolute; left: 0; width: 100%; padding-bottom: 8vmin; }
   #crediti .ruolo { display: block; color: #ffcf3a; font-size: 0.55em; letter-spacing: 0.25em; margin-top: 2.2em; }
   #crediti .nome { display: block; color: #fff6d8; font-size: 1.3em; margin-top: 0.15em; }
+  #crediti .titoloCrediti { position: absolute; left: 0; top: 0; width: 100%; box-sizing: border-box; padding: 3vmin 0 2vmin; font-size: 2.2em; color: #fff6d8; }   /* il titolo fermo in cima */
+  #crediti .cornice { position: absolute; left: 0; top: 0; width: 100%; height: 100%; clip-path: inset(15vmin 0 0 0); }   /* i nomi spariscono sotto il titolo, senza strisce */
+  #crediti .finale { font-size: 1.5em; margin-top: 0.8em; }   /* le due frasi finali: più piccole del titolo */
   #crediti .grande { font-size: 2.2em; margin-top: 0.8em; }
   #saltacrediti { right: 2vmin; bottom: 2vmin; text-align: right; font-size: 2.2vmin; color: #ffe27a; display: none; }   /* a destra: non copre i nomi al centro */
   #viola { position: fixed; inset: 0; background: #05031a; overflow: hidden; opacity: 0; pointer-events: none; z-index: 1; }
   #viola .vortice { position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; background-size: 100% 100%; }   /* la stessa spirale del portale, in grande */
   #titolo .cella { display: inline-block; width: 1.05em; height: 1.05em; line-height: 1.05em; text-align: center; }
   #titolo { left: 50%; top: 0.5vh; transform: translateX(-50%); text-align: center; line-height: 1; background: #3b2316; border: 0.6vmin solid #ffb300; border-radius: 2.2vmin; padding: 0.35em 0.7em; }   /* lo sfondo: marrone come la pista-chitarra, con il bordo giallo come il menu */
-  #menu { left: 50%; top: 52%; transform: translate(-50%, -50%); text-align: center; font-size: 3.2vmin; line-height: 1.05; }
+  #menu { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-size: 3.2vmin; line-height: 1.05; }
+  #menu, #saltacrediti { pointer-events: auto; }                 /* i menu si usano anche col mouse */
+  #crediti { pointer-events: auto; }                             /* un clic sui titoli di coda li chiude */
+  #menu [data-i], #menu [data-back] { cursor: pointer; }
+  #menu .nascosto { visibility: hidden; }                        /* i simboli > < ci sono sempre, ma si vedono solo sulla voce scelta: così il riquadro non cambia larghezza */
   #menu .etichetta { margin-top: 0.7em; }
   #menu .valore { font-size: 1.3em; }
   #menu .valore.piccolo { font-size: 0.95em; }
   #menu .valore.voce { font-size: 1.15em; margin-top: 0.5em; }   /* le voci dei menu: solo testo, senza etichetta */
   /* lo sfondo dei menu: bianco uovo con il bordo giallo tuorlo. Sul chiaro i colori delle scritte si scuriscono */
-  #menu { background: #fffdf5; border: 0.6vmin solid #ffb300; border-radius: 2.2vmin; padding: 0.6em 1.6em 1em; text-shadow: none !important; }
+  /* a tema uovo e riso: guscio color crema con dei chicchi di riso sullo sfondo, bordo giallo tuorlo e un'ombra sotto come il bordo di una ciotola */
+  #menu { background-color: #fffaea; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g fill='%23efe2bd'><ellipse cx='12' cy='14' rx='6' ry='2.4' transform='rotate(35 12 14)'/><ellipse cx='58' cy='22' rx='6' ry='2.4' transform='rotate(-20 58 22)'/><ellipse cx='30' cy='52' rx='6' ry='2.4' transform='rotate(70 30 52)'/><ellipse cx='74' cy='66' rx='6' ry='2.4' transform='rotate(10 74 66)'/><ellipse cx='8' cy='80' rx='6' ry='2.4' transform='rotate(-50 8 80)'/><ellipse cx='50' cy='84' rx='6' ry='2.4' transform='rotate(25 50 84)'/></g></svg>"); background-size: 13vmin 13vmin; border: 0.7vmin solid #f5a400; border-radius: 3.4vmin; padding: 0.6em 1.6em 1em; text-shadow: none !important;
+          box-shadow: inset 0 0 0 0.5vmin #fff3c4, 0 1vmin 0 0 #b86e00, 0 1.6vmin 2vmin rgba(0, 0, 0, 0.25); }
+  #menu:not(.guida) { width: 23em; max-width: 94vw; box-sizing: border-box; }   /* tutti i menu hanno lo stesso riquadro, qualunque cosa ci sia scritta dentro */
+  #versione { position: fixed; left: 1.5vmin; bottom: 1.2vmin; z-index: 2; font-size: 1.6vmin; font-weight: bold; color: #fff6d8; text-shadow: 0.06em 0.06em 0 #000, -0.06em 0.06em 0 #000, 0.06em -0.06em 0 #000, -0.06em -0.06em 0 #000; pointer-events: auto; cursor: pointer; display: none; }
+  #versione:hover { color: #ffe27a; }   /* è cliccabile: apre le note della patch */
   #menu .etichetta { color: #c77a00; }
   #menu .valore { color: #5a3a00; }
   #menu .scelta { color: #e8590c; }                  /* la riga selezionata nelle impostazioni */
+  /* la voce scelta nei menu è un tuorlo: una pillola gialla con il testo scuro */
+  #menu .valore.voce { padding: 0.1em 0.8em; width: fit-content; margin-left: auto; margin-right: auto; }   /* lo spazio della pillola c'è su tutte le voci, anche quando non si vede: così il riquadro non si allarga */
+  #menu .valore.voce.scelta { color: #5a3a00; background: radial-gradient(ellipse at 35% 30%, #ffe27a, #ffb300 70%); border-radius: 2em; box-shadow: 0 0.3vmin 0 #c77a00; }
+  /* il tasto per tornare indietro: una ciotolina color crema con il bordo tuorlo; si accende come la voce scelta */
+  .indietro { cursor: pointer; display: block; width: fit-content; margin: 0.9em auto 0; padding: 0.15em 1em; font-size: 2vmin; font-weight: bold; color: #5a3a00; background: #fff3c4; border: 0.3vmin solid #f5a400; border-radius: 2em; letter-spacing: 0.08em; }
+  .indietro:hover, .indietro.scelta, #menu .indietro.scelta { background: radial-gradient(ellipse at 35% 30%, #ffe27a, #ffb300 70%); color: #5a3a00; box-shadow: 0 0.3vmin 0 #c77a00; }
+  #saltacrediti .indietro { margin: 0; text-shadow: none; }                          /* nei titoli di coda il tasto è lo stesso degli altri menu */
+  /* il selettore del volume: una linea con la parte piena color tuorlo e un pallino */
+  #menu .barra { display: inline-block; position: relative; width: 11em; height: 0.55em; margin: 0.3em 0; background: #f1d98a; border-radius: 1em; box-shadow: inset 0 0 0 0.2vmin #f5a400; vertical-align: middle; cursor: pointer; }
+  #menu .barra .riempi { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffe27a, #ffb300); border-radius: 1em; }
+  #menu .barra .pomello { position: absolute; top: 50%; width: 1.1em; height: 1.1em; margin: -0.55em 0 0 -0.55em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffdf0, #ffd54a 70%); box-shadow: 0 0 0 0.25vmin #c77a00; }
   #menu .colonne { display: flex; gap: 4vmin; text-align: left; margin-top: 0.4em; }   /* la guida: comandi e regole in due colonne */
   #menu .colonne > div { width: 40vmin; white-space: normal; }
   #menu .colonne .valore.piccolo { font-size: 0.8em; }
   /* la guida è lunga: il menu sale in alto e il testo si rimpicciolisce, così sta tutta nello schermo */
-  #menu.guida { top: 50%; transform: translate(-50%, -50%); font-size: 2.2vmin; padding: 0.4em 1.2em 0.7em; }
-  #menu.guida .etichetta { margin-top: 0.45em; }
-  #menu.guida .colonne > div { width: 46vmin; }
+  /* REGOLE, COMANDI e STATISTICHE: un riquadro grande che copre buona parte dello schermo, con il testo ingrandito e il tasto per tornare in basso a destra */
+  #menu.guida { top: 50% !important; box-sizing: border-box; width: 84vw; height: 82vh; font-size: 3.7vmin; padding: 0.9em 1.4em 0.7em; white-space: normal; }
+  #menu.guida .pagina { display: flex; flex-direction: column; height: 100%; }   /* (il display flex sta in un contenitore interno: sul menu lo cancellerebbe lo stile che mostra e nasconde il menu) */
+  #menu.guida .corpo { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }   /* il contenuto: occupa lo spazio che resta sopra il piede */
+  #menu.guida .piede { flex: none; text-align: right; padding-top: 0.5em; }                                                              /* il piede: il tasto in basso a destra, sotto il contenuto */
+  #menu.guida .indietro { display: inline-block; margin: 0; }   /* la grandezza del tasto è la stessa in tutti i menu (2vmin) */
+  #menu.guida .etichetta { margin-top: 0.8em; }
+  #menu.guida .valore.piccolo { font-size: 1.05em; }
+  #menu.guida .colonne { gap: 6vmin; justify-content: center; }
+  #menu.guida .colonne > div { flex: 1; width: auto; }
+  #menu.guida .colonne .valore.piccolo { font-size: 1.1em; }
+  /* la pagina REGOLE: la storia in alto, poi un elenco a puntini (il puntino è un tuorlo) */
+  #menu.guida .regole { font-size: 0.88em; text-align: left; margin-top: 0.6em; color: #5a3a00; }
+  #menu.guida .lore { margin: 0 auto 0.8em; padding: 0 0 0.8em; text-align: center; font-style: italic; line-height: 1.35; color: #7a5200; border-bottom: 0.35vmin dashed #f5a400; }
+  #menu.guida .elenco { list-style: none; margin: 0 auto; padding: 0; width: fit-content; max-width: 100%; }
+  #menu.guida .elenco li { position: relative; padding-left: 1.5em; margin-top: 0.55em; line-height: 1.25; font-weight: bold; }
+  #menu.guida .elenco li::before { content: ''; position: absolute; left: 0; top: 0.2em; width: 0.7em; height: 0.7em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe27a, #ffb300 70%); box-shadow: 0 0.15vmin 0 #c77a00; }
+  #menu.guida .elenco b { color: #c77a00; letter-spacing: 0.05em; }
+  /* le NOTE DELLA PATCH: un elenco lungo che scorre (rotella, frecce o W e S) */
+  #menu.guida .corpo.scorrevole { display: block; overflow-y: auto; padding-right: 0.6em; scrollbar-width: thin; scrollbar-color: #f5a400 #f1d98a; }
+  #menu.guida .patch { font-size: 0.95em; text-align: left; color: #5a3a00; }
+  #menu.guida .patch .versioneTitolo { margin-top: 0.9em; padding: 0.1em 0.9em; width: fit-content; font-weight: bold; font-size: 1.15em; color: #5a3a00; background: radial-gradient(ellipse at 35% 30%, #ffe27a, #ffb300 70%); border-radius: 2em; box-shadow: 0 0.3vmin 0 #c77a00; }
+  #menu.guida .patch .versioneTitolo:first-child { margin-top: 0.2em; }
+  #menu.guida .patch .sotto { margin: 0.7em 0 0; font-weight: bold; color: #c77a00; letter-spacing: 0.08em; font-size: 0.85em; }
+  #menu.guida .patch .elenco { width: auto; margin: 0; }
+  #menu.guida .patch .elenco li { margin-top: 0.35em; font-weight: normal; }
+  /* la tabella delle statistiche: nome a sinistra, valore a destra, righe a strisce color riso e tuorlo chiaro */
+  #menu.guida .tabella { border-collapse: collapse; width: 70%; margin: 0.9em auto 0; border-radius: 1vmin; overflow: hidden; box-shadow: 0 0 0 0.3vmin #f5a400; }
+  #menu.guida .tabella td { padding: 0.4em 1em; border-bottom: 0.2vmin solid #f1d98a; }
+  #menu.guida .tabella tr:last-child td { border-bottom: none; }
+  #menu.guida .tabella tr:nth-child(odd) { background: rgba(255, 226, 122, 0.35); }
+  #menu.guida .tabella tr:nth-child(even) { background: rgba(255, 253, 240, 0.8); }
+  #menu.guida .tabella .nome { text-align: left; color: #c77a00; font-weight: bold; font-size: 0.8em; letter-spacing: 0.06em; text-transform: uppercase; }
+  #menu.guida .tabella .valoretab { text-align: right; color: #5a3a00; font-weight: bold; font-size: 1.3em; border-left: 0.2vmin solid #f1d98a; width: 35%; }
   /* L'HUD, solo testo: una piccola etichetta color tuorlo e sotto il valore color riso, grande */
   #punti, #riso, #vite, #velocita { font-size: 3.4vmin; line-height: 1.05; }
   #punti { left: 2vmin; top: 2vmin; }
@@ -196,7 +253,7 @@ var PUNTI_FINALE = 7777                              // a questi punti si entra 
 //   |_| \_|_____\___/|_| \_| |____/ \___/|____/ \____|_____|
 //   `
 
-var FONT = 'monospace'          // MODIFICA 2   il font dei testi. Senza internet funzionano:
+var FONT = 'Baloo 2'            // MODIFICA 2   il font dei testi (Baloo 2 arriva da Google Fonts: serve internet, senza si usa 'monospace'). Senza internet funzionano:
                                 //              'monospace' 'Courier New' 'Arial' 'Georgia'
                                 //              'Impact' 'Comic Sans MS' 'Trebuchet MS' 'Verdana'
 
@@ -233,7 +290,8 @@ var CAMERA_APERTURA = 60        // MODIFICA 9   quanto vede, in gradi: 30 = zoom
 
 // I SUONI: le note si scrivono come 'C-5' (do), 'D-5' (re), 'E-5' (mi) ... il numero è l'ottava
 var SUONI_ATTIVI = true         // MODIFICA 10  true = suoni accesi, false = spenti
-var VOLUME = 1               // MODIFICA 10  da 0 (muto) a 1 (massimo)
+var VOLUME = 1               // MODIFICA 10  il volume degli EFFETTI, da 0 (muto) a 1 (massimo)
+var VOLUME_MUSICA = 1        //               il volume della MUSICA (le note dello strumento sulle corde del ponte), da 0 a 1
 var ONDA = 'square'             // MODIFICA 10  il timbro: 'square' (8 bit), 'triangle', 'sawtooth', 'sine'
 var SUONO_PARTENZA = ['C-5', 'G-5']               // MODIFICA 10  si parte
 var SUONO_COLPO = ['E-4', 'C-4', 'G-3']           // MODIFICA 10  un ostacolo vi ha preso
@@ -409,6 +467,7 @@ function ridimensiona() {
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
   adattaTitolo()
+  if (stato === 'istruzioni') adattaGuida()          // se si ridimensiona la finestra mentre la pagina è aperta
 }
 
 
@@ -828,15 +887,20 @@ function ciclo(tempo) {
   } else if (stato === 'impostazioni' || stato === 'istruzioni') {
     if (stato === 'impostazioni') gestisciImpostazioni()
     else gestisciIstruzioni()
-    if (statoPrima === 'pausa') {                    // aperte dalla pausa: la scena resta ferma
+    if (statoPrima === 'pausa' || statoPrima === 'fine') {   // aperte dalla pausa o dal game over: la scena resta ferma
       renderer.render(scena, camera)
       dimenticaTasti()
       return
     }                                                // aperte dal menu iniziale: la pista continua a scorrere piano
   }
 
+  mostraVersione(stato === 'menu')                   // il numero di versione si vede solo nel menu principale
   if (stato === 'menu') gestisciMenu(VOCI_MENU)      // le frecce scelgono la voce, INVIO la conferma
-  if (stato === 'fine') gestisciMenu(VOCI_FINE)      // dopo il game over: RIPROVA, difficoltà, menu principale
+  if (stato === 'difficolta') {
+    if (premuto('Backspace')) { suonaMenuIndietro(); esciDaDifficolta() }   // CANC (o il tasto): si torna indietro
+    else gestisciMenu(VOCI_DIFFICOLTA)
+  }
+  if (stato === 'fine') gestisciMenu(VOCI_FINE)      // dopo il game over: RIGIOCA, difficoltà, menu principale
 
   if (stato === 'gioco') {
     muoviNavicella(dt)
@@ -1030,26 +1094,26 @@ var creditiDaFinale = false                          // true = partiti dopo THE 
 function avviaCrediti(daFinale) {
   creditiDaFinale = daFinale
   stato = 'crediti'
-  var html = '<span class="nome grande">SCOTTY THE EGG</span>'
+  var html = ''
   for (var i = 0; i < CREDITI.length; i++) {
     html += '<span class="ruolo">' + CREDITI[i][0] + '</span>'
     for (var k = 1; k < CREDITI[i].length; k++) html += '<span class="nome">' + CREDITI[i][k] + '</span>'
   }
-  html += '<span class="nome grande">GRAZIE PER AVER GIOCATO!</span>'
-  html += '<span class="nome grande">E CREDETE SEMPRE IN SCOTTY THE EGG!</span>'
-  scritte.crediti.innerHTML = '<div class="dentro">' + html + '</div>'
-  scriviHtml('saltacrediti', daFinale ? 'INVIO O SPAZIO PER SALTARE' : 'CANC PER TORNARE INDIETRO')
+  html += '<span class="nome finale">GRAZIE PER AVER GIOCATO!</span>'
+  html += '<span class="nome finale">E CREDETE SEMPRE IN SCOTTY THE EGG!</span>'
+  scritte.crediti.innerHTML = '<div class="cornice"><div class="dentro">' + html + '</div></div><div class="titoloCrediti">SCOTTY THE EGG</div>'
+  scriviHtml('saltacrediti', tastoIndietro('TORNA AL MENU PRINCIPALE'))   // lo stesso bottone anche dopo THE END
   mostra('menu', false)
   mostra('titolo', false)
   mostra('crediti', true)
   mostra('saltacrediti', true)
   yCrediti = innerHeight                              // si parte da sotto lo schermo e si sale
-  scritte.crediti.firstChild.style.top = yCrediti + 'px'
+  scritte.crediti.querySelector('.dentro').style.top = yCrediti + 'px'
   dimenticaTasti()                                    // l'INVIO che li ha aperti non deve anche chiuderli
 }
 
 function aggiornaCrediti(dt) {
-  var dentro = scritte.crediti.firstChild
+  var dentro = scritte.crediti.querySelector('.dentro')
   yCrediti -= innerHeight * 0.09 * dt                 // sale di una piccola parte dello schermo al secondo
   dentro.style.top = yCrediti + 'px'
   if (premuto('Enter') || premuto('Space') || premuto('Backspace') || yCrediti + dentro.offsetHeight < 0) chiudiCrediti()
@@ -1061,7 +1125,7 @@ function chiudiCrediti() {
   suonaMenuIndietro()
   mostraMenu()                                        // sia dal finale sia dal menu: si torna al menu principale
   if (!creditiDaFinale) {                             // se erano stati aperti dal menu, resta scelta la voce RICONOSCIMENTI
-    sceltaMenu = VOCI_MENU.length - 1
+    for (var v = 0; v < VOCI_MENU.length; v++) if (VOCI_MENU[v].testo === 'RICONOSCIMENTI') sceltaMenu = v
     scriviHtml('menu', htmlMenuPrincipale())
   }
   dimenticaTasti()
@@ -1070,6 +1134,7 @@ function chiudiCrediti() {
 // ---------- LA PARTITA: i punti sono i metri percorsi, e la velocità cresce ----------
 function avanzaPartita(dt) {
   punti += velocita * dt
+  stat.tempo += dt                                                   // il tempo di gioco, in secondi
   tempoGiorno += dt                                                  // l'orologio del giorno-notte: conta i secondi, non c'entra coi punti
   velocita = Math.min(velocita + ACCELERAZIONE * dt, 150)
   if (punti >= traguardo) {
@@ -1206,6 +1271,8 @@ function raccogli(pacco) {
   var oro = pacco.oro                              // da ricordare PRIMA di rimandarlo: ricomparendo cambia
   rimanda(pacco)
   raccolti++
+  stat.riso++
+  if (oro) stat.oro++
   if (oro) godMode = GOD_MODE_SECONDI                // il pacco Oro non dà punti: dà il god mode
   else punti += BONUS_PACCO
   suonaFile(oro ? 'oro' : 'riso')              // il pacco Oro ha il suo audio, quello normale un altro
@@ -1239,6 +1306,7 @@ function mostraMenu() {
 }
 
 function iniziaPartita() {
+  stat.partite++                                     // una partita in più
   stato = 'gioco'
   ripristinaMondo()
   punti = 0
@@ -1269,8 +1337,13 @@ function iniziaPartita() {
 
 // Le scritte dell'HUD hanno due pezzi (etichetta piccola, valore grande): servono pezzi di HTML, non solo testo.
 function scriviHtml(nome, html) { if (scritte[nome].innerHTML !== html) scritte[nome].innerHTML = html }
-function voce(etichetta, valore, piccolo) {
-  return '<span class="etichetta">' + etichetta + '</span><span class="valore' + (piccolo ? ' piccolo' : '') + '">' + valore + '</span>'
+// Il tasto per tornare indietro (cliccabile): dice dove si torna, da dove si è arrivati
+function testoIndietro() { return statoPrima === 'pausa' ? 'TORNA ALLA PAUSA' : statoPrima === 'fine' ? 'TORNA AL GAME OVER' : 'TORNA AL MENU PRINCIPALE' }
+function tastoIndietro(testo) { return '<span class="indietro" data-back="1">' + (testo || testoIndietro()) + '</span>' }
+
+function voce(etichetta, valore, piccolo, attr) {   // attr: attributi in più, per le righe cliccabili (es. ' data-back="1"')
+  attr = attr || ''
+  return '<span class="etichetta"' + attr + '>' + etichetta + '</span><span class="valore' + (piccolo ? ' piccolo' : '') + '"' + attr + '>' + valore + '</span>'
 }
 
 function scriviVite() {
@@ -1281,35 +1354,81 @@ function scriviVite() {
 // Il menu principale e quello di pausa sono liste di voci. Ogni voce ha: il tasto scorciatoia (scritto nell'etichetta),
 // il testo, i codici dei tasti che la attivano subito, e l'azione (una funzione) da eseguire.
 // Si naviga come nelle impostazioni: SU/GIÙ (o W/S) scelgono, INVIO (o SPAZIO) conferma.
+// IL MENU DIFFICOLTÀ: si apre con GIOCA. Scegliere un livello fa partire subito la partita. CANC (o il tasto) torna al menu principale.
+function htmlDifficolta() { return voce('GIOCA', 'DIFFICOLTÀ') + htmlVoci(VOCI_DIFFICOLTA) + tastoIndietro('INDIETRO') }
+var difficoltaDaFine = false                         // true = il menu difficoltà è stato aperto dal game over
+function apriDifficolta(daFine) {
+  difficoltaDaFine = !!daFine
+  stato = 'difficolta'
+  sceltaMenu = livello                               // è già scelta la difficoltà di adesso
+  mostra('titolo', false)                            // niente logo: il menu sta da solo al centro dello schermo
+  scriviHtml('menu', htmlDifficolta())
+  dimenticaTasti()                                   // l'INVIO che ha aperto il menu non deve anche scegliere una difficoltà
+}
+
+// INDIETRO nel menu difficoltà: dal game over si torna al game over, dal menu iniziale al menu principale
+function esciDaDifficolta() {
+  if (!difficoltaDaFine) { mostraMenu(); return }
+  stato = 'fine'
+  sceltaMenu = 1                                     // è già scelta la riga DIFFICOLTÀ
+  scriviHtml('menu', htmlMenuFine())
+  dimenticaTasti()
+}
+
 function riprendi() {
   stato = 'gioco'                                    // si riprende da dove eravamo
   mostra('menu', false)
 }
+// Il numero di versione, in basso a sinistra (si crea la prima volta che serve)
+var VERSIONE = '1.1'
+var scrittaVersione = null
+function mostraVersione(si) {
+  if (!scrittaVersione) {
+    scrittaVersione = document.createElement('div')
+    scrittaVersione.id = 'versione'
+    scrittaVersione.style.fontFamily = fontFamily()
+    scrittaVersione.textContent = 'Version ' + VERSIONE
+    document.body.appendChild(scrittaVersione)
+  }
+  var voluto = si ? 'block' : 'none'
+  if (scrittaVersione.style.display !== voluto) scrittaVersione.style.display = voluto
+}
 var sceltaMenu = 0                                   // quale voce è selezionata (0 = la prima)
 var VOCI_MENU = [
-  { testo: 'NUOVA PARTITA', codici: [], azione: function () { apriImpostazioni(true) } },
+  { testo: 'GIOCA', codici: [], azione: function () { apriDifficolta() } },   // prima si sceglie la difficoltà, poi parte la partita
+  { testo: 'REGOLE', codici: [], azione: function () { apriIstruzioni('regole') } },
+  { testo: 'COMANDI', codici: ['KeyC'], azione: function () { apriIstruzioni('comandi') } },
+  { testo: 'STATISTICHE', codici: [], azione: function () { apriIstruzioni('statistiche') } },
   { testo: 'IMPOSTAZIONI', codici: ['KeyI'], azione: function () { apriImpostazioni() } },
-  { testo: 'COME SI GIOCA', codici: ['KeyC'], azione: function () { apriIstruzioni() } },
-  { testo: 'RICONOSCIMENTI', codici: [], azione: function () { avviaCrediti(false) } }
+  { testo: 'RICONOSCIMENTI', codici: [], azione: function () { avviaCrediti(false) } },
+  { testo: 'ESCI', codici: [], azione: function () { window.location.href = PAGINA_SITO } }   // si torna al sito hub con l'elenco dei giochi
 ]
+var PAGINA_SITO = '../Sito%20Hub/Kyrus.html'         // dove porta ESCI (%20 = lo spazio)
 var VOCI_PAUSA = [
-  { testo: 'CONTINUA', codici: ['KeyP', 'Backspace'], azione: riprendi },
-  { testo: 'IMPOSTAZIONI', codici: ['KeyI'], azione: function () { apriImpostazioni() } },
-  { testo: 'COME SI GIOCA', codici: ['KeyC'], azione: function () { apriIstruzioni() } },
+  { testo: 'RIPRENDI', codici: ['KeyP', 'Backspace'], azione: riprendi },
   { testo: 'RICOMINCIA', codici: ['KeyR'], azione: function () { iniziaPartita() } },
+  { testo: 'REGOLE', codici: [], azione: function () { apriIstruzioni('regole') } },
+  { testo: 'COMANDI', codici: ['KeyC'], azione: function () { apriIstruzioni('comandi') } },
+  { testo: 'STATISTICHE', codici: [], azione: function () { apriIstruzioni('statistiche') } },
+  { testo: 'IMPOSTAZIONI', codici: ['KeyI'], azione: function () { apriImpostazioni() } },
   { testo: 'MENU PRINCIPALE', codici: ['KeyM'], azione: function () { mostraMenu() } }
 ]
 
 // Dopo il game over: stesse frecce del menu. SINISTRA/DESTRA sulla riga DIFFICOLTA la cambiano.
 var VOCI_FINE = [
-  { testo: 'RIPROVA', codici: ['KeyR'], azione: function () { iniziaPartita() } },
-  { testo: function () { return 'DIFFICOLTA: ' + DIFFICOLTA[livello].nome }, codici: [], azione: function () { cambiaLivello(1) }, cambia: cambiaLivello },
+  { testo: 'RIGIOCA', codici: ['KeyR'], azione: function () { iniziaPartita() } },
+  { testo: 'DIFFICOLTÀ', codici: [], azione: function () { apriDifficolta(true) } },   // si apre lo stesso menu che compare dopo GIOCA
+  { testo: 'STATISTICHE', codici: [], azione: function () { apriIstruzioni('statistiche') } },
   { testo: 'MENU PRINCIPALE', codici: ['KeyM'], azione: function () { mostraMenu() } }
 ]
-var risultatoFine = ''                               // il testo con punti e record, scritto da finePartita
-function htmlMenuFine() { return voce('FINE', 'SEI STATO STRAPAZZATO!') + risultatoFine + htmlVoci(VOCI_FINE) }
+function htmlMenuFine() { return voce('FINE', 'SEI STATO STRAPAZZATO!') + htmlVoci(VOCI_FINE) }   // punti e record stanno in STATISTICHE
 function ridisegnaMenu() {
-  scriviHtml('menu', stato === 'pausa' ? htmlMenuPausa() : stato === 'fine' ? htmlMenuFine() : stato === 'fineFilm' ? htmlMenuFilm() : htmlMenuPrincipale())
+  scriviHtml('menu', stato === 'difficolta' ? htmlDifficolta() : stato === 'pausa' ? htmlMenuPausa() : stato === 'fine' ? htmlMenuFine() : stato === 'fineFilm' ? htmlMenuFilm() : htmlMenuPrincipale())
+}
+
+// Un uovo e una ciotola di riso attorno alla voce scelta: sulle altre voci occupano lo stesso spazio ma restano invisibili (il riquadro non si allarga)
+function conSimboli(testo, scelta) {
+  return scelta ? '🥚 ' + testo + ' 🍚' : '<span class="nascosto">🥚 </span>' + testo + '<span class="nascosto"> 🍚</span>'
 }
 
 function htmlVoci(voci) {                            // la voce scelta si colora e ha i simboli > <
@@ -1317,7 +1436,7 @@ function htmlVoci(voci) {                            // la voce scelta si colora
   for (var i = 0; i < voci.length; i++) {
     var scelta = i === sceltaMenu ? ' scelta' : ''
     var testo = typeof voci[i].testo === 'function' ? voci[i].testo() : voci[i].testo   // il testo può cambiare (come la difficoltà)
-    html += '<span class="valore voce' + scelta + '">' + (scelta ? '&gt; ' + testo + ' &lt;' : testo) + '</span>'
+    html += '<span class="valore voce' + scelta + '" data-i="' + i + '">' + conSimboli(testo, scelta) + '</span>'
   }
   return html
 }
@@ -1361,7 +1480,7 @@ function gestisciMenu(voci) {
 // LA PAUSA è uno stato in più della macchina a stati: 'menu', 'gioco', 'fine' e ora anche 'pausa'.
 function vaiInPausa() {
   stato = 'pausa'
-  sceltaMenu = 0                                     // la prima voce, CONTINUA, è già scelta
+  sceltaMenu = 0                                     // la prima voce, RIPRENDI, è già scelta
   scriviHtml('menu', htmlMenuPausa())
   mostra('menu', true)
 }
@@ -1382,8 +1501,12 @@ var DIFFICOLTA = [
   { nome: 'NORMALE', velocita: 10, accelerazione: 0.3, vite: 10 },
   { nome: 'DIFFICILE', velocita: 14, accelerazione: 0.6, vite: 7 }
 ]
+// le voci del menu difficoltà (si apre con GIOCA): scegliere un livello fa partire la partita
+var VOCI_DIFFICOLTA = [0, 1, 2].map(function (n) {
+  return { testo: DIFFICOLTA[n].nome, codici: [], azione: function () { impostaLivello(n); iniziaPartita() } }
+})
 
-// daNuovaPartita = true: arriviamo da "NUOVA PARTITA". Lo schermo è lo stesso, ma c'è la riga "INIZIA LA PARTITA"
+// daNuovaPartita = true: arriviamo da "GIOCA". Lo schermo è lo stesso, ma c'è la riga "INIZIA LA PARTITA"
 // (già selezionata: basta premere INVIO) al posto di "INDIETRO".
 function apriImpostazioni(daNuovaPartita) {
   statoPrima = stato                                 // 'menu' oppure 'pausa'
@@ -1397,27 +1520,43 @@ function apriImpostazioni(daNuovaPartita) {
 
 function chiudiImpostazioni() {
   scritte.menu.classList.remove('guida')             // il menu torna alle misure normali
+  scritte.menu.style.fontSize = ''
   stato = statoPrima
-  scriviHtml('menu', stato === 'pausa' ? htmlMenuPausa() : htmlMenuPrincipale())
+  scriviHtml('menu', stato === 'pausa' ? htmlMenuPausa() : stato === 'fine' ? htmlMenuFine() : htmlMenuPrincipale())
   if (stato === 'menu') mostra('titolo', true)       // si torna al menu iniziale: il logo ricompare (e si misura sopra il menu)
   dimenticaTasti()                                   // il tasto che ha chiuso non deve fare altro (per esempio far partire il gioco)
 }
 
 // Le impostazioni sono divise in SEZIONI. Ogni impostazione ha un numero (id) che dice quale è:
-// 0 suoni, 1 volume, 2 strumento, 3 difficoltà, 4 unità della velocità.
+// 0 suoni (non più nel menu: bastano i volumi a zero), 1 volume degli effetti, 2 strumento, 6 volume della musica, 3 difficoltà (ora si sceglie dopo GIOCA), 4 unità della velocità, 5 schermo intero.
 var SEZIONI = [
-  { nome: 'AUDIO', impostazioni: [0, 1, 2] },
-  { nome: 'DIFFICOLTÀ', impostazioni: [3] },
-  { nome: 'UNITÀ', impostazioni: [4] }
+  { nome: 'AUDIO', impostazioni: [1, 6, 2] },
+  { nome: 'SCHERMO', impostazioni: [5] },
+  { nome: 'GIOCO', impostazioni: [4] }
 ]
 var sezioneAperta = -1                               // -1 = si vede la lista delle sezioni, altrimenti il numero della sezione aperta
 
-function etichettaImpostazione(id) { return ['SUONI', 'VOLUME', 'STRUMENTO', 'DIFFICOLTA', 'VELOCITÀ IN'][id] }
+// Il selettore del volume: una linea con la parte piena e un pallino (niente numeri). id dice quale volume è, per il mouse.
+function barraVolume(id, valore) {
+  var perc = Math.round(Math.max(0, Math.min(1, valore)) * 100)
+  return '<span class="barra" data-id="' + id + '"><span class="riempi" style="width:' + perc + '%"></span><span class="pomello" style="left:' + perc + '%"></span></span>'
+}
+// Mette un volume (id 1 effetti, 6 musica) al valore dato (da 0 a 1, a passi da 10%) e fa sentire una prova
+function impostaVolume(id, valore) {
+  valore = Math.max(0, Math.min(1, Math.round(valore * 10) / 10))
+  if (id === 6) { VOLUME_MUSICA = valore; pizzica('A-4') }       // la musica: una nota dello strumento
+  else { VOLUME = valore; suonaMenuSposta() }                    // gli effetti: il suono del menu
+  disegnaImpostazioni()
+}
+
+function etichettaImpostazione(id) { return ['SUONI', 'EFFETTI', 'STRUMENTO', 'DIFFICOLTA', 'UNITÀ', 'SCHERMO INTERO', 'MUSICA'][id] }
 function valoreImpostazione(id) {
   if (id === 0) return SUONI_ATTIVI ? 'SI' : 'NO'
-  if (id === 1) return Math.round(VOLUME * 100) + '%'
+  if (id === 1) return barraVolume(1, VOLUME)
+  if (id === 6) return barraVolume(6, VOLUME_MUSICA)
   if (id === 2) return STRUMENTI[strumento].nome
   if (id === 3) return DIFFICOLTA[livello].nome
+  if (id === 5) return document.fullscreenElement ? 'SI' : 'NO'
   return migliaOrarie ? 'MIGLIA ORARIE (MPH)' : 'KM ORARI (KM/H)'
 }
 
@@ -1426,11 +1565,11 @@ function righeImpostazioni() {
   var righe = []
   if (sezioneAperta < 0) {
     for (var i = 0; i < SEZIONI.length; i++) righe.push({ et: SEZIONI[i].nome, val: '', id: -1, frecce: false })
-    righe.push(preparaPartita ? { et: 'INVIO', val: 'INIZIA LA PARTITA', id: -1, frecce: false } : { et: 'CANC', val: 'INDIETRO', id: -1, frecce: false })
+    righe.push(preparaPartita ? { et: 'INVIO', val: 'INIZIA LA PARTITA', id: -1, frecce: false } : { et: 'CANC', val: 'INDIETRO', id: -1, frecce: false, indietro: true })
   } else {
     var ids = SEZIONI[sezioneAperta].impostazioni
     for (var j = 0; j < ids.length; j++) righe.push({ et: etichettaImpostazione(ids[j]), val: valoreImpostazione(ids[j]), id: ids[j], frecce: true })
-    righe.push({ et: 'CANC', val: 'INDIETRO', id: -1, frecce: false })
+    righe.push({ et: 'CANC', val: 'INDIETRO', id: -1, frecce: false, indietro: true })
   }
   return righe
 }
@@ -1438,17 +1577,21 @@ function righeImpostazioni() {
 function disegnaImpostazioni() {
   var righe = righeImpostazioni()
   var titolo = sezioneAperta < 0 ? 'IMPOSTAZIONI' : SEZIONI[sezioneAperta].nome
-  var html = voce(preparaPartita ? 'NUOVA PARTITA' : 'IMPOSTAZIONI', titolo)
+  var html = voce(preparaPartita ? 'GIOCA' : 'IMPOSTAZIONI', titolo)
   for (var i = 0; i < righe.length; i++) {
     var scelta = i === impostazioneScelta ? ' scelta' : ''           // la riga selezionata si colora
-    if (righe[i].val === '') {                                       // una sezione: solo il suo nome, come nelle voci dei menu
-      html += '<span class="valore voce' + scelta + '">' + (scelta ? '&gt; ' + righe[i].et + ' &lt;' : righe[i].et) + '</span>'
+    if (righe[i].indietro) {                                         // l'ultima riga per tornare indietro: un tasto, non una riga di testo
+      html += '<span class="indietro' + scelta + '" data-i="' + i + '">' + (sezioneAperta >= 0 ? 'INDIETRO' : testoIndietro()) + '</span>'
       continue
     }
-    var valore = scelta && righe[i].frecce ? '&lt; ' + righe[i].val + ' &gt;' : righe[i].val   // &lt; e &gt; sono i simboli < e >
-    html += '<span class="etichetta' + scelta + '">' + righe[i].et + '</span><span class="valore piccolo' + scelta + '">' + valore + '</span>'
+    if (righe[i].val === '') {                                       // una sezione: solo il suo nome, come nelle voci dei menu
+      html += '<span class="valore voce' + scelta + '" data-i="' + i + '">' + conSimboli(righe[i].et, scelta) + '</span>'
+      continue
+    }
+    var valore = righe[i].frecce ? (scelta ? '&lt; ' + righe[i].val + ' &gt;' : '<span class="nascosto">&lt; </span>' + righe[i].val + '<span class="nascosto"> &gt;</span>') : righe[i].val   // &lt; e &gt; sono i simboli < e >
+    html += '<span class="etichetta' + scelta + '" data-i="' + i + '">' + righe[i].et + '</span><span class="valore piccolo' + scelta + '" data-i="' + i + '">' + valore + '</span>'
   }
-  if (preparaPartita && sezioneAperta < 0) html += voce('CANC', 'TORNA AL MENU', true)
+  if (preparaPartita && sezioneAperta < 0) html += tastoIndietro()
   if (statoPrima === 'pausa' && sezioneAperta >= 0 && SEZIONI[sezioneAperta].impostazioni.indexOf(3) >= 0) {
     html += voce('NOTA', 'LA DIFFICOLTA VALE DALLA PROSSIMA PARTITA', true)
   }
@@ -1456,7 +1599,10 @@ function disegnaImpostazioni() {
 }
 
 function cambiaLivello(verso) {                      // verso: -1 sinistra, +1 destra
-  livello = (livello + verso + DIFFICOLTA.length) % DIFFICOLTA.length
+  impostaLivello((livello + verso + DIFFICOLTA.length) % DIFFICOLTA.length)
+}
+function impostaLivello(n) {                         // sceglie la difficoltà numero n (0 facile, 1 normale, 2 difficile)
+  livello = n
   VELOCITA = DIFFICOLTA[livello].velocita            // queste tre sono le impostazioni di inizio file
   ACCELERAZIONE = DIFFICOLTA[livello].accelerazione
   VITE = DIFFICOLTA[livello].vite
@@ -1466,8 +1612,11 @@ function cambiaImpostazione(id, verso) {             // id: quale impostazione; 
   if (id === 0) {
     SUONI_ATTIVI = !SUONI_ATTIVI
   } else if (id === 1) {
-    VOLUME = Math.max(0, Math.min(1, Math.round((VOLUME + verso * 0.1) * 10) / 10))   // a passi da 10%
-    pizzica('A-4')                                   // una nota di prova, così senti il volume nuovo
+    impostaVolume(1, VOLUME + verso * 0.1)           // a passi da 10%
+    return
+  } else if (id === 6) {
+    impostaVolume(6, VOLUME_MUSICA + verso * 0.1)
+    return
   } else if (id === 2) {
     strumento = (strumento + verso + STRUMENTI.length) % STRUMENTI.length   // il successivo (o il precedente) della lista
     pizzica('A-4')                                   // una nota di prova con lo strumento nuovo
@@ -1475,9 +1624,17 @@ function cambiaImpostazione(id, verso) {             // id: quale impostazione; 
     cambiaLivello(verso)
   } else if (id === 4) {
     migliaOrarie = !migliaOrarie                     // da km/h a mph e viceversa
+  } else if (id === 5) {
+    try {                                            // schermo intero: lo accende o lo spegne (il browser lo permette solo dopo un tasto o un clic)
+      if (document.fullscreenElement) document.exitFullscreen()
+      else document.documentElement.requestFullscreen()
+    } catch (e) {}
   }
   disegnaImpostazioni()
 }
+
+// Quando lo schermo intero cambia davvero (anche con ESC del browser), la riga delle impostazioni si aggiorna
+addEventListener('fullscreenchange', function () { if (stato === 'impostazioni') disegnaImpostazioni() })
 
 // Indietro di un passo: da una sezione si torna alla lista delle sezioni, dalla lista si esce dalle impostazioni
 function tornaIndietroImpostazioni() {
@@ -1501,9 +1658,9 @@ function gestisciImpostazioni() {
     suonaMenuSposta()
     disegnaImpostazioni()
   } else if (premuto('ArrowLeft') || premuto('KeyA')) {
-    if (riga.id >= 0) { cambiaImpostazione(riga.id, -1); if (riga.id !== 1 && riga.id !== 2) suonaMenuSposta() }   // volume e strumento suonano già una nota di prova
+    if (riga.id >= 0) { cambiaImpostazione(riga.id, -1); if ([1, 2, 6].indexOf(riga.id) < 0) suonaMenuSposta() }   // volume e strumento suonano già una nota di prova
   } else if (premuto('ArrowRight') || premuto('KeyD')) {
-    if (riga.id >= 0) { cambiaImpostazione(riga.id, 1); if (riga.id !== 1 && riga.id !== 2) suonaMenuSposta() }
+    if (riga.id >= 0) { cambiaImpostazione(riga.id, 1); if ([1, 2, 6].indexOf(riga.id) < 0) suonaMenuSposta() }
   } else if (premuto('Backspace')) {
     suonaMenuIndietro()
     tornaIndietroImpostazioni()
@@ -1513,7 +1670,7 @@ function gestisciImpostazioni() {
   } else if (premuto('Enter') || premuto('Space')) {
     if (riga.id >= 0) {
       cambiaImpostazione(riga.id, 1)                 // su una riga: invio la fa scorrere avanti
-      if (riga.id !== 1 && riga.id !== 2) suonaMenuSposta()
+      if ([1, 2, 6].indexOf(riga.id) < 0) suonaMenuSposta()
     } else if (impostazioneScelta === n - 1) {       // l'ultima riga: INDIETRO oppure INIZIA LA PARTITA
       if (preparaPartita && sezioneAperta < 0) iniziaPartita()
       else { suonaMenuIndietro(); tornaIndietroImpostazioni() }
@@ -1526,36 +1683,169 @@ function gestisciImpostazioni() {
   }
 }
 
-// COME SI GIOCA: una schermata con tutti i tasti e le regole, in due colonne. Si apre con C, dal menu iniziale e dalla pausa.
-function htmlIstruzioni() {
-  var comandi =
-    voce('FRECCE / A D', 'MUOVITI A SINISTRA E A DESTRA', true) +
-    voce('SPAZIO', 'SALTA', true) +
-    voce('P / ESC', 'PAUSA', true) +
-    voce('INVIO', 'NUOVA PARTITA E CONFERMA', true) +
-    voce('V', 'CAMBIA TELECAMERA', true)
-  var regole =
-    voce('PIATTI', 'SCHIVALI: OGNI COLPO TI TOGLIE UNA VITA', true) +
-    voce('PACCHI DI RISO', 'PRENDILI: +' + BONUS_PACCO + ' PUNTI. SE SONO IN ARIA, SALTA', true) +
-    voce('RISO ORO', 'GOD MODE PER ' + GOD_MODE_SECONDI + ' SECONDI: I PIATTI NON TI FANNO NIENTE', true) +
-    voce('VELOCITÀ', 'AUMENTA SEMPRE: PIÙ VAI LONTANO, PIÙ PUNTI FAI', true) +
-    voce('CORDE', 'PASSANDO SULLE LINEE DEL PONTE SUONA LO STRUMENTO SCELTO', true) +
-    voce('FINE', 'FINITE LE VITE SEI STATO STRAPAZZATO: BATTI IL RECORD!', true)
-  return voce('GUIDA', 'COME SI GIOCA') +
-    '<div class="colonne"><div>' + voce('TASTI', '') + comandi + '</div><div>' + voce('REGOLE', '') + regole + '</div></div>' +
-    voce('CANC', 'INDIETRO', true)
+// LE PAGINE REGOLE, COMANDI e STATISTICHE: tre schermate di sola lettura che usano lo stesso stato ('istruzioni').
+// Si aprono dal menu iniziale e dalla pausa (REGOLE e COMANDI). paginaGuida dice quale si vede.
+var paginaGuida = 'regole'
+var stat = { partite: 0, punti: 0, riso: 0, oro: 0, tempo: 0 }   // le statistiche: contano da quando si apre la pagina (si azzerano chiudendola)
+
+function htmlRegole() {
+  var punti = [                                      // ogni punto dell'elenco: la parola chiave e la regola
+    ['PIATTI', 'Schivali: ogni colpo ti toglie una vita.'],
+    ['PACCHI DI RISO', 'Prendili: +' + BONUS_PACCO + ' punti. Se sono in aria, salta!'],
+    ['RISO ORO', 'God mode per ' + GOD_MODE_SECONDI + ' secondi: i piatti non ti fanno niente.'],
+    ['VELOCITÀ', 'Aumenta sempre: più vai lontano, più punti fai.'],
+    ['CORDE', 'Passando sulle linee del ponte suona lo strumento scelto.'],
+    ['FINE', 'Finite le vite, sei stato strapazzato: batti il record!']
+  ]
+  var elenco = ''
+  for (var i = 0; i < punti.length; i++) elenco += '<li><b>' + punti[i][0] + '</b> ' + punti[i][1] + '</li>'
+  return voce('GUIDA', 'REGOLE') +
+    '<div class="regole">' +
+      '<p class="lore">Sei Scotty, un uovo a cui alla nascita è stato impiantato un chicco di riso nel corpo. ' +
+      'Devi sfuggire ai piatti di riso con l\'uovo che ti danno la caccia e raccogliere il riso Scotti: ti serve per sopravvivere.</p>' +
+      '<ul class="elenco">' + elenco + '</ul>' +
+    '</div>'
 }
 
-function apriIstruzioni() {
+function htmlComandi() {
+  var punti = [                                      // ogni punto dell'elenco: il tasto e cosa fa
+    ['FRECCE / A D', 'Muoviti a sinistra e a destra.'],
+    ['SPAZIO', 'Salta.'],
+    ['P / ESC', 'Pausa.'],
+    ['INVIO', 'Gioca e conferma.'],
+    ['V', 'Cambia telecamera.'],
+    ['MOUSE', 'Scegli e conferma nei menu.'],
+    ['CANC', 'Torna indietro nei menu.']
+  ]
+  var elenco = ''
+  for (var i = 0; i < punti.length; i++) elenco += '<li><b>' + punti[i][0] + '</b> ' + punti[i][1] + '</li>'
+  return voce('GUIDA', 'COMANDI') + '<div class="regole"><ul class="elenco">' + elenco + '</ul></div>'
+}
+
+function htmlStatistiche() {
+  var minuti = Math.floor(stat.tempo / 60), secondi = Math.floor(stat.tempo % 60)
+  var tempo = minuti + ':' + (secondi < 10 ? '0' : '') + secondi            // minuti:secondi
+  var righe = [                                                             // una riga della tabella: il nome e il valore
+    ['Partite giocate', stat.partite],
+    ['Record', record],
+    ['Punti totali', Math.floor(stat.punti)],
+    ['Pacchi di riso', stat.riso],
+    ['Pacchi oro', stat.oro],
+    ['Tempo di gioco', tempo]
+  ]
+  var tabella = ''
+  for (var i = 0; i < righe.length; i++) tabella += '<tr><td class="nome">' + righe[i][0] + '</td><td class="valoretab">' + righe[i][1] + '</td></tr>'
+  return voce('GIOCATORE', 'STATISTICHE') + '<table class="tabella">' + tabella + '</table>'
+}
+
+// LE NOTE DELLA PATCH: ogni versione ha le sue novità, divise per argomento. Si aprono con un clic su "Version" nel menu principale.
+// (per una nuova patch: aggiungi un blocco in cima e cambia VERSIONE)
+var NOTE_PATCH = [
+  ['PATCH 1.1', [
+    ['MENU', [
+      ['MENU PRINCIPALE', 'GIOCA apre il menu delle difficoltà. Poi REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, RICONOSCIMENTI ed ESCI, che porta al sito.'],
+      ['MOUSE', 'Tutti i menu si usano anche con il mouse: passando sopra una voce la si sceglie, un clic la conferma.'],
+      ['LARGHEZZA', 'Il riquadro dei menu ha sempre la stessa larghezza, qualunque cosa ci sia scritta.'],
+      ['TEMA', 'Menu a tema uovo e riso: guscio crema, chicchi sullo sfondo, voce scelta a forma di tuorlo.'],
+      ['INDIETRO', 'Un tasto in ciotola dice sempre dove si torna: alla pausa, al game over o al menu principale.'],
+      ['FONT', 'I testi usano il carattere Baloo 2 (serve internet, senza torna al carattere di sistema).'],
+      ['VERSIONE', 'In basso a sinistra del menu principale compare il numero di versione: un clic apre queste note.']
+    ]],
+    ['PAUSA E GAME OVER', [
+      ['PAUSA', 'RIPRENDI, RICOMINCIA, REGOLE, COMANDI, STATISTICHE, IMPOSTAZIONI, MENU PRINCIPALE.'],
+      ['GAME OVER', 'RIGIOCA, DIFFICOLTÀ, STATISTICHE, MENU PRINCIPALE. Punti e record non sono più nel menu.'],
+      ['DIFFICOLTÀ', 'È un menu a parte, senza logo: dal game over si torna al game over.']
+    ]],
+    ['GUIDA E STATISTICHE', [
+      ['REGOLE', 'Pagina grande con la storia di Scotty e l\'elenco delle regole a puntini.'],
+      ['COMANDI', 'Pagina dedicata, sempre raggiungibile dal menu e dalla pausa (scorciatoia C).'],
+      ['STATISTICHE', 'Una tabella con le partite, i punti totali, il riso raccolto, il tempo di gioco e altro.']
+    ]],
+    ['IMPOSTAZIONI', [
+      ['SEZIONI', 'Divise in AUDIO, SCHERMO e GIOCO, ognuna con il suo INDIETRO.'],
+      ['AUDIO', 'Il volume degli EFFETTI e quello della MUSICA sono separati: una linea con un pallino, niente numeri. Si clicca sulla linea per spostarlo.'],
+      ['SCHERMO E GIOCO', 'SCHERMO INTERO e unità della velocità (km/h o mph).']
+    ]],
+    ['RICONOSCIMENTI', [
+      ['TITOLI', 'Il titolo SCOTTY THE EGG resta fermo in cima e i nomi scorrono sotto, senza strisce.'],
+      ['USCITA', 'Il tasto TORNA AL MENU PRINCIPALE c\'è sempre, anche dopo THE END. Un clic li chiude.']
+    ]]
+  ]],
+  ['PATCH 1.0', [
+    ['DAL MODELLO ALLA PRIMA VERSIONE', [
+      ['PARTENZA', 'Il gioco nasce da Neon Dodge, l\'esercizio di classe in Three.js: una pista, ostacoli che arrivano, tre vite.'],
+      ['PERSONAGGIO', 'La navicella diventa Scotty, un uovo con un chicco di riso; i cubi diventano piatti di riso con l\'uovo.'],
+      ['PISTA', 'Una pista-chitarra con tasti d\'argento, mare, lampioni e pilastri, e un ciclo di giorno che dura 300 secondi.'],
+      ['VITE', 'Si parte con 10 vite e una velocità più bassa, che cresce piano.']
+    ]],
+    ['NOVITÀ DI GIOCO', [
+      ['SALTO', 'SPAZIO fa saltare: i pacchi di riso in aria si prendono saltando.'],
+      ['RISO', 'Pacchi di riso (+50 punti) e il pacco Oro, che dà il god mode per 6 secondi.'],
+      ['CORDE', 'Passando sulle linee del ponte suona lo strumento scelto, con note registrate vere.'],
+      ['TELECAMERE', 'Più inquadrature tra cui scegliere.']
+    ]],
+    ['FINALE E SUONI', [
+      ['PORTALE', 'A 7777 punti Scotty entra nel portale: una spirale lo risucchia e il gioco finisce con THE END.'],
+      ['RICONOSCIMENTI', 'I titoli di coda con tutti i nomi, che tornano al menu principale.'],
+      ['LOGO', 'Il logo a uova e riso nel menu principale.'],
+      ['SUONI', 'Suoni nuovi per salto, colpo, traguardo e menu; il suono di fine partita è dentro il file, così si sente anche online.']
+    ]],
+    ['PICCOLE CORREZIONI', [
+      ['SCHEDA', 'Il titolo della scheda del browser è Scotty the Egg.']
+    ]]
+  ]]
+]
+function htmlPatch() {
+  var html = voce('NOVITÀ', 'NOTE DELLA PATCH') + '<div class="patch">'
+  NOTE_PATCH.forEach(function (versione) {
+    html += '<div class="versioneTitolo">' + versione[0] + '</div>'
+    versione[1].forEach(function (gruppo) {
+      html += '<p class="sotto">' + gruppo[0] + '</p><ul class="elenco">'
+      gruppo[1].forEach(function (riga) { html += '<li><b>' + riga[0] + '</b> ' + riga[1] + '</li>' })
+      html += '</ul>'
+    })
+  })
+  return html + '</div>'
+}
+
+function apriIstruzioni(pagina) {
+  paginaGuida = pagina
   statoPrima = stato                                 // 'menu' oppure 'pausa'
   stato = 'istruzioni'
   if (statoPrima === 'menu') mostra('titolo', false)  // anche la guida è alta: niente logo sotto
   scritte.menu.classList.add('guida')                // in CSS, #menu.guida: più in alto e più piccolo
-  scriviHtml('menu', htmlIstruzioni())
+  // La pagina ha due parti: il corpo (il contenuto) e il piede (il tasto per tornare indietro). Sono una sopra l'altra, quindi non si toccano mai.
+  var corpo = pagina === 'patch' ? htmlPatch() : pagina === 'comandi' ? htmlComandi() : pagina === 'statistiche' ? htmlStatistiche() : htmlRegole()
+  scritte.menu.style.fontSize = ''                   // si riparte dalla grandezza normale...
+  scriviHtml('menu', '<div class="pagina"><div class="corpo' + (pagina === 'patch' ? ' scorrevole' : '') + '"><div class="dentro">' + corpo + '</div></div><div class="piede">' + tastoIndietro() + '</div></div>')
+  if (pagina !== 'patch') adattaGuida()              // ...e se non ci sta, si rimpicciolisce (le note della patch invece scorrono)
+}
+
+// Se il contenuto della pagina è troppo alto o troppo largo per il riquadro, il testo si rimpicciolisce a piccoli passi finché ci sta
+function adattaGuida() {
+  var m = scritte.menu
+  var corpo = m.querySelector('.corpo'), dentro = m.querySelector('.dentro')
+  if (!corpo || !dentro) return
+  m.style.fontSize = ''
+  var misura = parseFloat(getComputedStyle(m).fontSize)
+  for (var i = 0; i < 40; i++) {
+    if (dentro.offsetHeight <= corpo.clientHeight && dentro.scrollWidth <= corpo.clientWidth) break
+    misura *= 0.95
+    m.style.fontSize = misura + 'px'
+  }
 }
 
 function gestisciIstruzioni() {
-  if (premuto('Backspace') || premuto('KeyC') || premuto('Enter') || premuto('Space')) {
+  if (paginaGuida === 'patch') {                     // le note scorrono con le frecce (o W e S); la rotella e il mouse funzionano da soli
+    var corpoNote = scritte.menu.querySelector('.corpo')
+    if (corpoNote) {
+      if (tenuto('ArrowDown') || tenuto('KeyS')) corpoNote.scrollTop += 8
+      if (tenuto('ArrowUp') || tenuto('KeyW')) corpoNote.scrollTop -= 8
+    }
+    if (premuto('Backspace')) { suonaMenuIndietro(); chiudiImpostazioni() }   // solo CANC (o il tasto) chiude: INVIO e SPAZIO non devono chiuderle mentre si scorre
+    return
+  }
+  if (premuto('Backspace') || (paginaGuida === 'comandi' && premuto('KeyC')) || premuto('Enter') || premuto('Space')) {
     suonaMenuIndietro()
     chiudiImpostazioni()                             // torna da dove eri venuto
   }
@@ -1579,14 +1869,14 @@ function finePartita() {
   disponiOstacoli()                                  // e gli ostacoli tornano lontani: niente cubi davanti alla camera
   navicella.rotation.z = 0
   var finale = Math.floor(punti)
+  stat.punti += finale                               // i punti totali delle statistiche
   var nuovo = finale > record
   if (nuovo) {
     record = finale
     salvaRecord(record)
   }
   scriviHud()                                        // la velocità segna 0, i punti restano
-  risultatoFine = voce('PUNTI', finale + (nuovo ? ' - NUOVO RECORD!' : ''), true) + voce('RECORD', record, true)
-  sceltaMenu = 0                                     // RIPROVA è già scelto
+  sceltaMenu = 0                                     // RIGIOCA è già scelto
   scriviHtml('menu', htmlMenuFine())
   mostra('menu', true)
   suonaFine()
@@ -1757,7 +2047,11 @@ function creaScritte() {
   try { document.fonts.load('bold 24px ' + fontFamily()).then(adattaTitolo, function () {}) } catch (e) {}
 }
 function scrivi(nome, testo) { if (scritte[nome].textContent !== testo) scritte[nome].textContent = testo }
-function mostra(nome, si) { scritte[nome].style.display = si ? 'block' : 'none'; if (nome === 'titolo' && si) adattaTitolo() }
+function mostra(nome, si) {
+  scritte[nome].style.display = si ? 'block' : 'none'
+  if (nome === 'titolo' && si) adattaTitolo()
+  if (nome === 'titolo' && !si) scritte.menu.style.top = ''     // senza logo il menu torna al centro dello schermo
+}
 
 // Il titolo, grande oppure in ASCII art: se non entra nella finestra si rimpicciolisce da solo
 // Scrive nel riquadro del titolo una scritta fatta di O: ogni O diventa l'emoji dell'uovo, in una casella larga uguale
@@ -1782,14 +2076,19 @@ function adattaTitolo() {
   if (!t) return
   var base = Math.min(innerWidth, innerHeight) * (isArt() ? 0.05 : 0.2)
   t.style.fontSize = base + 'px'
-  // l'altezza massima del titolo: dall'inizio dello schermo fino al menu (con un po' di margine). Se il menu non si vede, il 30%
-  var altezzaMax = innerHeight * (isArt() && UOVA_EMOJI ? 0.30 : 0.27)
   var m = scritte.menu
-  if (m && m.style.display === 'block' && m.getBoundingClientRect().height > 0) {
-    altezzaMax = m.getBoundingClientRect().top - t.offsetTop - innerHeight * 0.02
-  }
+  var menuVisibile = m && m.style.display === 'block' && m.getBoundingClientRect().height > 0
+  var altezzaMenu = menuVisibile ? m.getBoundingClientRect().height : 0
+  var margine = innerHeight * 0.02                    // lo spazio tra il logo e il menu
+  // l'altezza massima del logo: il 27% dello schermo, ma sempre in modo che logo + menu stiano interi nello schermo
+  var altezzaMax = Math.min(innerHeight * (isArt() && UOVA_EMOJI ? 0.30 : 0.27), innerHeight * 0.96 - altezzaMenu - margine)
   var scala = Math.min(1, innerWidth * 0.92 / (t.offsetWidth || 1), Math.max(altezzaMax, 40) / (t.offsetHeight || 1))
   t.style.fontSize = base * scala + 'px'
+  // logo e menu formano un blocco solo, centrato nello schermo: il logo sopra, il menu sotto
+  var altezzaLogo = t.offsetHeight
+  var inizio = Math.max(0, (innerHeight - (altezzaLogo + margine + altezzaMenu)) / 2)
+  t.style.top = inizio + 'px'
+  if (menuVisibile) m.style.top = (inizio + altezzaLogo + margine + altezzaMenu / 2) + 'px'   // il menu è centrato sul suo punto (translate -50%)
 }
 
 // ---------- i tasti: tenuto = è giù adesso, premuto = appena premuto, una volta sola ----------
@@ -1824,6 +2123,39 @@ function sblocca() {
   } catch (e) {}
 }
 addEventListener('keydown', sblocca)
+
+// ---------- il mouse nei menu ----------
+// Passandoci sopra una voce si sceglie (come con le frecce), un clic la conferma (come INVIO).
+// Una riga con data-back (CANC INDIETRO) fa quello che fa il tasto CANC. I titoli di coda si chiudono con un clic.
+function scegliConMouse(e) {
+  var t = e.target.closest ? e.target.closest('[data-i]') : null
+  if (!t) return false
+  var i = +t.getAttribute('data-i')
+  if (stato === 'impostazioni') {
+    if (i !== impostazioneScelta) { impostazioneScelta = i; suonaMenuSposta(); disegnaImpostazioni() }
+  } else if (stato === 'menu' || stato === 'difficolta' || stato === 'pausa' || stato === 'fine' || stato === 'fineFilm') {
+    if (i !== sceltaMenu) { sceltaMenu = i; suonaMenuSposta(); ridisegnaMenu() }
+  } else return false
+  return true
+}
+// (gli ascoltatori stanno sulla pagina intera: i menu si riscrivono di continuo e a questo punto del file non esistono ancora)
+addEventListener('pointermove', function (e) { if (e.target.closest && e.target.closest('#menu')) scegliConMouse(e) })
+addEventListener('pointerdown', function (e) {
+  if (!e.target.closest) return
+  if ((e.target.closest('#crediti') || e.target.closest('#saltacrediti')) && stato === 'crediti') { appenaPremuti.Backspace = true; return }   // un clic chiude i titoli di coda
+  if (e.target.closest('#versione') && stato === 'menu') { suonaMenuConferma(); apriIstruzioni('patch'); return }   // il numero di versione apre le note della patch
+  if (!e.target.closest('#menu')) return
+  var barra = e.target.closest('.barra')
+  if (barra && stato === 'impostazioni') {                       // un clic sulla linea del volume: il volume va lì
+    var r = barra.getBoundingClientRect()                         // prima la misura: scegliConMouse ridisegna il menu e la barra vecchia sparisce
+    var id = +barra.getAttribute('data-id')
+    scegliConMouse(e)
+    impostaVolume(id, (e.clientX - r.left) / r.width)
+    return
+  }
+  if (e.target.closest('[data-back]')) { appenaPremuti.Backspace = true; return }
+  if (scegliConMouse(e)) appenaPremuti.Enter = true            // il clic conferma la voce scelta
+})
 addEventListener('pointerdown', function () { window.focus(); sblocca() })
 
 var NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 }
@@ -2342,7 +2674,7 @@ var strumento = 0                                    // quale si usa adesso (un 
 // La nota che suona quando passi una corda del ponte: la fa suonare lo strumento scelto nelle impostazioni
 function pizzica(nota) {
   if (!ac || SUONI_ATTIVI === false) return
-  var volume = 0.6 * Math.max(0, Math.min(1, VOLUME))
+  var volume = 0.6 * Math.max(0, Math.min(1, VOLUME_MUSICA))   // le note dello strumento sono la MUSICA
   if (volume <= 0) return
   var uscita = ac.createGain()
   uscita.gain.value = volume * (STRUMENTI[strumento].amplifica || 1)   // i bassi sono più piano: li amplifichiamo
