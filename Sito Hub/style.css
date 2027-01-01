@@ -1,84 +1,578 @@
-/* Nero e verde, pixel art */
+/* Tema "Regno di Lucis": notte blu, cristallo, dettagli oro.
+   Omaggio a Final Fantasy XV fatto solo con CSS e SVG: niente immagini ufficiali. */
 :root {
-  --nero: #000;
-  --verde: #b266ff;
-  --verde-scuro: #4a0b7a;
-  --sfondo: #130425;   /* viola molto scuro */
+  --notte: #050913;
+  --blu: #0c1a33;
+  --blu-chiaro: #17345e;
+  --ciano: #8fdcff;
+  --oro: #d8b56a;
+  --bianco: #eaf2ff;
+  --velo: rgba(10, 20, 40, .62);   /* vetro scuro dei pannelli */
 }
 
 * { box-sizing: border-box; }
 
+html { scroll-behavior: smooth; }
+
 body {
   margin: 0;
-  padding: 24px 16px;
-  background: var(--sfondo);
-  color: var(--verde);
-  font-family: 'Press Start 2P', monospace;
-  font-size: 12px;
-  line-height: 2;
-  image-rendering: pixelated;
+  min-height: 100vh;
+  color: var(--bianco);
+  font-family: 'Josefin Sans', 'Segoe UI', sans-serif;
+  font-size: 17px;
+  line-height: 1.7;
+  /* cielo notturno: scuro in alto, blu verso l'orizzonte */
+  background:
+    radial-gradient(ellipse at 50% 100%, #1d4a7a 0%, transparent 55%),
+    linear-gradient(#03060d 0%, var(--blu) 70%, #10305a 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
 }
 
-header, main, footer {
-  max-width: 800px;
-  margin: 0 auto;
+/* Stelle create dallo script (sono tanti puntini che brillano piano) */
+#stelle { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.stella {
+  position: absolute;
+  width: 2px; height: 2px;
+  border-radius: 50%;
+  background: #fff;
+  animation: brilla 4s ease-in-out infinite;
+}
+@keyframes brilla { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+
+/* Sagoma di montagne in fondo alla pagina */
+.montagne {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  height: 22vh; width: 100%;
+  z-index: 0; pointer-events: none;
 }
 
-header { text-align: center; margin-bottom: 32px; }
+header, main, footer { position: relative; z-index: 1; }
 
-.sprite { display: block; margin: 0 auto 16px; image-rendering: pixelated; }
-
-h1 { font-size: 48px; margin: 0; letter-spacing: 6px; }
-.sottotitolo { color: var(--verde-scuro); margin: 8px 0 0; }
-
-h2 { font-size: 14px; margin: 0 0 12px; }
-
-/* Ogni sezione è una scatola con bordo "a gradino" fatto di ombre piene */
-section {
-  margin-bottom: 32px;
-  padding: 16px 20px;
-  border: 4px solid var(--verde);
-  box-shadow: 8px 8px 0 var(--verde-scuro);
-}
-
-p { margin: 0 0 8px; }
-
-/* I giochi in griglia: colonne da almeno 160px, quante ne stanno */
-.giochi {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-}
-
-/* Tutti i riquadri alti uguali (come quelli a due righe), testo al centro */
-a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 120px;
-  padding: 24px 12px;
+/* ---------- Copertina ---------- */
+header {
+  min-height: 88vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
   text-align: center;
-  color: var(--verde);
+  padding: 40px 16px;
+}
+
+/* Il cristallo fluttua e brilla dietro al titolo */
+.cristallo {
+  width: clamp(110px, 20vw, 170px);
+  filter: drop-shadow(0 0 28px rgba(143, 220, 255, .75));
+  animation: fluttua 6s ease-in-out infinite;
+}
+@keyframes fluttua { 50% { transform: translateY(-14px); } }
+
+.sopra {
+  margin: 28px 0 0;
+  letter-spacing: .5em;
+  color: var(--oro);
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 4px 0 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(56px, 13vw, 128px);
+  letter-spacing: .14em;
+  padding-left: .14em;              /* compensa lo spazio dopo l'ultima lettera */
+  line-height: 1.05;
+  background: linear-gradient(#ffffff 30%, var(--ciano) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(143, 220, 255, .45));
+}
+
+.filetto {
+  width: min(420px, 70vw); height: 1px; margin: 14px 0;
+  background: linear-gradient(90deg, transparent, var(--oro), transparent);
+}
+
+.sottotitolo {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: .3em;
+  font-size: 15px;
+  color: #b9c9e6;
+  text-transform: uppercase;
+}
+
+.invito {
+  margin-top: 56px;
+  color: var(--ciano);
+  letter-spacing: .3em;
+  font-size: 13px;
+  text-transform: uppercase;
   text-decoration: none;
-  border: 4px solid var(--verde);
+  animation: respira 2.4s ease-in-out infinite;
 }
-a:hover, a:focus {
-  background: var(--verde);
-  color: var(--nero);
+.invito:hover { color: #fff; }
+@keyframes respira { 50% { opacity: .35; } }
+
+/* ---------- Pannelli (vetro scuro con angoli tagliati) ---------- */
+main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+
+section { margin-bottom: 64px; }
+
+h2 {
+  margin: 0 0 20px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  color: var(--oro);
+  display: flex; align-items: center; gap: 16px;
+}
+h2::after {                          /* linea oro che si spegne a destra */
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--oro), transparent);
+}
+
+.pannello {
+  background: var(--velo);
+  border: 1px solid rgba(143, 220, 255, .28);
+  backdrop-filter: blur(6px);
+  padding: 24px 28px;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+.pannello p { margin: 0 0 10px; }
+.pannello p:last-child { margin: 0; }
+
+/* ---------- Menu dei giochi ---------- */
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+
+.giochi { list-style: none; margin: 0; padding: 0; }
+
+.giochi a {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 20px 14px 20px;
+  color: #c7d6f0;
+  text-decoration: none;
+  font-family: 'Cinzel', Georgia, serif;
+  letter-spacing: .12em;
+  font-size: 17px;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid rgba(143, 220, 255, .14);
+  transition: transform .15s, background .15s, color .15s;
+}
+.giochi .num { color: var(--oro); font-size: 13px; width: 24px; }
+.giochi .nome { flex: 1; }
+.giochi .freccia { opacity: 0; color: var(--oro); }
+
+/* Voce scelta: barra oro a sinistra e un bagliore che sfuma a destra */
+.giochi a:hover, .giochi a:focus {
   outline: none;
+  color: #fff;
+  border-left-color: var(--oro);
+  background: linear-gradient(90deg, rgba(216, 181, 106, .28), transparent);
+  transform: translateX(8px);
+}
+.giochi a:hover .freccia, .giochi a:focus .freccia { opacity: 1; }
+
+/* Pannello a destra con la descrizione del gioco scelto */
+.scheda { min-height: 260px; position: sticky; top: 24px; }
+.scheda .tipo { color: var(--ciano); letter-spacing: .25em; font-size: 13px; text-transform: uppercase; }
+.scheda h3 {
+  margin: 4px 0 12px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 28px; letter-spacing: .1em;
+}
+.scheda .desc { color: #c7d6f0; }
+.scheda .via { margin-top: 18px; color: var(--oro); letter-spacing: .25em; font-size: 13px; text-transform: uppercase; }
+
+footer {
+  text-align: center;
+  padding: 0 16px 140px;
+  color: #8ea4c8;
+  font-size: 14px;
+  letter-spacing: .1em;
+}
+footer p { margin: 0 0 6px; }
+
+/* ---------- Telefono ---------- */
+@media (max-width: 760px) {
+  .menu { grid-template-columns: 1fr; }
+  .scheda { position: static; min-height: 0; order: -1; }
+  body { font-size: 16px; }
 }
 
-footer { text-align: center; color: var(--verde-scuro); font-size: 10px; }
-
-/* Il cursore lampeggia come in un vecchio terminale */
-.cursore { animation: lampeggia 1s steps(1) infinite; }
-@keyframes lampeggia { 50% { opacity: 0; } }
-
-@media (max-width: 480px) {
-  body { font-size: 10px; }
-  h1 { font-size: 28px; }
+/* Chi non vuole animazioni le ha spente */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
+
+/* La mano di Final Fantasy: pixel art in un disegno SVG, appare sulla voce scelta */
+.giochi a { position: relative; padding-left: 64px; }
+.giochi a::before {
+  content: '';
+  position: absolute; left: 10px; top: 50%;
+  width: 44px; height: 33px; margin-top: -16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12' shape-rendering='crispEdges'%3E%3Crect x='5' y='1' width='2' height='1' fill='%230a1428'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%230a1428'/%3E%3Crect x='5' y='2' width='2' height='1' fill='%23ffffff'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%230a1428'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%230a1428'/%3E%3Crect x='5' y='3' width='2' height='1' fill='%23ffffff'/%3E%3Crect x='7' y='3' width='6' height='1' fill='%230a1428'/%3E%3Crect x='1' y='4' width='4' height='1' fill='%230a1428'/%3E%3Crect x='5' y='4' width='9' height='1' fill='%23ffffff'/%3E%3Crect x='14' y='4' width='1' height='1' fill='%230a1428'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%230a1428'/%3E%3Crect x='1' y='5' width='2' height='1' fill='%23d8b56a'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%230a1428'/%3E%3Crect x='4' y='5' width='11' height='1' fill='%23ffffff'/%3E%3Crect x='15' y='5' width='1' height='1' fill='%230a1428'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%230a1428'/%3E%3Crect x='1' y='6' width='2' height='1' fill='%23d8b56a'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%230a1428'/%3E%3Crect x='4' y='6' width='9' height='1' fill='%23ffffff'/%3E%3Crect x='13' y='6' width='3' height='1' fill='%230a1428'/%3E%3Crect x='0' y='7' width='1' height='1' fill='%230a1428'/%3E%3Crect x='1' y='7' width='2' height='1' fill='%23d8b56a'/%3E%3Crect x='3' y='7' width='1' height='1' fill='%230a1428'/%3E%3Crect x='4' y='7' width='9' height='1' fill='%23ffffff'/%3E%3Crect x='13' y='7' width='1' height='1' fill='%230a1428'/%3E%3Crect x='1' y='8' width='4' height='1' fill='%230a1428'/%3E%3Crect x='5' y='8' width='8' height='1' fill='%23ffffff'/%3E%3Crect x='13' y='8' width='1' height='1' fill='%230a1428'/%3E%3Crect x='5' y='9' width='1' height='1' fill='%230a1428'/%3E%3Crect x='6' y='9' width='6' height='1' fill='%23ffffff'/%3E%3Crect x='12' y='9' width='1' height='1' fill='%230a1428'/%3E%3Crect x='5' y='10' width='2' height='1' fill='%230a1428'/%3E%3Crect x='7' y='10' width='4' height='1' fill='%23ffffff'/%3E%3Crect x='11' y='10' width='2' height='1' fill='%230a1428'/%3E%3Crect x='6' y='11' width='6' height='1' fill='%230a1428'/%3E%3C/svg%3E") no-repeat center / contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px rgba(143, 220, 255, .8));
+  opacity: 0;
+}
+.giochi a:hover::before, .giochi a:focus::before {
+  opacity: 1;
+  animation: manina .7s steps(2) infinite;   /* la mano va avanti e indietro */
+}
+@keyframes manina { 50% { transform: translateX(6px); } }
+.giochi .freccia { display: none; }
+
+/* ================= Rifiniture: più atmosfera ================= */
+
+/* Nebulose colorate dietro le stelle */
+body {
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 20%, rgba(90, 60, 170, .28), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 85% 35%, rgba(30, 140, 190, .22), transparent 70%),
+    radial-gradient(ellipse at 50% 100%, #1d4a7a 0%, transparent 55%),
+    linear-gradient(#03060d 0%, var(--blu) 70%, #10305a 100%);
+  background-attachment: fixed;
+}
+
+/* La luna */
+.luna {
+  position: fixed; top: 7vh; right: 9vw;
+  width: clamp(60px, 9vw, 110px); aspect-ratio: 1;
+  border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #cfe6ff 55%, #8fb4e0 100%);
+  box-shadow: 0 0 40px 12px rgba(190, 220, 255, .35), 0 0 120px 40px rgba(143, 220, 255, .15);
+}
+
+/* Alone luminoso che pulsa dietro al cristallo */
+.reliquia { position: relative; }
+.reliquia::before {
+  content: ''; position: absolute; z-index: -1;
+  left: 50%; top: 50%; width: 360px; height: 360px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(143, 220, 255, .5), transparent 65%);
+  animation: pulsa 4s ease-in-out infinite;
+}
+@keyframes pulsa { 50% { opacity: .45; transform: translate(-50%, -50%) scale(1.15); } }
+
+/* Titolo: un riflesso di luce lo attraversa */
+h1 {
+  background: linear-gradient(100deg, #ffffff 0%, var(--ciano) 35%, #ffffff 50%, var(--ciano) 65%, #9ad8ff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  animation: riflesso 6s linear infinite;
+}
+@keyframes riflesso { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Ingresso: gli elementi della copertina salgono uno dopo l'altro */
+header > * { animation-fill-mode: both; }
+.reliquia { animation: sale 1.2s .1s both; }
+.sopra    { animation: sale 1.2s .4s both; }
+h1        { animation: sale 1.2s .7s both, riflesso 6s 1.9s linear infinite; }
+.filetto  { animation: sale 1.2s 1s both; }
+.sottotitolo { animation: sale 1.2s 1.2s both; }
+.invito   { animation: sale 1.2s 1.6s both, respira 2.4s 2.8s ease-in-out infinite; }
+@keyframes sale { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* Pannelli: vetro più bello con un filo oro in alto a sinistra */
+.pannello {
+  background:
+    linear-gradient(90deg, var(--oro), transparent) top left / 120px 2px no-repeat,
+    linear-gradient(180deg, rgba(23, 52, 94, .55), rgba(8, 16, 34, .7));
+  box-shadow: inset 0 0 40px rgba(143, 220, 255, .06);
+}
+
+/* Le sezioni compaiono mentre scorri la pagina */
+.nascosta { opacity: 0; transform: translateY(30px); }
+section { transition: opacity .9s, transform .9s; }
+
+/* Voce scelta: anche una luce azzurra sul bordo */
+.giochi a:hover, .giochi a:focus { text-shadow: 0 0 12px rgba(143, 220, 255, .6); }
+
+/* Lucciole che salgono piano (le crea lo script) */
+.lucciola {
+  position: absolute; bottom: -10px;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: #ffe9a8;
+  box-shadow: 0 0 10px 3px rgba(255, 220, 130, .7);
+  animation: sale-luce linear infinite;
+}
+@keyframes sale-luce {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translate(var(--deriva), -90vh); opacity: 0; }
+}
+
+/* Stella cadente */
+.cometa {
+  position: absolute; width: 120px; height: 2px;
+  background: linear-gradient(90deg, #fff, transparent);
+  transform: rotate(35deg); opacity: 0;
+  animation: cade 1.2s ease-out forwards;
+}
+@keyframes cade {
+  0%   { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 300px 210px; }
+}
+
+/* ===== Luna gigante con i crateri + puntino rosso accanto ===== */
+.luna {
+  top: 3vh; right: 4vw;
+  width: clamp(220px, 34vw, 500px);
+  background:
+    /* crateri: ognuno è un cerchio scuro con un bordo chiaro (ellipse W H at X Y) */
+    radial-gradient(ellipse 9% 9% at 30% 30%, rgba(120,140,170,.55) 0 70%, rgba(255,255,255,.35) 80%, transparent 100%),
+    radial-gradient(ellipse 6% 6% at 62% 22%, rgba(120,140,170,.5) 0 70%, rgba(255,255,255,.3) 80%, transparent 100%),
+    radial-gradient(ellipse 13% 13% at 66% 58%, rgba(110,130,165,.5) 0 70%, rgba(255,255,255,.3) 80%, transparent 100%),
+    radial-gradient(ellipse 5% 5% at 40% 66%, rgba(120,140,170,.55) 0 70%, rgba(255,255,255,.3) 80%, transparent 100%),
+    radial-gradient(ellipse 8% 8% at 22% 58%, rgba(110,130,165,.45) 0 70%, rgba(255,255,255,.28) 80%, transparent 100%),
+    radial-gradient(ellipse 4% 4% at 78% 36%, rgba(120,140,170,.55) 0 70%, rgba(255,255,255,.3) 80%, transparent 100%),
+    radial-gradient(ellipse 7% 7% at 48% 84%, rgba(110,130,165,.5) 0 70%, rgba(255,255,255,.28) 80%, transparent 100%),
+    radial-gradient(ellipse 3.5% 3.5% at 52% 42%, rgba(120,140,170,.5) 0 70%, rgba(255,255,255,.3) 80%, transparent 100%),
+    /* corpo della luna, più chiaro in alto a sinistra e scuro ai bordi */
+    radial-gradient(circle at 35% 32%, #ffffff 0%, #dcebff 40%, #9cbde6 75%, #6e90c0 100%);
+  box-shadow: 0 0 60px 16px rgba(190, 220, 255, .3), 0 0 200px 70px rgba(143, 220, 255, .14);
+  opacity: .92;
+}
+
+/* Il puntino rosso luminoso, a sinistra della luna */
+.luna::after {
+  content: '';
+  position: absolute; left: -22%; top: 24%;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #ff3b3b;
+  box-shadow: 0 0 10px 4px rgba(255, 59, 59, .9), 0 0 36px 12px rgba(255, 40, 40, .45);
+  animation: brilla-rosso 2.6s ease-in-out infinite;
+}
+@keyframes brilla-rosso { 50% { opacity: .45; transform: scale(.8); } }
+
+/* Sul telefono la luna è un po' più piccola per non coprire il testo */
+@media (max-width: 760px) { .luna { width: 60vw; right: -6vw; } }
+
+/* ===== Luna più piccola, spostata sul lato (lontana dal cristallo) ===== */
+.luna { top: 6vh; right: -3vw; width: clamp(150px, 19vw, 280px); }
+@media (max-width: 760px) { .luna { width: 36vw; right: -10vw; top: 2vh; } }
+
+/* ===== Luna tutta dentro lo schermo, sul lato destro ===== */
+.luna { top: 6vh; right: 4vw; }
+@media (max-width: 760px) { .luna { width: 30vw; right: 4vw; top: 2vh; } }
+
+/* ===== Puntino rosso: più piccolo, in basso a sinistra della luna ===== */
+.luna::after {
+  left: -6%; top: 92%;
+  width: 6px; height: 6px;
+  box-shadow: 0 0 6px 2px rgba(255, 59, 59, .9), 0 0 18px 6px rgba(255, 40, 40, .4);
+}
+
+/* ===== Luna realistica: il disegno è nell'SVG dentro la luna ===== */
+.luna { background: none; opacity: 1; box-shadow: 0 0 50px 10px rgba(190, 220, 255, .28), 0 0 160px 50px rgba(143, 220, 255, .12); }
+.luna svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+/* ===== Meteor: una palla di fuoco con la coda, ispirata alla magia Meteor di Final Fantasy VII ===== */
+.cometa {
+  width: 170px; height: 26px;
+  background: none;
+  animation: cade 2s ease-in forwards;
+}
+.cometa::before {            /* la coda: una striscia di fuoco che si assottiglia */
+  content: ''; position: absolute; left: 0; right: 14px; top: 3px; bottom: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255, 90, 20, .55) 55%, rgba(255, 190, 90, .9));
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  filter: blur(1px);
+}
+.cometa::after {             /* la testa: sfera incandescente bianca, gialla, arancione, rossa */
+  content: ''; position: absolute; right: 0; top: 0;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fff 0 18%, #ffe08a 35%, #ff8a2a 65%, #d62a10 100%);
+  box-shadow: 0 0 12px 4px rgba(255, 140, 40, .85), 0 0 34px 12px rgba(255, 70, 20, .45);
+}
+@keyframes cade {
+  0%   { opacity: 0; translate: 0 0; }
+  10%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; translate: 520px 364px; }
+}
+
+/* ===== Meteor con i colori del logo di FFVII: azzurro-verde mako e bianco ===== */
+.cometa::before {
+  background: linear-gradient(90deg, transparent, rgba(30, 150, 190, .5) 55%, rgba(170, 255, 240, .9));
+}
+.cometa::after {
+  background: radial-gradient(circle at 40% 40%, #ffffff 0 18%, #c9fff3 35%, #43e0c9 62%, #1a7fae 100%);
+  box-shadow: 0 0 12px 4px rgba(90, 240, 220, .85), 0 0 34px 12px rgba(40, 150, 210, .45);
+}
+
+/* ===== Bosco di Macalania in fondo alla pagina ===== */
+.macalania {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 38vh;
+  z-index: 0; pointer-events: none;
+}
+.macalania .luccichii { animation: luccica 5s ease-in-out infinite; }
+@keyframes luccica { 50% { opacity: .3; } }
+footer { padding-bottom: 240px; }
+
+/* ===== Macalania dal riferimento: scena più grande, luci azzurre ===== */
+.macalania { height: clamp(36vh, 33.4vw, 62vh); }
+.macalania .scintilla { animation: scintilla 4s ease-in-out infinite; }
+@keyframes scintilla { 0%, 100% { opacity: .1; } 50% { opacity: .95; } }
+.lucciola { background: #c8fff6; box-shadow: 0 0 10px 3px rgba(110, 255, 235, .7); }
+footer { padding-bottom: 300px; }
+
+/* ===== Di nuovo le montagne: via il bosco, lucciole dorate, spazio in fondo come prima ===== */
+.macalania { display: none; }
+.lucciola { background: #ffe9a8; box-shadow: 0 0 10px 3px rgba(255, 220, 130, .7); }
+footer { padding-bottom: 140px; }
+
+/* ===== Montagne dettagliate con la strada in prospettiva ===== */
+.montagne { height: clamp(26vh, 23vw, 42vh); }
+footer { padding-bottom: 34vh; }
+
+/* ===== La Regalia: va avanti senza fermarsi fino al punto centrale, poi pausa (idle) a strada vuota, poi di nuovo ===== */
+/* Entra da sotto lo schermo e corre dritta nella corsia centrale a velocità costante:
+   per la prospettiva sembra rallentare mentre si allontana. Quando arriva al punto centrale sparisce.
+   Segue una pausa con la strada vuota, poi il ciclo ricomincia. Mai indietro, mai ferma a metà. */
+.auto { transform-origin: 0 0; animation: guida 20s linear infinite; }
+
+@keyframes guida {
+  /* Velocità COSTANTE per tutto il percorso: i tempi sono proporzionali alla distanza reale (z),
+     per questo la macchina sembra rallentare da sola man mano che si allontana (prospettiva). */
+  0%    { transform: translate(720px, 356.7px) scale(2.167);  opacity: 0; }
+  0.9%  { transform: translate(720px, 321.3px) scale(1.625); }
+  1.85% { transform: translate(720px, 300px)   scale(1.3); }
+  3.7%  { transform: translate(720px, 275.7px) scale(.9286); }
+  5%    { opacity: 1; }
+  6.5%  { transform: translate(720px, 257.5px) scale(.65); }
+  11.1% { transform: translate(720px, 243.3px) scale(.4333); }
+  18.1% { transform: translate(720px, 233.9px) scale(.2889); }
+  29.6% { transform: translate(720px, 227.1px) scale(.1857); opacity: 1; }
+  43.5% { transform: translate(720px, 223.5px) scale(.13);   opacity: .8; }
+  /* arrivata al punto centrale: sparisce */
+  62%   { transform: translate(720px, 221.1px) scale(.0929); opacity: 0; }
+  /* IDLE: strada vuota, poi si riparte da capo */
+  99%   { transform: translate(720px, 221.1px) scale(.0929); opacity: 0; }
+  100%  { transform: translate(720px, 356.7px) scale(2.167); opacity: 0; }
+}
+
+/* vibrazione del motore mentre corre */
+.vibra { animation: vibra .22s linear infinite; }
+@keyframes vibra { 50% { transform: translateY(-.7px); } }
+
+@media (prefers-reduced-motion: reduce) { .auto { display: none; } }
+
+/* ===== Fuochi fatui di Zanarkand, rifatti guardando le due scene =====
+   .punto   = puntino nitido verde-giallo/bianco con un filo di fumo (come a Zanarkand)
+   .grande  = sfera luminosa con velo e scia larga iridescente (come nel Rito dell'Addio)
+   .sfocata = sfera grande fuori fuoco,  .croce = stellina a croce */
+.lucciola { position: absolute; bottom: auto; border-radius: 50%; pointer-events: none; }
+
+.lucciola.punto, .lucciola.grande {
+  offset-rotate: auto;                          /* si gira lungo la curva: la scia resta sempre dietro */
+  animation: pyre-corsa linear infinite, pyre-pulsa ease-in-out infinite alternate;
+}
+.lucciola.punto {
+  background: radial-gradient(circle, #ffffff 0 32%, var(--colore, #b8ff6a) 58%, transparent 86%);
+  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--colore, #b8ff6a) 55%, transparent);
+}
+.lucciola.grande {
+  background: radial-gradient(circle, #ffffff 0 42%, #fff6c8 66%, transparent 92%);
+  box-shadow: 0 0 14px 5px rgba(255, 250, 215, .8), 0 0 44px 16px rgba(255, 225, 170, .35);
+}
+
+/* la scia (immagine SVG creata dallo script, con la stessa curva del percorso) */
+.lucciola.punto::before, .lucciola.grande::before {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--mx, 0px)); top: calc(50% + var(--my, 0px));
+  width: var(--mw, 40px); height: var(--mh, 10px);
+  background: var(--scia) no-repeat 0 0 / 100% 100%;
+  filter: blur(2px);
+}
+.lucciola.grande::before { filter: blur(5px); mix-blend-mode: screen; }
+
+/* il velo trasparente intorno alla sfera grande */
+.lucciola.grande::after {
+  content: ''; position: absolute; inset: -70%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .3), rgba(255, 244, 205, .14) 55%, transparent 72%);
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, .25);
+  filter: blur(1.5px);
+}
+
+@keyframes pyre-corsa {
+  0%   { offset-distance: 0%;   opacity: 0; }
+  25%  { opacity: .95; }
+  70%  { opacity: .85; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes pyre-pulsa { from { scale: .88; } to { scale: 1.1; } }
+
+/* sfere sfocate e stelline a croce: stanno ferme nel cielo e oscillano appena */
+.lucciola.sfocata, .lucciola.croce {
+  animation: pyre-vaga ease-in-out infinite alternate, pyre-brilla ease-in-out infinite alternate;
+}
+@keyframes pyre-vaga   { from { transform: translate(0, 0); } to { transform: translate(var(--dx, 20px), var(--dy, -30px)); } }
+@keyframes pyre-brilla { from { opacity: .2; } to { opacity: 1; } }
+.lucciola.sfocata {
+  background: radial-gradient(circle, color-mix(in srgb, var(--colore) 80%, white) 0, var(--colore) 40%, transparent 72%);
+  filter: blur(3px);
+  animation-name: pyre-vaga, pyre-sfocata;
+}
+@keyframes pyre-sfocata { from { opacity: .06; } to { opacity: .32; } }
+.lucciola.croce {
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, transparent, #fff, transparent) center / 100% 1.2px no-repeat,
+    linear-gradient(0deg,  transparent, #fff, transparent) center / 1.2px 100% no-repeat,
+    radial-gradient(circle, #fff 0 12%, rgba(150, 240, 255, .6) 25%, transparent 55%);
+  filter: drop-shadow(0 0 4px rgba(170, 245, 255, .9));
+}
+
+/* ===== Più piccoli, e via il riquadro quadrato dietro alle stelline ===== */
+/* Il vecchio alone dorato (box-shadow) restava anche sulle stelline a croce e si vedeva quadrato. */
+.lucciola.croce, .lucciola.sfocata { box-shadow: none; }
+.lucciola.punto  { box-shadow: 0 0 5px 1px color-mix(in srgb, var(--colore, #b8ff6a) 55%, transparent); }
+.lucciola.grande { box-shadow: 0 0 10px 3px rgba(255, 250, 215, .8), 0 0 30px 10px rgba(255, 225, 170, .3); }
+
+/* ===== Molto più piccoli: anche gli aloni si rimpiccioliscono ===== */
+.lucciola.punto  { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--colore, #b8ff6a) 55%, transparent); }
+.lucciola.grande { box-shadow: 0 0 6px 2px rgba(255, 250, 215, .8), 0 0 18px 6px rgba(255, 225, 170, .3); }
+.lucciola.croce  { filter: drop-shadow(0 0 2px rgba(170, 245, 255, .9)); }
+.lucciola.sfocata { filter: blur(2px); }
+
+/* ===== Cristallo più largo: stessa altezza di prima, larghezza circa +50% ===== */
+.cristallo {
+  width: clamp(165px, 30vw, 255px);     /* prima: 110-170 px */
+  height: clamp(220px, 40vw, 340px);    /* altezza invariata (era il doppio della vecchia larghezza) */
+}
+
+/* lampi di luce sugli spigoli del cristallo */
+.cristallo .lampi { animation: brilla 3.4s ease-in-out infinite; }
+
+/* ===== Cristallo di vetro: la luce interna respira, l'alone fuori è più forte ===== */
+.cristallo { filter: drop-shadow(0 0 34px rgba(150, 225, 255, .9)) drop-shadow(0 0 70px rgba(90, 180, 255, .45)); }
+.cristallo .nucleo { animation: respira-luce 4.5s ease-in-out infinite; mix-blend-mode: screen; }
+@keyframes respira-luce { 50% { opacity: .65; } }
+
+/* numeri romani: più larghi dei numeri normali (es. VIII) */
+.giochi .num { width: 40px; }
+
+/* ===== Mano di Final Fantasy: guanto bianco morbido (non più a pixel) ===== */
+.giochi a::before {
+  width: 54px; height: 37px; margin-top: -18px; left: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.6' stop-color='%23f4f7ff'/%3E%3Cstop offset='1' stop-color='%23cdd8ee'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f8faff'/%3E%3Cstop offset='1' stop-color='%23bccae6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23b)' stroke='%231c2440' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='1.5' y='13' width='10' height='24' rx='3.5'/%3E%3Cpath d='M11 15 C14 12 24 12 30 14 L32 16 L32 35 C26 40 16 39 11 36 Z'/%3E%3Crect x='24' y='23.5' width='27' height='6.6' rx='3.3' fill='url(%23d)'/%3E%3Crect x='24' y='29.6' width='24' height='6.6' rx='3.3' fill='url(%23d)'/%3E%3Crect x='24' y='35.7' width='19' height='6.2' rx='3.1' fill='url(%23d)'/%3E%3Crect x='24' y='13.2' width='37' height='9' rx='4.5'/%3E%3Cpath d='M15 16 C12 11 13.5 4 18 3.2 C22 2.6 24 6 23.5 10 L24 16 Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23aebbd8' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M5 16 V34 M8.5 16 V34'/%3E%3Cpath d='M27 18 H58' stroke-opacity='.0'/%3E%3Cpath d='M16 20 C19 22 22 22 24 21'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 0 5px rgba(190, 230, 255, .85));
+}
+.giochi a { padding-left: 70px; }
+
+/* ===== Mano a pixel come prima, ma tutta bianca (polsino bianco invece che giallo), con ombre grigio-azzurre ===== */
+.giochi a::before {
+  width: 48px; height: 36px; margin-top: -18px; left: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12' shape-rendering='crispEdges'%3E%3Crect x='5' y='1' width='2' height='1' fill='%232a4a80'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%23ffffff'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%23a9b8d8'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='3' width='2' height='1' fill='%23ffffff'/%3E%3Crect x='7' y='3' width='6' height='1' fill='%232a4a80'/%3E%3Crect x='1' y='4' width='4' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='4' width='9' height='1' fill='%23ffffff'/%3E%3Crect x='14' y='4' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%23ffffff'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%23a9b8d8'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23ffffff'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='5' width='10' height='1' fill='%23ffffff'/%3E%3Crect x='15' y='5' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='1' y='6' width='1' height='1' fill='%23ffffff'/%3E%3Crect x='2' y='6' width='1' height='1' fill='%23a9b8d8'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='4' y='6' width='6' height='1' fill='%23ffffff'/%3E%3Crect x='10' y='6' width='3' height='1' fill='%23a9b8d8'/%3E%3Crect x='13' y='6' width='3' height='1' fill='%232a4a80'/%3E%3Crect x='0' y='7' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='1' y='7' width='1' height='1' fill='%23ffffff'/%3E%3Crect x='2' y='7' width='1' height='1' fill='%23a9b8d8'/%3E%3Crect x='3' y='7' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='4' y='7' width='6' height='1' fill='%23ffffff'/%3E%3Crect x='10' y='7' width='3' height='1' fill='%23a9b8d8'/%3E%3Crect x='13' y='7' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='1' y='8' width='4' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='8' width='4' height='1' fill='%23ffffff'/%3E%3Crect x='9' y='8' width='3' height='1' fill='%23a9b8d8'/%3E%3Crect x='12' y='8' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='9' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='6' y='9' width='3' height='1' fill='%23ffffff'/%3E%3Crect x='9' y='9' width='3' height='1' fill='%23a9b8d8'/%3E%3Crect x='12' y='9' width='1' height='1' fill='%232a4a80'/%3E%3Crect x='5' y='10' width='2' height='1' fill='%232a4a80'/%3E%3Crect x='7' y='10' width='2' height='1' fill='%23ffffff'/%3E%3Crect x='9' y='10' width='2' height='1' fill='%23a9b8d8'/%3E%3Crect x='11' y='10' width='2' height='1' fill='%232a4a80'/%3E%3Crect x='6' y='11' width='6' height='1' fill='%232a4a80'/%3E%3C/svg%3E") no-repeat center / contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 6px rgba(190, 230, 255, .85));
+}
+.giochi a { padding-left: 68px; }
